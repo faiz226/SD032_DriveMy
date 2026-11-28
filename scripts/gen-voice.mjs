@@ -70,6 +70,8 @@ async function speak(text, voice) {
   const mp3 = audio.length > 0 && audio.length < MAX_LINE_BYTES
     && (audio.subarray(0, 3).toString("latin1") === "ID3" || (audio[0] === 0xff && (audio[1] & 0xe0) === 0xe0));
   if (!mp3) throw new Error(`Fish Audio sent ${audio.length} bytes that are not an MP3 (${res.headers.get("content-type")})`);
+  const type = res.headers.get("content-type") ?? "";
+  if (!/^audio\/(mpeg|mp3)/i.test(type)) throw new Error(`Fish Audio answered with ${type || "no content type"}, not audio/mpeg`);
   return audio;
 }
 
@@ -99,7 +101,10 @@ for (const [lang, strings] of Object.entries(LANGS)) {
   mkdirSync(path.join(OUT, lang), { recursive: true });
   for (const key of lines) {
     const text = strings[key];
+    // the file name comes from a translation key: keep it to plain characters and inside public/sim/voice/<lang>
+    if (!/^[a-z0-9._-]+$/i.test(key) || !(lang in LANGS)) throw new Error(`Refusing to write a voice file for ${lang}/${key}`);
     const file = path.join(OUT, lang, `${key}.mp3`);
+    if (path.relative(OUT, file).startsWith("..")) throw new Error(`${file} is outside ${OUT}`);
     const hash = createHash("sha1").update(`${MODEL}\n${VOICES[lang]}\n${text}`).digest("hex").slice(0, 12);
     if (manifest[`${lang}/${key}`] === hash && existsSync(file)) continue;
     const audio = await speak(text, VOICES[lang]);

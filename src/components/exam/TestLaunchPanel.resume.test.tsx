@@ -9,7 +9,7 @@ vi.mock("@/hooks/useProgressStats", () => ({ useMockStats: () => ({ data: undefi
 vi.mock("@/hooks/useLanguage", () => ({ useLanguage: () => ({ language: "en", t: (key: Parameters<typeof translate>[0], params?: Record<string, string | number>) => translate(key, "en", params) }) }));
 
 // Radix's checkbox measures itself
-globalThis.ResizeObserver ??= class { observe() {} unobserve() {} disconnect() {} };
+globalThis.ResizeObserver ??= class { constructor(_callback: ResizeObserverCallback) {} observe() {} unobserve() {} disconnect() {} };
 
 const t = (key: Parameters<typeof translate>[0], params?: Record<string, string | number>) => translate(key, "en", params);
 const SET = "mock-da-combined-1";
