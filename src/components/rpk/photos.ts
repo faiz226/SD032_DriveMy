@@ -33,11 +33,11 @@ export const PART_PHOTOS: Record<string, PartPhoto> = {
     srcSet: "/rpk/rpk-boot-1200.webp 1200w, /rpk/rpk-boot-2000.webp 2000w",
     spots: [[27, 44], [25, 59], [35, 61], [40, 47], [53, 50], [70, 47], [72, 64], null],
   },
-  // Steps: handbrake (not visible: unmarked), pedals, seat slide lever, wheel, gear lever, head restraint.
+  // Steps: handbrake (lever between seat & console), pedals, seat slide lever, wheel, gear lever, head restraint.
   "rsm-position": {
     src: "/rpk/rpk-position-1200.webp",
     srcSet: "/rpk/rpk-position-1200.webp 1200w, /rpk/rpk-position-2000.webp 2000w",
-    spots: [null, [83, 72], [33, 84], [62, 37], [56, 52], [18, 15]],
+    spots: [[44, 58], [83, 72], [33, 84], [62, 37], [56, 52], [18, 15]],
   },
   // Steps: rear-view mirror, side mirror, pull the belt (not visible: unmarked), belt buckle.
   "rsm-mirrors": {

@@ -195,8 +195,8 @@ export function TestLaunchPanel({ mode, t, onStart }: TestLaunchPanelProps) {
           </legend>
           <div className="grid grid-cols-2 gap-2.5">
             {([
-              { id: "DA" as const, titleKey: "launch.trackDA", descKey: "launch.trackDADesc" },
-              { id: "D" as const, titleKey: "launch.trackD", descKey: "launch.trackDDesc" },
+              { id: "DA" as const, titleKey: "launch.trackDA" },
+              { id: "D" as const, titleKey: "launch.trackD" },
             ]).map((item) => {
               const isSelected = track === item.id;
               return (
@@ -220,11 +220,8 @@ export function TestLaunchPanel({ mode, t, onStart }: TestLaunchPanelProps) {
                     {item.id}
                   </span>
                   <span className="min-w-0 flex-1">
-                    <span className="block text-xs font-semibold leading-tight sm:text-sm">
+                    <span className="block text-sm font-semibold leading-tight sm:text-base">
                       {t(item.titleKey as TranslationKey)}
-                    </span>
-                    <span className="mt-0.5 block text-[0.72rem] leading-snug text-muted-foreground sm:text-xs">
-                      {t(item.descKey as TranslationKey)}
                     </span>
                   </span>
                 </button>

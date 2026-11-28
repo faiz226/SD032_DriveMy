@@ -36,18 +36,20 @@ export function TollPlaza({ name, lanes, firstLane }: { name: string; lanes: Lan
   // so no booth label ever wraps or cramps between 360px and 1023px (Finding 10).
   const wide = useMediaQuery("(min-width: 1024px)", true);
   return (
-    <div className="relative overflow-hidden rounded-3xl ring-1 ring-border">
+    <div className="relative">
       <PlazaRoof name={name} />
-      {wide ? (
-        <div className="relative grid grid-cols-3 bg-[#1F1E1B]">
-          {lanes.map((lane, index) => (
-            <TollLane key={lane.to + lane.title} lane={lane} number={firstLane + index} board={BOARDS[index % BOARDS.length]} first={index === 0} />
-          ))}
-        </div>
-      ) : (
-        <PhoneLanes lanes={lanes} firstLane={firstLane} />
-      )}
-      <ApproachRoad lanes={lanes.length} />
+      <div className="overflow-hidden rounded-b-3xl border-x border-b border-border">
+        {wide ? (
+          <div className="relative grid grid-cols-3 bg-[#1F1E1B]">
+            {lanes.map((lane, index) => (
+              <TollLane key={lane.to + lane.title} lane={lane} number={firstLane + index} board={BOARDS[index % BOARDS.length]} first={index === 0} />
+            ))}
+          </div>
+        ) : (
+          <PhoneLanes lanes={lanes} firstLane={firstLane} />
+        )}
+        <ApproachRoad lanes={lanes.length} />
+      </div>
     </div>
   );
 }

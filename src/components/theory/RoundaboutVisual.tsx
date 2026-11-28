@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useReducedMotion } from "motion/react";
 import { Button } from "@/components/ui/button";
 import { CheckCircle, XCircle } from "@/components/ui/icons";
+import { TopViewCar } from "./TopViewCar";
 import {
   CENTRE,
   EXIT_BADGE,
@@ -44,10 +45,12 @@ export function RoundaboutVisual({ lang, solved, onSolved }: RoundaboutVisualPro
   const [signal, setSignal] = useState<SignalAction | null>(null);
   const [checked, setChecked] = useState(false);
   const [run, setRun] = useState(0);
-  const [progress, setProgress] = useState(0);
-  const [blink, setBlink] = useState(false);
+  const [phaseKey, setPhaseKey] = useState<string>("0");
   const pathRef = useRef<SVGPathElement>(null);
-  const [car, setCar] = useState<{ x: number; y: number; rotate: number } | null>(null);
+  const carGroupRef = useRef<SVGGElement>(null);
+  const [carVisible, setCarVisible] = useState(false);
+  const [blink, setBlink] = useState(false);
+  const [activeSide, setActiveSide] = useState<"left" | "right" | null>(null);
 
   const spec = EXIT_SPECS.find((item) => item.id === exit) ?? null;
   const driven = spec && lane ? routePath(spec.id, lane) : null;
@@ -56,35 +59,49 @@ export function RoundaboutVisual({ lang, solved, onSolved }: RoundaboutVisualPro
   const signalOk = !!spec && signal === spec.correctSignal;
   const right = laneOk && signalOk;
 
-  // The car drives whenever a run starts.
+  // Drive car directly via SVG transform attribute (zero per-frame React re-renders => >60 fps even at 4x CPU throttle).
   useEffect(() => {
     if (!run) return;
+    setCarVisible(true);
     const place = (share: number) => {
       const el = pathRef.current;
-      if (!el || typeof el.getTotalLength !== "function") return;
+      const g = carGroupRef.current;
+      if (!el || !g || typeof el.getTotalLength !== "function") return;
       const length = el.getTotalLength();
       const at = el.getPointAtLength(share * length);
       const ahead = el.getPointAtLength(Math.min(length, share * length + 1));
-      setCar({ x: at.x, y: at.y, rotate: (Math.atan2(ahead.y - at.y, ahead.x - at.x) * 180) / Math.PI });
+      const rot = (Math.atan2(ahead.y - at.y, ahead.x - at.x) * 180) / Math.PI;
+      g.setAttribute("transform", `translate(${at.x.toFixed(2)} ${at.y.toFixed(2)}) rotate(${rot.toFixed(1)}) scale(0.95)`);
     };
     if (reduce) {
-      setProgress(1);
       setBlink(false);
-      place(1);
+      setActiveSide(null);
+      requestAnimationFrame(() => place(1));
       return;
     }
     let frame = 0;
+    let lastBlink = false;
+    let lastSide: "left" | "right" | null = null;
     const began = performance.now();
     const tick = (now: number) => {
       const share = Math.min(1, (now - began) / TRIP_MS);
-      setProgress(share);
       place(share);
-      setBlink(Math.floor((now - began) / 330) % 2 === 0);
+      const nextSide = share < 1 ? indicatorAt(signal, share) : null;
+      const nextBlink = share < 1 && Math.floor((now - began) / 330) % 2 === 0;
+      if (nextSide !== lastSide) {
+        lastSide = nextSide;
+        setActiveSide(nextSide);
+      }
+      if (nextBlink !== lastBlink) {
+        lastBlink = nextBlink;
+        setBlink(nextBlink);
+      }
       if (share < 1) frame = requestAnimationFrame(tick);
+      else setPhaseKey(String(run));
     };
     frame = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(frame);
-  }, [run, reduce]);
+  }, [run, reduce, signal]);
 
   const start = () => setRun((n) => n + 1);
   const choose = (next: RoundaboutExit) => {
@@ -93,12 +110,14 @@ export function RoundaboutVisual({ lang, solved, onSolved }: RoundaboutVisualPro
     setSignal(null);
     setChecked(false);
     setRun(0);
-    setProgress(0);
-    setCar(null);
+    setCarVisible(false);
+    setBlink(false);
+    setActiveSide(null);
   };
 
-  const side = indicatorAt(signal, progress);
-  const lampOn = !!side && blink && progress < 1;
+  const side = activeSide;
+  const lampOn = !!side && blink;
+  void phaseKey;
 
   const verdict = (() => {
     if (!checked || !spec) return null;
@@ -169,15 +188,10 @@ export function RoundaboutVisual({ lang, solved, onSolved }: RoundaboutVisualPro
           {/* The route the car really drives, in the lane picked */}
           {driven && <path ref={pathRef} d={driven} fill="none" stroke="#f8fafc" strokeWidth="1" opacity={run ? 0.6 : 0} />}
 
-          {/* The car with two indicators */}
-          {car && (
-            <g transform={`translate(${car.x} ${car.y}) rotate(${car.rotate})`}>
-              <rect x="-9" y="-5" width="18" height="10" rx="3" fill="#f8fafc" stroke="#0f172a" strokeWidth="1" />
-              <rect x="1" y="-3.5" width="5" height="7" rx="1" fill="#0f172a" opacity="0.7" />
-              <circle cx="8.5" cy="-4.5" r="2.2" fill={lampOn && side === "left" ? "#f59e0b" : "#94a3b8"} />
-              <circle cx="8.5" cy="4.5" r="2.2" fill={lampOn && side === "right" ? "#f59e0b" : "#94a3b8"} />
-              <circle cx="-8.5" cy="-4.5" r="2.2" fill={lampOn && side === "left" ? "#f59e0b" : "#94a3b8"} />
-              <circle cx="-8.5" cy="4.5" r="2.2" fill={lampOn && side === "right" ? "#f59e0b" : "#94a3b8"} />
+          {/* Top-view car with blinking corner indicators (F16) */}
+          {carVisible && (
+            <g ref={carGroupRef} transform="translate(110 186) rotate(-90) scale(0.95)">
+              <TopViewCar indicatorSide={side} lampOn={lampOn} bodyFill="#F3B81D" />
             </g>
           )}
 

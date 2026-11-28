@@ -16,11 +16,16 @@ interface ReadinessDonutProps {
   status: string;
 }
 
-const PARTS: { key: keyof typeof READINESS_WEIGHTS; labelKey: TranslationKey; color: string }[] = [
-  { key: "mock", labelKey: "progress.chart.mockTest", color: "var(--chart-1)" },
-  { key: "quiz", labelKey: "progress.chart.quiz", color: "var(--chart-2)" },
-  { key: "theory", labelKey: "progress.chart.theory", color: "var(--chart-3)" },
-  { key: "sim", labelKey: "progress.chart.simulations", color: "var(--chart-4)" },
+const PARTS: {
+  key: keyof typeof READINESS_WEIGHTS;
+  labelKey: TranslationKey;
+  color: string;
+  swatch: "dot" | "square" | "diamond" | "ring";
+}[] = [
+  { key: "mock", labelKey: "progress.chart.mockTest", color: "var(--chart-1)", swatch: "dot" },
+  { key: "quiz", labelKey: "progress.chart.quiz", color: "var(--chart-2)", swatch: "square" },
+  { key: "theory", labelKey: "progress.chart.theory", color: "var(--chart-3)", swatch: "diamond" },
+  { key: "sim", labelKey: "progress.chart.simulations", color: "var(--chart-4)", swatch: "ring" },
 ];
 
 /**
@@ -46,8 +51,20 @@ export function ReadinessDonut({ theoryPct, quizPct, mockPct, simPct, composite 
         note={
           <ul className="mx-auto grid max-w-xs gap-y-2">
             {PARTS.map(part => (
-              <li key={part.key} className="flex items-center gap-2">
-                <span aria-hidden="true" className="h-3 w-3 shrink-0 rounded-full" style={{ background: part.color }} />
+              <li key={part.key} className="flex items-center gap-2.5">
+                <span
+                  aria-hidden="true"
+                  className={
+                    part.swatch === "dot"
+                      ? "h-3 w-3 shrink-0 rounded-full"
+                      : part.swatch === "square"
+                        ? "h-3 w-3 shrink-0 rounded-[3px]"
+                        : part.swatch === "diamond"
+                          ? "h-2.5 w-2.5 shrink-0 rotate-45 rounded-[2px]"
+                          : "h-3 w-3 shrink-0 rounded-full border-[2.5px] bg-transparent"
+                  }
+                  style={part.swatch === "ring" ? { borderColor: part.color } : { background: part.color }}
+                />
                 <span className="min-w-0 flex-1 text-foreground">{t(part.labelKey)}</span>
                 <span className="type-figure whitespace-nowrap">{ofMax(contributions[part.key], READINESS_WEIGHTS[part.key])}</span>
               </li>

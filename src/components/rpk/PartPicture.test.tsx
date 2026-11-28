@@ -34,9 +34,8 @@ describe("part pictures", () => {
         onHover={onHover}
       />,
     );
-    expect(screen.getAllByRole("button")).toHaveLength(
-      PART_PHOTOS[topic.id]?.spots.filter(Boolean).length ?? 7,
-    );
+    // Every step now has a button: perimeter pins for visible parts plus an edge "Not in photo" chip for off-camera steps (F01).
+    expect(screen.getAllByRole("button")).toHaveLength(topic.steps.en.length);
     const step2Btn = screen.getByRole("button", { name: "Step 2" });
     expect(step2Btn).toHaveAttribute("aria-pressed", "true");
     // Numbered pins sit on perimeter rails outside the photo, never covering the part.
@@ -48,6 +47,28 @@ describe("part pictures", () => {
     expect(onSelect).toHaveBeenCalledWith(2);
     fireEvent.pointerEnter(screen.getByRole("button", { name: "Step 4" }));
     expect(onHover).toHaveBeenCalledWith(3);
+  });
+
+  it("shows Pin 1 (handbrake) and a persisted seated posture guide toggle on rsm-position (F01/F02)", () => {
+    localStorage.clear();
+    const topic = RPK_TOPICS.find((item) => item.id === "rsm-position")!;
+    const { container } = render(
+      <PartPicture
+        topicId={topic.id}
+        label="Seated position"
+        stepCount={topic.steps.en.length}
+        active={null}
+        stepName={(i) => `Step ${i + 1}`}
+        onSelect={vi.fn()}
+        onHover={vi.fn()}
+      />,
+    );
+    expect(container.querySelector('[data-rpk-target="0"]')).not.toBeNull();
+    expect(container.querySelector('[data-rpk-posture-overlay="true"]')).not.toBeNull();
+    const toggleBtn = screen.getByRole("button", { name: /Hide posture guide/i });
+    fireEvent.click(toggleBtn);
+    expect(container.querySelector('[data-rpk-posture-overlay="true"]')).toBeNull();
+    expect(localStorage.getItem("drivemy-rpk-posture")).toBe("false");
   });
 
   it("places pinpoint targets by percentage on the photo and falls back to the drawing if it will not load", () => {

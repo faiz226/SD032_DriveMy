@@ -29,73 +29,111 @@ interface Props {
 }
 
 export function ModePanel({ mode, drill, ready, onMode, onDrill, onStart, onExplore, onExit, settings }: Props) {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   const names = useKeyNames();
+  const ms = language === 'ms';
   const choice = (selected: boolean) => cn('tile text-left', selected ? 'tile-selected' : 'tile-open');
+
+  // Structured Key -> Action list replacing the old dense paragraph (F13).
+  const keyRows: { keys: string; action: string }[] = [
+    { keys: names.go, action: settings.gears === 'on' ? (ms ? 'Memecut' : 'Accelerate') : (ms ? 'Maju' : 'Forward') },
+    { keys: names.back, action: settings.gears === 'on' ? (ms ? 'Brek' : 'Brake') : (ms ? 'Brek / Undur' : 'Brake / Reverse') },
+    { keys: `${names.left} / ${names.right}`, action: ms ? 'Pusing stereng' : 'Steer' },
+    { keys: names.handbrake, action: ms ? 'Brek tangan' : 'Handbrake' },
+    { keys: names.gear, action: ms ? 'Tukar gear D / R' : 'Gear D / R' },
+    { keys: 'Esc', action: ms ? 'Jeda' : 'Pause' },
+  ];
+
   return (
-    <div className="absolute inset-0 flex items-start justify-center overflow-y-auto bg-[oklch(var(--road)/0.55)] p-3 sm:items-center sm:p-6">
-      <section className="glass-sheet w-full max-w-xl space-y-5 rounded-3xl p-5 sm:p-7" aria-labelledby="sim-mode-title">
-        <header className="space-y-1.5">
-          <h1 id="sim-mode-title" className="glass-ink font-heading text-2xl font-extrabold tracking-tight sm:text-3xl">
+    <div className="absolute inset-0 flex items-center justify-center bg-[oklch(var(--road)/0.58)] p-2.5 sm:p-5">
+      {/* Constrained modal height with internal scroll + sticky action footer so it fits every viewport (F12). */}
+      <section
+        className="glass-sheet flex h-[min(calc(100%-1.5rem),760px)] w-full max-w-xl flex-col overflow-hidden rounded-3xl"
+        aria-labelledby="sim-mode-title"
+      >
+        {/* Pinned compact header */}
+        <header className="shrink-0 space-y-1 border-b border-[var(--glass-hairline)] px-4 py-3.5 sm:px-6 sm:py-4">
+          <h1 id="sim-mode-title" className="glass-ink font-heading text-xl font-extrabold tracking-tight sm:text-2xl">
             {t('sim.mode.title')}
           </h1>
-          <p className="glass-muted text-sm">{t('sim.label')}</p>
+          <p className="glass-muted text-xs sm:text-sm">{t('sim.label')}</p>
         </header>
 
-        <div role="radiogroup" aria-label={t('sim.mode.title')} className="grid gap-3 sm:grid-cols-3">
-          {(['assessment', 'practice', 'free'] as const).map((m) => (
-            <button
-              key={m}
-              type="button"
-              role="radio"
-              aria-checked={mode === m}
-              onClick={() => onMode(m)}
-              className={cn(choice(mode === m), 'min-h-11 flex flex-col items-start gap-1.5 p-3.5')}
-            >
-              <span className="font-heading text-base font-extrabold text-foreground">{t(`sim.mode.${m}`)}</span>
-              <span className="text-sm leading-snug text-muted-foreground">{t(`sim.mode.${m}Desc`)}</span>
-            </button>
-          ))}
+        {/* Independently scrollable body */}
+        <div className="scroll-stable min-h-0 flex-1 space-y-4 overflow-y-auto px-4 py-3.5 sm:px-6 sm:py-4">
+          <div role="radiogroup" aria-label={t('sim.mode.title')} className="grid gap-2.5 sm:grid-cols-3">
+            {(['assessment', 'practice', 'free'] as const).map((m) => (
+              <button
+                key={m}
+                type="button"
+                role="radio"
+                aria-checked={mode === m}
+                onClick={() => onMode(m)}
+                className={cn(choice(mode === m), 'min-h-11 flex flex-col items-start gap-1 p-3')}
+              >
+                <span className="font-heading text-sm font-extrabold text-foreground sm:text-base">{t(`sim.mode.${m}`)}</span>
+                <span className="text-xs leading-snug text-muted-foreground sm:text-[0.8125rem]">{t(`sim.mode.${m}Desc`)}</span>
+              </button>
+            ))}
+          </div>
+
+          {mode === 'practice' && (
+            <div className="space-y-2">
+              <h2 className="glass-ink font-heading text-sm font-bold sm:text-base">{t('sim.hud.drills')}</h2>
+              <div role="radiogroup" aria-label={t('sim.hud.drills')} className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                {circuit.stations.map((st) => (
+                  <button
+                    key={st.id}
+                    type="button"
+                    role="radio"
+                    aria-checked={drill === st.id}
+                    onClick={() => onDrill(st.id)}
+                    className={cn(choice(drill === st.id), 'type-label-strong min-h-11 flex items-center px-3 py-2 text-sm')}
+                  >
+                    {st.order}. {stationName(t, st.id)}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+
+          <RoadTip className="p-3.5 sm:p-4" />
+
+          {/* Clean Key -> Action reference table (F13 — zero paragraphs) */}
+          <div className="rounded-2xl border border-[var(--glass-hairline)] bg-card/65 p-3">
+            <p className="mb-2 text-xs font-bold uppercase tracking-wider text-muted-foreground">
+              {t('sim.settings.controls')}
+            </p>
+            <dl className="grid grid-cols-2 gap-x-3 gap-y-1.5 text-xs">
+              {keyRows.map((row) => (
+                <div key={row.action} className="flex items-center justify-between gap-2">
+                  <dt className="text-muted-foreground">{row.action}</dt>
+                  <dd>
+                    <kbd className="rounded-md border border-border bg-muted px-1.5 py-0.5 font-mono text-[0.7rem] font-bold text-foreground">
+                      {row.keys}
+                    </kbd>
+                  </dd>
+                </div>
+              ))}
+            </dl>
+          </div>
+
+          <details className="space-y-3 border-t border-[var(--glass-hairline)] pt-2.5">
+            <summary className="glass-ink type-label-strong min-h-11 inline-flex cursor-pointer items-center rounded-lg px-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+              {t('sim.settings.title')}
+            </summary>
+            <SimSettings settings={settings} />
+          </details>
         </div>
 
-        {mode === 'practice' && (
-          <div className="space-y-2.5">
-            <h2 className="glass-ink font-heading text-base font-bold">{t('sim.hud.drills')}</h2>
-            <div role="radiogroup" aria-label={t('sim.hud.drills')} className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-              {circuit.stations.map((st) => (
-                <button
-                  key={st.id}
-                  type="button"
-                  role="radio"
-                  aria-checked={drill === st.id}
-                  onClick={() => onDrill(st.id)}
-                  className={cn(choice(drill === st.id), 'type-label-strong min-h-11 flex items-center px-3 py-2 text-sm')}
-                >
-                  {st.order}. {stationName(t, st.id)}
-                </button>
-              ))}
-            </div>
-          </div>
-        )}
-
-        <RoadTip className="p-4" />
-
-        <div className="flex flex-wrap items-center gap-2.5">
-          <Button variant="brand" disabled={!ready} onClick={onStart}>
+        {/* Sticky action footer: primary Start, secondary Explore, proper tertiary Exit button (F11, F12) */}
+        <footer className="shrink-0 flex flex-wrap items-center gap-2 border-t border-[var(--glass-hairline)] bg-[oklch(var(--glass-bg)/0.55)] px-4 py-3 sm:px-6 sm:py-3.5">
+          <Button variant="brand" disabled={!ready} onClick={onStart} className="flex-1 sm:flex-none">
             {mode === 'assessment' ? t('sim.mode.startAssessment') : mode === 'free' ? t('sim.mode.startFree') : t('sim.mode.startPractice', { station: stationName(t, drill) })}
           </Button>
           <Button variant="outline" disabled={!ready} onClick={onExplore}>{t('sim.explore.start')}</Button>
-          <Button variant="ghost" className="glass-ink hover:bg-[var(--glass-control-hover)]" onClick={onExit}>{t('sim.hud.exit')}</Button>
-        </div>
-
-        <details className="space-y-3 border-t border-[var(--glass-hairline)] pt-3">
-          <summary className="glass-ink type-label-strong min-h-11 inline-flex cursor-pointer items-center rounded-lg px-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
-            {t('sim.settings.title')}
-          </summary>
-          <SimSettings settings={settings} />
-        </details>
-
-        <p className="glass-muted text-xs leading-relaxed">{t(settings.gears === 'on' ? 'sim.mode.keysRealistic' : 'sim.mode.keys', names)}</p>
+          <Button variant="secondary" className="border border-border/80" onClick={onExit}>{t('sim.hud.exit')}</Button>
+        </footer>
       </section>
     </div>
   );

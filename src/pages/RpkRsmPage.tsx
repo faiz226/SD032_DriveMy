@@ -2,6 +2,7 @@ import { useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { ArrowRight, Check, CheckCircle, Info } from "@/components/ui/icons";
 import { RPK_TOPICS, type Topic } from "@/content/rpk-rsm";
+import { PART_PHOTOS } from "@/components/rpk/photos";
 import { useLanguage } from "@/hooks/useLanguage";
 import { useTheoryProgressRows, useUpdateTheoryProgress } from "@/hooks/useProgress";
 import { useAuthStore } from "@/stores/authStore";
@@ -34,6 +35,8 @@ export function RpkRsmPage() {
   const linkedStep = Number(params.get("step"));
   const [selected, setSelected] = useState<string | null>(linkedTopic);
   const [ticked, setTicked] = useState<Record<string, number[]>>({});
+  // Phone docked sticky photo defaults to compact so photo + tickable steps stay on screen together (F02).
+  const [phoneCompact, setPhoneCompact] = useState(true);
   const panel = useRef<HTMLDivElement>(null);
   // A step lit from its picture (tapped, stays) or by pointer or focus (while it lasts). Each is tied to its part.
   const [pinned, setPinned] = useState<{ id: string; step: number } | null>(linkedTopic && Number.isInteger(linkedStep) && linkedStep >= 1 ? { id: linkedTopic, step: linkedStep - 1 } : null);
@@ -51,6 +54,7 @@ export function RpkRsmPage() {
   const isDone = done.has(current.id) || (save.isSuccess && save.variables?.module_id === current.id);
   const lit = hovered?.id === current.id ? hovered.step : pinned?.id === current.id ? pinned.step : null;
   const nextTopic = RPK_TOPICS.find(topic => !done.has(topic.id) && topic.id !== current.id);
+  const currentSpots = PART_PHOTOS[current.id]?.spots ?? [];
 
   const open = (topic: Topic) => {
     setSelected(topic.id);
@@ -62,13 +66,16 @@ export function RpkRsmPage() {
   const selectStep = (step: number) => {
     setPinned({ id: current.id, step });
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    document.getElementById(`rpk-step-${step}`)?.scrollIntoView({ block: "center", behavior: reduce ? "auto" : "smooth" });
+    document.getElementById(`rpk-step-${step}`)?.scrollIntoView({ block: "nearest", behavior: reduce ? "auto" : "smooth" });
   };
 
-  const toggle = (step: number) => setTicked(prev => {
-    const list = prev[current.id] ?? [];
-    return { ...prev, [current.id]: list.includes(step) ? list.filter(s => s !== step) : [...list, step] };
-  });
+  const toggle = (step: number) => {
+    setPinned({ id: current.id, step });
+    setTicked(prev => {
+      const list = prev[current.id] ?? [];
+      return { ...prev, [current.id]: list.includes(step) ? list.filter(s => s !== step) : [...list, step] };
+    });
+  };
 
   const markDone = () => {
     setSelected(current.id);
@@ -114,7 +121,7 @@ export function RpkRsmPage() {
             <p className="type-figure shrink-0 text-sm">{t("rpk.topicsCompleted", { done: doneCount, total: RPK_TOPICS.length })}</p>
           </div>
 
-          <div className="grid gap-[var(--panel-gap)] xl:grid-cols-[minmax(15rem,1fr)_2fr]">
+          <div className="grid gap-[var(--panel-gap)] xl:grid-cols-[minmax(14.5rem,1fr)_2.4fr]">
             <nav aria-label={t("rpk.topicsNav")} className="space-y-6">
               {GROUPS.map(group => (
                 <section key={group.routine} aria-labelledby={`rpk-${group.routine}`}>
@@ -144,45 +151,101 @@ export function RpkRsmPage() {
             </nav>
 
             <div ref={panel} className="scroll-mt-4">
-              <Panel className="p-5 sm:p-8">
-                <h2 className="text-xl sm:text-2xl">{current.title[language]}</h2>
-                {current.intro && <p className="mt-3 max-w-readable">{current.intro[language]}</p>}
+              <Panel className="p-5 sm:p-7">
+                <div className="flex flex-wrap items-baseline justify-between gap-2">
+                  <h2 className="text-xl sm:text-2xl">{current.title[language]}</h2>
+                  {!isDone && (
+                    <span className="pill pill-neutral type-figure text-xs">
+                      {ticks.length}/{steps.length} {language === "ms" ? "ditanda" : "ticked"}
+                    </span>
+                  )}
+                </div>
+                {current.intro && <p className="mt-2 max-w-readable text-sm sm:text-base text-muted-foreground">{current.intro[language]}</p>}
 
-                <PartPicture
-                  topicId={current.id}
-                  label={t(`rpk.art.${current.id}` as TranslationKey)}
-                  stepCount={steps.length}
-                  active={lit}
-                  stepName={i => t("rpk.hotspot", { n: i + 1, total: steps.length })}
-                  onSelect={selectStep}
-                  onHover={i => setHovered(i === null ? null : { id: current.id, step: i })}
-                />
+                {/* Sticky photo beside steps on wide screens (lg+); compact docked sticky strip on phones (< lg) so tapping a step never scrolls the photo away (F02). */}
+                <div className="mt-4 grid gap-5 lg:grid-cols-[minmax(0,1.08fr)_minmax(0,1fr)] lg:items-start lg:gap-7">
+                  <div className="sticky top-0 z-20 -mx-5 border-b border-border/70 bg-card/95 px-5 py-2 backdrop-blur-sm lg:static lg:mx-0 lg:border-b-0 lg:bg-transparent lg:px-0 lg:py-0 lg:backdrop-blur-none lg:sticky lg:top-6">
+                    <PartPicture
+                      topicId={current.id}
+                      label={t(`rpk.art.${current.id}` as TranslationKey)}
+                      stepCount={steps.length}
+                      active={lit}
+                      stepName={i => t("rpk.hotspot", { n: i + 1, total: steps.length })}
+                      onSelect={selectStep}
+                      onHover={i => setHovered(i === null ? null : { id: current.id, step: i })}
+                      compact={phoneCompact}
+                      onToggleCompact={() => setPhoneCompact((c) => !c)}
+                    />
+                  </div>
 
-                <ol className="mb-6 space-y-2" aria-label={t("rpk.stepsLabel")}>
-                  {steps.map((step, i) => {
-                    const on = isDone || ticks.includes(i);
-                    return (
-                      <li key={step} id={`rpk-step-${i}`} className="scroll-mt-24">
-                        <label
-                          onClick={() => setPinned({ id: current.id, step: i })}
-                          onMouseEnter={() => setHovered({ id: current.id, step: i })}
-                          onMouseLeave={() => setHovered(null)}
-                          onFocus={() => setHovered({ id: current.id, step: i })}
-                          onBlur={() => setHovered(null)}
-                          className={cn("flex min-h-12 items-start gap-3.5 rounded-xl p-2.5 transition-base", isDone ? "cursor-default" : "cursor-pointer hover:bg-muted/60", on && "text-muted-foreground", lit === i && "bg-brand/15 ring-1 ring-brand-ink/50")}
-                        >
-                          <input type="checkbox" className="peer sr-only" checked={on} disabled={isDone} onChange={() => toggle(i)} />
-                          <span aria-hidden="true" className={cn("type-figure grid h-7 w-7 shrink-0 place-items-center rounded-full border text-xs transition-base peer-focus-visible:ring-2 peer-focus-visible:ring-brand-ink", on ? "border-success bg-success text-success-foreground" : "border-input bg-card")}>
-                            {on ? <Check size={14} weight="bold" /> : i + 1}
-                          </span>
-                          <span className="pt-0.5 leading-relaxed">{step}</span>
-                        </label>
-                      </li>
-                    );
-                  })}
-                </ol>
+                  <div className="min-w-0">
+                    <ol className="mb-5 space-y-2" aria-label={t("rpk.stepsLabel")}>
+                      {steps.map((step, i) => {
+                        const on = isDone || ticks.includes(i);
+                        const notInPhoto = currentSpots[i] === null;
+                        return (
+                          <li key={step} id={`rpk-step-${i}`} className="scroll-mt-[36dvh] lg:scroll-mt-24">
+                            <label
+                              onMouseEnter={() => setHovered({ id: current.id, step: i })}
+                              onMouseLeave={() => setHovered(null)}
+                              onFocus={() => setHovered({ id: current.id, step: i })}
+                              onBlur={() => setHovered(null)}
+                              className={cn(
+                                "flex min-h-12 items-start gap-3 rounded-xl border p-3 transition-base",
+                                isDone ? "cursor-default border-border/60" : "cursor-pointer border-border/70 hover:border-foreground/30 hover:bg-muted/50",
+                                on && "border-success/40 bg-success/5",
+                                lit === i && "border-brand-ink bg-brand/15 ring-1 ring-brand-ink/50",
+                              )}
+                            >
+                              <input
+                                type="checkbox"
+                                className="peer sr-only"
+                                checked={on}
+                                disabled={isDone}
+                                onChange={() => toggle(i)}
+                              />
+                              {/* Unmistakable interactive checkbox square (F01) */}
+                              <span
+                                aria-hidden="true"
+                                className={cn(
+                                  "mt-0.5 grid h-6 w-6 shrink-0 place-items-center rounded-md border-2 transition-colors peer-focus-visible:ring-2 peer-focus-visible:ring-brand-ink peer-focus-visible:ring-offset-2",
+                                  on
+                                    ? "border-success bg-success text-success-foreground"
+                                    : "border-foreground/45 bg-background text-transparent",
+                                )}
+                              >
+                                <Check size={14} weight="bold" />
+                              </span>
+                              {/* Pin number badge tying each step directly to its numbered photo pin */}
+                              <span
+                                aria-hidden="true"
+                                className={cn(
+                                  "type-figure mt-0.5 grid h-6 min-w-6 shrink-0 place-items-center rounded-full px-1.5 text-xs font-bold transition-colors",
+                                  lit === i
+                                    ? "bg-brand text-brand-foreground"
+                                    : "bg-muted text-foreground",
+                                )}
+                              >
+                                {i + 1}
+                              </span>
+                              <span className={cn("min-w-0 flex-1 text-sm sm:text-[0.9375rem] leading-relaxed", on && "text-muted-foreground line-through decoration-muted-foreground/50")}>
+                                {step}
+                                {notInPhoto && (
+                                  <span className="ml-1.5 inline-block rounded bg-muted px-1.5 py-0.5 text-[0.72rem] font-semibold text-muted-foreground no-underline">
+                                    {language === "ms" ? "Tiada dalam foto" : "Not in photo"}
+                                  </span>
+                                )}
+                              </span>
+                            </label>
+                          </li>
+                        );
+                      })}
+                    </ol>
 
-                {current.routine === "rpk" && <p className="mb-5 max-w-readable text-sm text-muted-foreground">{t("rpk.fixFirst")}</p>}
+                    {current.routine === "rpk" && <p className="mb-4 max-w-readable text-sm text-muted-foreground">{t("rpk.fixFirst")}</p>}
+                  </div>
+                </div>
+
                 <Divider />
 
                 <div className="mt-5 flex flex-wrap items-center gap-3">

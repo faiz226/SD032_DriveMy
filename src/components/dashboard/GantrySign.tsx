@@ -41,11 +41,11 @@ export function GantrySign({ score, theory, practical, bestMock, passMark, mockT
         <div className="min-w-0">
           <h1 id="gantry-title" className="font-sign text-[clamp(1.625rem,1.3rem+1vw,2.25rem)] font-extrabold leading-[1.12] tracking-[-0.015em] text-white">{t("dashboard.gantry.title")}</h1>
           <p className="sr-only">{left} {t("dashboard.gantry.marksLeft")}</p>
-          <div aria-hidden="true" className="mt-2 flex flex-wrap items-end gap-x-3 gap-y-1">
-            <span className="font-sign text-[clamp(3.75rem,11vw,7.25rem)] font-black leading-[0.82] tracking-[-0.022em] tabular-nums">
+          <div aria-hidden="true" className="mt-2 flex flex-wrap items-baseline gap-x-3 gap-y-1">
+            <span className="font-sign text-[clamp(3.75rem,11vw,7.25rem)] font-black leading-[0.88] tracking-[-0.022em] tabular-nums">
               <NumberFlow value={left} />
             </span>
-            <span className="whitespace-nowrap pb-1 text-[1.125rem] font-extrabold leading-tight sm:pb-1.5 sm:text-[1.25rem]">{t("dashboard.gantry.marksLeft")}</span>
+            <span className="whitespace-nowrap text-[1.125rem] font-extrabold leading-none sm:text-[1.25rem]">{t("dashboard.gantry.marksLeft")}</span>
           </div>
           <p className="mt-2.5 text-[0.9375rem] font-bold text-white sm:text-base">{t("dashboard.gantry.notJpj")}</p>
           <p className="mt-1.5 max-w-[36ch] text-[0.9375rem] text-white tabular-nums sm:text-base">

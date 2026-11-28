@@ -10,6 +10,7 @@ import {
   CaretRight as ChevronRight,
   Check,
   MagnifyingGlass as Search,
+  MagnifyingGlassPlus,
   Star,
   X,
 } from "@/components/ui/icons";
@@ -24,10 +25,14 @@ import {
   safetyPrinciples,
   type RoadSignCategory,
 } from "@/content/theory";
+
+type RoadSign = (typeof roadSigns)[number];
 import { TrafficRulesLab } from "@/components/theory/TrafficRulesLab";
 import { SafetyPrinciplesLab } from "@/components/theory/SafetyPrinciplesLab";
 import { SignColourBoard } from "@/components/theory/SignColourBoard";
 import { SignMiniQuizzes } from "@/components/theory/SignMiniQuizzes";
+import { LessonVisual } from "@/components/theory/LessonVisual";
+import { SignZoomDialog } from "@/components/theory/SignZoomDialog";
 import { SafetyPage } from "@/pages/SafetyPage";
 import { categoryProgress } from "@/lib/signQuiz";
 import { searchRpk } from "@/lib/rpkSearch";
@@ -109,8 +114,9 @@ export function TheoryPage() {
   const [selectedCategory, setSelectedCategory] = useState<RoadSignCategory | "all">("all");
   const [showOnlyLearned, setShowOnlyLearned] = useState<boolean>(false);
 
-  // Card flip and learned states
+  // Card flip, tap-to-zoom lightbox (F08) and learned states
   const [flipped, setFlipped] = useState<Record<string, boolean>>({});
+  const [zoomSign, setZoomSign] = useState<RoadSign | null>(null);
   const learnedKey = learnedKeyFor(user?.id);
   const [learned, setLearned] = useState<Record<string, boolean>>(() => readLearned(user?.id));
   const [loadedKey, setLoadedKey] = useState(learnedKey);
@@ -388,11 +394,6 @@ export function TheoryPage() {
                       ? "Malaysian road sign categories"
                       : "Kategori papan tanda jalan Malaysia"}
                   </h2>
-                  <p className="text-xs text-muted-foreground">
-                    {lang === "en"
-                      ? "Choose a category to filter the signs."
-                      : "Pilih kategori untuk menapis papan tanda."}
-                  </p>
                 </div>
                 <div className="flex items-center gap-2">
                   <span className="pill pill-brand">
@@ -464,11 +465,6 @@ export function TheoryPage() {
                           : ROAD_SIGN_CATEGORIES.find((c) => c.id === selectedCategory)?.labelMs
                         : ""}
                   </h3>
-                  <p className="text-xs text-muted-foreground">
-                    {lang === "en"
-                      ? "Flip a card to read what the sign means and how to respond."
-                      : "Balikkan kad untuk membaca maksud tanda dan tindakan yang sesuai."}
-                  </p>
                 </div>
 
                 <div className="flex items-center gap-2">
@@ -514,27 +510,40 @@ export function TheoryPage() {
                         key={sign.id}
                         data-sign-card
                         onClick={(event) => {
-                          // Anywhere on the card flips it; the star, credit link and footer button keep their own jobs.
+                          // Anywhere on the card flips it; zoom, star, credit link and footer button keep their own jobs.
                           if (!(event.target as HTMLElement).closest("button, a")) flipCard(event.currentTarget, sign.id, false);
                         }}
-                        className="cv-auto relative h-[238px] sm:h-[272px] perspective-1000 cursor-pointer group"
+                        className="cv-auto relative h-[256px] sm:h-[288px] perspective-1000 cursor-pointer group"
                       >
                         <div
                           className={`w-full h-full transition-transform [transition-duration:var(--motion-slow)] [transition-timing-function:var(--ease-spring)] motion-reduce:transition-none transform-style-3d ${
                             isFlipped ? "rotate-y-180" : ""
                           }`}
                         >
-                          {/* Front Face */}
-                          <Card
+                          {/* Front Face — single continuous 1px outline with no split seam (F21) + full-width sign display + zoom (F08) */}
+                          <div
                             inert={isFlipped}
                             aria-hidden={isFlipped}
-                            className="rounded-2xl border-border/70 text-card-foreground absolute inset-0 backface-hidden flex flex-col items-center justify-between bg-card border hover:border-primary/50 transition-colors shadow-xs overflow-hidden"
+                            className="absolute inset-0 backface-hidden flex flex-col overflow-hidden rounded-2xl border border-border bg-card text-card-foreground shadow-xs hover:border-primary/50 transition-colors"
                           >
-                            {/* Star favorite toggle */}
+                            {/* Top-left tap-to-zoom button (F08, 44x44px) */}
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setZoomSign(sign);
+                              }}
+                              className="absolute top-1 left-1 z-10 grid h-11 w-11 place-items-center rounded-full bg-card/85 text-muted-foreground hover:bg-muted hover:text-foreground transition-colors active:scale-95 motion-reduce:active:scale-100 cursor-pointer"
+                              aria-label={lang === "en" ? `Zoom ${sign.name}` : `Zum ${sign.nameMs}`}
+                            >
+                              <MagnifyingGlassPlus size={16} aria-hidden="true" />
+                            </button>
+
+                            {/* Top-right star favorite toggle */}
                             <button
                               type="button"
                               onClick={(e) => toggleLearned(e, sign.id)}
-                              className="absolute top-1 right-1 z-10 h-11 w-11 rounded-full bg-background/90 flex items-center justify-center hover:bg-muted transition-colors active:scale-95 motion-reduce:active:scale-100 cursor-pointer"
+                              className="absolute top-1 right-1 z-10 grid h-11 w-11 place-items-center rounded-full bg-card/85 hover:bg-muted transition-colors active:scale-95 motion-reduce:active:scale-100 cursor-pointer"
                               aria-label={learnedLabel(isLearned)}
                             >
                               <Star
@@ -548,55 +557,68 @@ export function TheoryPage() {
                               />
                             </button>
 
-                            {/* Sign Graphic Area */}
-                            <div className="w-full flex-1 flex flex-col items-center justify-center p-3 sm:p-4 bg-muted/10 group-hover:bg-muted/25 transition-colors">
+                            {/* Sign Graphic Area — lets wide & detailed exit signs fill card width (F08) */}
+                            <div className="flex w-full min-h-0 flex-1 items-center justify-center bg-muted/15 px-3 pt-11 pb-2.5 group-hover:bg-muted/25 transition-colors">
                               <img
                                 src={sign.img}
                                 alt={lang === "en" ? "Road sign" : "Papan tanda jalan"}
-                                className="max-w-[92px] max-h-[92px] sm:max-w-[108px] sm:max-h-[108px] object-contain drop-shadow-xs transition-transform duration-300 group-hover:scale-105"
+                                className="max-h-[144px] sm:max-h-[172px] max-w-full w-auto h-auto object-contain drop-shadow-xs transition-transform duration-300 group-hover:scale-[1.03]"
                                 loading="lazy"
                               />
                             </div>
 
-                            {/* Flip trigger footer */}
+                            {/* Flip trigger footer — seamless inside outer rounded-2xl border (F21) */}
                             <button
                               type="button"
                               data-flip
                               onClick={(event) => flipCard(event.currentTarget, sign.id, true)}
-                              className="w-full min-h-11 px-2.5 py-2 border-t border-border bg-background/95 flex items-center justify-center gap-1 text-[0.75rem] font-semibold text-primary group-hover:bg-primary/5 transition-colors cursor-pointer"
+                              className="flex min-h-11 w-full shrink-0 items-center justify-center gap-1 border-t border-border/80 bg-muted/30 px-2.5 py-2 text-[0.75rem] font-semibold text-primary group-hover:bg-muted/55 transition-colors cursor-pointer"
                             >
                               <span className="truncate">{lang === "en" ? "Tap to reveal" : "Lihat maksud"}</span>
                               <Repeat size={12} className="shrink-0" aria-hidden="true" />
                             </button>
-                          </Card>
+                          </div>
 
-                          {/* Back Face */}
-                          <Card
+                          {/* Back Face — matching single continuous outline (F21) */}
+                          <div
                             inert={!isFlipped}
                             aria-hidden={!isFlipped}
-                            className="rounded-2xl border border-border/70 absolute inset-0 backface-hidden rotate-y-180 flex flex-col justify-between bg-card px-3 sm:px-4 pt-2.5 pb-0 shadow-sm text-card-foreground overflow-hidden"
+                            className="absolute inset-0 backface-hidden rotate-y-180 flex flex-col overflow-hidden rounded-2xl border border-border bg-card text-card-foreground shadow-sm"
                           >
-                            <div className="space-y-1 min-h-0 flex-1 flex flex-col">
+                            <div className="flex min-h-0 flex-1 flex-col space-y-1 px-3 pt-2.5 pb-1 sm:px-4">
                               <div className="flex items-center justify-between gap-1">
                                 <Badge variant="outline" className="text-[0.6875rem] font-semibold px-1.5 py-0">
                                   {sign.type}
                                 </Badge>
-                                <button
-                                  type="button"
-                                  onClick={(e) => toggleLearned(e, sign.id)}
-                                  className="-mr-2 -my-1.5 h-11 w-11 shrink-0 flex items-center justify-center rounded-full hover:bg-muted transition-colors active:scale-95 motion-reduce:active:scale-100 cursor-pointer"
-                                  aria-label={learnedLabel(isLearned)}
-                                >
-                                  <Star
-                                    size={14}
-                                    className={
-                                      isLearned
-                                        ? "fill-brand text-brand-foreground"
-                                        : "text-muted-foreground"
-                                    }
-                                    aria-hidden="true"
-                                  />
-                                </button>
+                                <div className="flex items-center -mr-2 -my-1.5">
+                                  <button
+                                    type="button"
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      setZoomSign(sign);
+                                    }}
+                                    className="grid h-11 w-11 shrink-0 place-items-center rounded-full text-muted-foreground hover:bg-muted hover:text-foreground transition-colors cursor-pointer"
+                                    aria-label={lang === "en" ? `Zoom ${sign.name}` : `Zum ${sign.nameMs}`}
+                                  >
+                                    <MagnifyingGlassPlus size={15} aria-hidden="true" />
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={(e) => toggleLearned(e, sign.id)}
+                                    className="grid h-11 w-11 shrink-0 place-items-center rounded-full hover:bg-muted transition-colors active:scale-95 motion-reduce:active:scale-100 cursor-pointer"
+                                    aria-label={learnedLabel(isLearned)}
+                                  >
+                                    <Star
+                                      size={14}
+                                      className={
+                                        isLearned
+                                          ? "fill-brand text-brand-foreground"
+                                          : "text-muted-foreground"
+                                      }
+                                      aria-hidden="true"
+                                    />
+                                  </button>
+                                </div>
                               </div>
 
                               <h4 className="font-heading font-bold text-xs sm:text-sm text-foreground line-clamp-2 leading-snug">
@@ -617,35 +639,33 @@ export function TheoryPage() {
                                   {lang === "en" ? sign.action : sign.actionMs}
                                 </div>
                               </div>
+
+                              {creditSummary && (
+                                <div className="pt-1 text-[0.6875rem] text-muted-foreground truncate">
+                                  <Link
+                                    to={`${ROUTES.SIGN_CREDITS}?sign=${encodeURIComponent(creditFile)}`}
+                                    onClick={(e) => e.stopPropagation()}
+                                    className="inline-link inline-flex items-center gap-1 max-w-full truncate"
+                                  >
+                                    <span className="truncate">
+                                      {lang === "en" ? "Credit: " : "Kredit: "}
+                                      {creditSummary}
+                                    </span>
+                                  </Link>
+                                </div>
+                              )}
                             </div>
 
-                            {creditSummary && (
-                              <div className="pt-1 text-[0.6875rem] text-muted-foreground truncate">
-                                <Link
-                                  to={`${ROUTES.SIGN_CREDITS}?sign=${encodeURIComponent(creditFile)}`}
-                                  onClick={(e) => e.stopPropagation()}
-                                  className="inline-link inline-flex items-center gap-1 max-w-full truncate"
-                                >
-                                  <span className="truncate">
-                                    {lang === "en" ? "Credit: " : "Kredit: "}
-                                    {creditSummary}
-                                  </span>
-                                </Link>
-                              </div>
-                            )}
-
-                            <div className="-mx-3 sm:-mx-4 mt-1 border-t border-border">
-                              <button
-                                type="button"
-                                data-flip
-                                onClick={(event) => flipCard(event.currentTarget, sign.id, true)}
-                                className="w-full min-h-11 px-3 sm:px-4 flex items-center justify-end gap-1.5 text-xs font-semibold text-primary hover:bg-primary/5 hover:underline transition-colors cursor-pointer"
-                              >
-                                <Repeat size={12} aria-hidden="true" />
-                                {lang === "en" ? "Flip back" : "Pusing semula"}
-                              </button>
-                            </div>
-                          </Card>
+                            <button
+                              type="button"
+                              data-flip
+                              onClick={(event) => flipCard(event.currentTarget, sign.id, true)}
+                              className="flex min-h-11 w-full shrink-0 items-center justify-end gap-1.5 border-t border-border/80 bg-muted/30 px-3 text-xs font-semibold text-primary hover:bg-muted/55 hover:underline transition-colors cursor-pointer sm:px-4"
+                            >
+                              <Repeat size={12} aria-hidden="true" />
+                              {lang === "en" ? "Flip back" : "Pusing semula"}
+                            </button>
+                          </div>
                         </div>
                       </div>
                     );
@@ -750,12 +770,13 @@ export function TheoryPage() {
                   .map((rule) => (
                     <Card
                       key={rule.id}
-                      className="border border-border/80 hover:border-primary/40 transition-colors shadow-xs"
+                      className="overflow-hidden border border-border/80 hover:border-primary/40 transition-colors shadow-xs"
                     >
-                      <CardContent className="p-5 flex flex-col justify-between h-full space-y-3">
-                        <div className="space-y-2">
+                      <LessonVisual id={rule.id} lang={lang} />
+                      <CardContent className="p-4 sm:p-5 flex flex-col justify-between space-y-2.5">
+                        <div className="space-y-1.5">
                           <div className="flex items-center justify-between gap-2">
-                            <span className="pill pill-neutral text-[0.8125rem]">{rule.badge}</span>
+                            <span className="pill pill-neutral text-[0.75rem]">{rule.badge}</span>
                           </div>
                           <h4 className="font-heading font-bold text-base text-foreground leading-snug">
                             {lang === "en" ? rule.title : rule.titleMs}
@@ -834,12 +855,13 @@ export function TheoryPage() {
                   .map((p) => (
                     <Card
                       key={p.id}
-                      className="border border-border/80 hover:border-primary/40 transition-colors shadow-xs"
+                      className="overflow-hidden border border-border/80 hover:border-primary/40 transition-colors shadow-xs"
                     >
-                      <CardContent className="p-5 flex flex-col justify-between h-full space-y-3">
-                        <div className="space-y-2">
+                      <LessonVisual id={p.id} lang={lang} />
+                      <CardContent className="p-4 sm:p-5 flex flex-col justify-between space-y-2.5">
+                        <div className="space-y-1.5">
                           <div className="flex items-center justify-between gap-2">
-                            <span className="pill pill-neutral text-[0.8125rem]">{p.badge}</span>
+                            <span className="pill pill-neutral text-[0.75rem]">{p.badge}</span>
                           </div>
                           <h4 className="font-heading font-bold text-base text-foreground leading-snug">
                             {lang === "en" ? p.title : p.titleMs}
@@ -930,6 +952,7 @@ export function TheoryPage() {
         </div>
         )}
       </TabsContent>
+      <SignZoomDialog sign={zoomSign} lang={lang} onClose={() => setZoomSign(null)} />
     </Tabs>
   );
 }
