@@ -138,8 +138,13 @@ export function ColorVisionPage() {
           <p className="page-lead">{t("color.lead")}</p>
         </header>
 
-        <Panel className="grid items-center gap-8 p-5 sm:p-8 md:grid-cols-[1fr_auto]">
-          <div className="max-w-readable space-y-6">
+        <div className="flex max-w-readable items-start gap-2.5 rounded-xl border border-border bg-card px-4 py-3 text-sm text-muted-foreground">
+          <Info size={18} className="mt-0.5 shrink-0 text-foreground/70" aria-hidden="true" />
+          <p className="leading-relaxed">{t("color.jpjSeparateNote")}</p>
+        </div>
+
+        <Panel className="grid items-center gap-6 p-5 sm:p-8 md:grid-cols-[minmax(0,1fr)_auto]">
+          <div className="min-w-0 max-w-readable space-y-6">
             <section aria-labelledby="color-how">
               <h2 id="color-how" className="text-xl">{t("color.how.title")}</h2>
               <ul className="mt-3 space-y-2 text-muted-foreground">
@@ -168,7 +173,7 @@ export function ColorVisionPage() {
         </Panel>
 
         <p className="flex max-w-readable items-start gap-2 text-sm text-muted-foreground">
-          <Info size={18} className="mt-0.5 shrink-0 text-info" aria-hidden="true" />
+          <Info size={18} className="mt-0.5 shrink-0 text-muted-foreground" aria-hidden="true" />
           {t("color.note")}
         </p>
       </div>
@@ -339,10 +344,16 @@ export function ColorVisionPage() {
         </ul>
       </section>
 
-      <p className="flex max-w-readable items-start gap-2 text-sm text-muted-foreground">
-        <Info size={18} className="mt-0.5 shrink-0 text-info" aria-hidden="true" />
-        {t("color.note")}
-      </p>
+      <div className="space-y-2.5 max-w-readable">
+        <p className="flex items-start gap-2 text-sm text-muted-foreground">
+          <Info size={18} className="mt-0.5 shrink-0 text-muted-foreground" aria-hidden="true" />
+          {t("color.jpjSeparateNote")}
+        </p>
+        <p className="flex items-start gap-2 text-sm text-muted-foreground">
+          <Info size={18} className="mt-0.5 shrink-0 text-muted-foreground" aria-hidden="true" />
+          {t("color.note")}
+        </p>
+      </div>
     </div>
   );
 }

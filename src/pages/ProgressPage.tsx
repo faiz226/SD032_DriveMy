@@ -279,7 +279,7 @@ export function ProgressPage() {
         </Tabs>
       </section>
 
-      <p className="rounded-2xl bg-info/20 px-5 py-4">{t("dashboard.note")}</p>
+      <p className="rounded-2xl border border-border bg-card px-5 py-3.5 text-sm leading-relaxed text-muted-foreground">{t("dashboard.note")}</p>
     </div>
   );
 }

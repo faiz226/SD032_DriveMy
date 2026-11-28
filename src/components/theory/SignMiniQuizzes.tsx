@@ -25,6 +25,14 @@ const byId = new Map(roadSigns.map((sign) => [sign.id, sign]));
 const allIds = roadSigns.map((sign) => sign.id);
 const idsOf = (category: RoadSignCategory) => roadSigns.filter((sign) => sign.type === category).map((sign) => sign.id);
 
+const SHORT_LABEL: Record<RoadSignCategory, { en: string; bm: string }> = {
+  warning: { en: "Warning", bm: "Amaran" },
+  prohibitory: { en: "Prohibitory", bm: "Larangan" },
+  mandatory: { en: "Mandatory", bm: "Wajib" },
+  informational: { en: "Informational", bm: "Maklumat" },
+  temporary: { en: "Temporary", bm: "Sementara" },
+};
+
 /**
  * Mini quizzes, one set per category. A sign answered right is learnt and leaves the pool; a sign answered wrong
  * comes back in a later round. A category is learnt when nothing is left in its pool.
@@ -73,7 +81,7 @@ export function SignMiniQuizzes({ lang, learnt, onChange }: SignMiniQuizzesProps
     return (
       <section className="panel space-y-4 p-4 sm:p-5" aria-label={en ? "Mini quiz" : "Kuiz mini"}>
         <div className="flex items-center justify-between gap-2 border-b border-border pb-3">
-          <span className="pill pill-info">{label(round.category)}</span>
+          <span className="pill pill-neutral">{label(round.category)}</span>
           <span className="text-xs tabular-nums text-muted-foreground">
             {en ? "Question" : "Soalan"} {round.index + 1} / {round.ids.length}
           </span>
@@ -131,15 +139,15 @@ export function SignMiniQuizzes({ lang, learnt, onChange }: SignMiniQuizzesProps
   }
 
   return (
-    <section className="panel space-y-4 p-4 sm:p-5" aria-label={en ? "Mini quizzes" : "Kuiz mini"}>
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border pb-3">
-        <h3 className="text-base font-bold font-heading">{en ? "Mini quizzes" : "Kuiz mini"}</h3>
+    <section className="panel space-y-3 p-3.5 sm:p-4" aria-label={en ? "Mini quizzes" : "Kuiz mini"}>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h3 className="text-sm sm:text-base font-bold font-heading">{en ? "Mini quizzes" : "Kuiz mini"}</h3>
         <span className="text-xs font-semibold tabular-nums text-muted-foreground">
           {totals.learnt} / {totals.total} {en ? "learnt" : "dipelajari"}
         </span>
       </div>
       {finished && (
-        <p role="status" className="rounded-lg bg-muted/50 p-3 text-sm text-foreground">
+        <p role="status" className="rounded-lg bg-muted/50 p-2.5 text-xs sm:text-sm text-foreground">
           {en
             ? `${label(finished.category)}: ${finished.right} of ${finished.asked} right. `
             : `${label(finished.category)}: ${finished.right} daripada ${finished.asked} betul. `}
@@ -148,34 +156,46 @@ export function SignMiniQuizzes({ lang, learnt, onChange }: SignMiniQuizzesProps
             : en ? "The ones you missed come back next round." : "Yang tersilap akan muncul semula pada pusingan seterusnya."}
         </p>
       )}
-      <ul className="grid gap-3 sm:grid-cols-2">
+      <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
         {ROAD_SIGN_CATEGORIES.map((category) => {
           const progress = categoryProgress(idsOf(category.id), learnt);
           const percent = progress.total ? (progress.learnt / progress.total) * 100 : 0;
+          const shortTitle = SHORT_LABEL[category.id][lang];
           return (
-            <li key={category.id} className="space-y-2.5 rounded-2xl border border-border bg-muted/35 p-3.5">
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-sm font-bold text-foreground">{en ? category.labelEn : category.labelMs}</span>
-                <span className="type-figure text-sm tabular-nums">
-                  {progress.learnt} / {progress.total}
-                </span>
-              </div>
-              <div className="h-2 overflow-hidden rounded-full bg-muted" role="img" aria-label={en ? `${progress.learnt} of ${progress.total} learnt` : `${progress.learnt} daripada ${progress.total} dipelajari`}>
+            <li key={category.id}>
+              <button
+                type="button"
+                disabled={progress.done}
+                onClick={() => start(category.id)}
+                className="flex h-full min-h-[82px] w-full flex-col justify-between gap-2 rounded-xl border border-border bg-muted/30 p-3 text-left transition-colors hover:border-foreground/35 hover:bg-muted/55 active:scale-[0.98] motion-reduce:active:scale-100 disabled:cursor-default disabled:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring cursor-pointer"
+              >
+                <div className="flex w-full items-center justify-between gap-1.5">
+                  <span className="text-xs sm:text-sm font-bold text-foreground truncate">{shortTitle}</span>
+                  <span className="type-figure text-xs tabular-nums text-muted-foreground shrink-0">
+                    {progress.learnt}/{progress.total}
+                  </span>
+                </div>
                 <div
-                  className="h-full w-full origin-left bg-success transition-transform duration-300 motion-reduce:transition-none"
-                  style={{ transform: `scaleX(${Math.min(1, Math.max(0, percent / 100))})` }}
-                />
-              </div>
-              {progress.done ? (
-                <p className="flex min-h-11 items-center gap-1.5 text-xs font-bold text-success">
-                  <Check size={14} aria-hidden="true" />
-                  {en ? "Learnt" : "Dipelajari"}
-                </p>
-              ) : (
-                <Button size="sm" variant="outline" className="min-h-11" onClick={() => start(category.id)}>
-                  {en ? `Start a round (${roundSize(progress.left)})` : `Mula pusingan (${roundSize(progress.left)})`}
-                </Button>
-              )}
+                  className="h-1.5 w-full overflow-hidden rounded-full bg-muted"
+                  role="img"
+                  aria-label={en ? `${progress.learnt} of ${progress.total} learnt` : `${progress.learnt} daripada ${progress.total} dipelajari`}
+                >
+                  <div
+                    className="h-full w-full origin-left bg-success transition-transform duration-300 motion-reduce:transition-none"
+                    style={{ transform: `scaleX(${Math.min(1, Math.max(0, percent / 100))})` }}
+                  />
+                </div>
+                {progress.done ? (
+                  <span className="flex items-center gap-1 text-[0.75rem] font-bold text-success">
+                    <Check size={12} aria-hidden="true" />
+                    {en ? "Learnt" : "Dipelajari"}
+                  </span>
+                ) : (
+                  <span className="text-[0.75rem] font-semibold text-foreground/85">
+                    {en ? `Quiz · ${roundSize(progress.left)}` : `Kuiz · ${roundSize(progress.left)}`}
+                  </span>
+                )}
+              </button>
             </li>
           );
         })}

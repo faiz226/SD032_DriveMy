@@ -258,8 +258,13 @@ export function useExamSession({
     setQuizPhase("revealed");
   };
 
-  // The clock keeps running behind the confirm dialog: opening it must never buy time. Expiry still auto-submits.
+  // Only warn when unanswered questions remain; in quiz mode finish immediately once all are answered (Finding 3).
   const handleRequestSubmit = () => {
+    const unanswered = shuffledQuestions.length - answeredCount;
+    if (mode === "quiz" && unanswered === 0) {
+      handleConfirmSubmit();
+      return;
+    }
     setShowSubmitModal(true);
   };
 

@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import { Envelope, Calendar } from "@/components/ui/icons";
+import { Envelope, Calendar, CaretDown } from "@/components/ui/icons";
 import { useAuthStore } from "@/stores/authStore";
 import { useLanguage } from "@/hooks/useLanguage";
 import {
@@ -22,8 +22,10 @@ export function ProfileMilestonesSection() {
   const { t, language } = useLanguage();
   const { user } = useAuthStore();
 
-  // --- Profile Data Fetching ---
-  const displayName = (user?.user_metadata?.["full_name"] as string | undefined) ?? user?.email?.split("@")[0] ?? "";
+  const displayName =
+    (user?.user_metadata?.["full_name"] as string | undefined) ??
+    user?.email?.split("@")[0] ??
+    "";
   const memberSince = user?.created_at
     ? new Intl.DateTimeFormat(language === "ms" ? "ms-MY" : "en-MY", {
         day: "numeric",
@@ -53,11 +55,20 @@ export function ProfileMilestonesSection() {
   };
 
   const theoryPct = theory?.percentage ?? 0;
-  const theoryState: MilestoneState = theoryPct >= 100 ? "complete" : theoryPct > 0 ? "inProgress" : "notStarted";
-  const quizState: MilestoneState = quizBest >= PASS_PERCENT ? "complete" : quizBest > 0 ? "inProgress" : "notStarted";
-  const mockState: MilestoneState = mockBest >= PASS_PERCENT ? "complete" : mockBest > 0 ? "inProgress" : "notStarted";
-  const simState: MilestoneState = simsDone >= TOTAL_SIMULATION_MANEUVERS ? "complete" : simsDone > 0 ? "inProgress" : "notStarted";
-  const colorState: MilestoneState = colorBest !== null && colorBest !== undefined ? (colorBest >= 100 ? "complete" : "inProgress") : "notStarted";
+  const theoryState: MilestoneState =
+    theoryPct >= 100 ? "complete" : theoryPct > 0 ? "inProgress" : "notStarted";
+  const quizState: MilestoneState =
+    quizBest >= PASS_PERCENT ? "complete" : quizBest > 0 ? "inProgress" : "notStarted";
+  const mockState: MilestoneState =
+    mockBest >= PASS_PERCENT ? "complete" : mockBest > 0 ? "inProgress" : "notStarted";
+  const simState: MilestoneState =
+    simsDone >= TOTAL_SIMULATION_MANEUVERS ? "complete" : simsDone > 0 ? "inProgress" : "notStarted";
+  const colorState: MilestoneState =
+    colorBest !== null && colorBest !== undefined
+      ? colorBest >= 100
+        ? "complete"
+        : "inProgress"
+      : "notStarted";
 
   const readinessLabel = useMemo(() => {
     const composite = readiness?.composite ?? 0;
@@ -66,63 +77,73 @@ export function ProfileMilestonesSection() {
     return t("profile.status.notReady");
   }, [readiness?.composite, t]);
 
-  const readinessState: MilestoneState = (readiness?.composite ?? 0) >= 75 ? "complete" : (readiness?.composite ?? 0) > 0 ? "inProgress" : "notStarted";
+  const readinessState: MilestoneState =
+    (readiness?.composite ?? 0) >= 75
+      ? "complete"
+      : (readiness?.composite ?? 0) > 0
+        ? "inProgress"
+        : "notStarted";
+
+  const isLoading =
+    theoryPending ||
+    quizPending ||
+    mockPending ||
+    simsPending ||
+    colorPending ||
+    readinessPending;
 
   return (
-    <>
-      <SettingsPanel title={t("profile.identity")}>
+    <SettingsPanel title={t("nav.profile")}>
+      {/* Identity header row */}
+      <div className="px-4 py-4 sm:px-5">
         <AvatarEditor displayName={displayName} />
+      </div>
 
-        <div className="space-y-4 pt-2">
-          <div className="flex items-start gap-3 min-h-[48px]">
-            <Envelope
-              className="h-5 w-5 shrink-0 text-muted-foreground mt-0.5"
-              weight="regular"
-              aria-hidden
-            />
-            <div>
-              <p className="text-xs font-medium text-muted-foreground">
-                {t("profile.email")}
-              </p>
-              <p className="text-sm text-foreground mt-1 break-all">
-                {user?.email ?? "-"}
-              </p>
-            </div>
-          </div>
-          <div className="flex items-start gap-3 min-h-[48px]">
-            <Calendar
-              className="h-5 w-5 shrink-0 text-muted-foreground mt-0.5"
-              weight="regular"
-              aria-hidden
-            />
-            <div>
-              <p className="text-xs font-medium text-muted-foreground">
-                {t("profile.memberSince")}
-              </p>
-              <p className="text-sm font-tabular-nums text-foreground mt-1">
-                {memberSince}
-              </p>
-            </div>
-          </div>
-        </div>
-      </SettingsPanel>
+      {/* Email row */}
+      <div className="flex items-center justify-between gap-4 px-4 py-3.5 sm:px-5 min-h-12">
+        <span className="inline-flex items-center gap-2.5 text-sm text-muted-foreground">
+          <Envelope className="h-4 w-4 shrink-0" weight="regular" aria-hidden="true" />
+          {t("profile.email")}
+        </span>
+        <span className="text-sm font-medium text-foreground truncate text-right">
+          {user?.email ?? "-"}
+        </span>
+      </div>
 
-      <SettingsPanel title={t("profile.licensingMilestones")}>
-        <div className="flex items-center justify-between gap-3 flex-wrap">
-          <span className="text-xs text-muted-foreground hidden sm:inline">
-            {t("profile.milestone.module")} / {t("profile.milestone.result")}
+      {/* Member since row */}
+      <div className="flex items-center justify-between gap-4 px-4 py-3.5 sm:px-5 min-h-12">
+        <span className="inline-flex items-center gap-2.5 text-sm text-muted-foreground">
+          <Calendar className="h-4 w-4 shrink-0" weight="regular" aria-hidden="true" />
+          {t("profile.memberSince")}
+        </span>
+        <span className="text-sm font-tabular-nums font-medium text-foreground">
+          {memberSince}
+        </span>
+      </div>
+
+      {/* Progressive disclosure for Licensing milestones (keeps Settings scannable without losing access) */}
+      <details className="group">
+        <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 px-4 py-3.5 sm:px-5 text-sm font-medium text-foreground transition-colors hover:bg-muted/45 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring">
+          <span>{t("profile.licensingMilestones")}</span>
+          <span className="inline-flex items-center gap-2 text-xs font-tabular-nums text-muted-foreground">
+            <span>
+              {readiness
+                ? t("profile.readinessScore", { score: Math.round(readiness.composite) })
+                : "-"}
+            </span>
+            <CaretDown
+              size={14}
+              className="transition-transform duration-200 group-open:rotate-180"
+              aria-hidden="true"
+            />
           </span>
-        </div>
-
-        <div className="space-y-2 mt-2">
-          {theoryPending || quizPending || mockPending || simsPending || colorPending || readinessPending ? (
-            Array.from({ length: 6 }).map((_, i) => (
-              <div key={i} className="grid grid-cols-1 sm:grid-cols-[1fr_auto] gap-2 sm:gap-4 py-3 px-4 rounded-md bg-background border border-border items-center min-h-[58px]">
-                <Skeleton className="h-4 w-1/3" />
-                <div className="flex flex-col sm:items-end gap-1.5 shrink-0">
-                  <Skeleton className="h-4 w-12" />
-                  <Skeleton className="h-3 w-16" />
-                </div>
+        </summary>
+        <div className="border-t border-border/50 bg-muted/20 px-4 py-2 sm:px-5 divide-y divide-border/50">
+          {isLoading ? (
+            Array.from({ length: 4 }).map((_, i) => (
+              <div key={i} className="flex items-center justify-between py-2.5">
+                <Skeleton className="h-4 w-32" />
+                <Skeleton className="h-4 w-16" />
               </div>
             ))
           ) : (
@@ -152,22 +173,29 @@ export function ProfileMilestonesSection() {
                 stateLabel={statusLabel(simState)}
               />
               <MilestoneRow
-                  module={t("profile.milestone.color")}
-                  result={colorBest !== null && colorBest !== undefined ? `${Math.round(colorBest)}%` : "-"}
-                  state={colorState}
-                  stateLabel={statusLabel(colorState)}
-                />
+                module={t("profile.milestone.color")}
+                result={
+                  colorBest !== null && colorBest !== undefined
+                    ? `${Math.round(colorBest)}%`
+                    : "-"
+                }
+                state={colorState}
+                stateLabel={statusLabel(colorState)}
+              />
               <MilestoneRow
                 module={t("profile.milestone.examReadiness")}
-                result={readiness ? t("profile.readinessScore", { score: Math.round(readiness.composite) }) : "-"}
+                result={
+                  readiness
+                    ? t("profile.readinessScore", { score: Math.round(readiness.composite) })
+                    : "-"
+                }
                 state={readinessState}
                 stateLabel={readinessLabel}
               />
             </>
           )}
         </div>
-      </SettingsPanel>
-    </>
+      </details>
+    </SettingsPanel>
   );
 }
-

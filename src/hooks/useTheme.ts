@@ -4,7 +4,8 @@ import { useUIStore } from "@/stores/uiStore";
 
 export function useTheme() {
   const { theme, setTheme } = useThemeStore();
-  const reduceTransparency = useUIStore((s) => s.reduceTransparency);
+  const transparency = useUIStore((s) => s.transparency);
+  const reduceMotion = useUIStore((s) => s.reduceMotion);
   const [isDark, setIsDark] = useState(() => {
     if (typeof window === "undefined") return true;
     if (theme === "system") return window.matchMedia("(prefers-color-scheme: dark)").matches;
@@ -42,12 +43,22 @@ export function useTheme() {
 
   useEffect(() => {
     const root = window.document.documentElement;
-    if (reduceTransparency) {
+    root.dataset.transparency = transparency;
+    if (transparency === "solid") {
       root.dataset.reduceTransparency = "true";
     } else {
       delete root.dataset.reduceTransparency;
     }
-  }, [reduceTransparency]);
+  }, [transparency]);
+
+  useEffect(() => {
+    const root = window.document.documentElement;
+    if (reduceMotion) {
+      root.dataset.reduceMotion = "true";
+    } else {
+      delete root.dataset.reduceMotion;
+    }
+  }, [reduceMotion]);
 
   return { theme, setTheme, isDark };
 }

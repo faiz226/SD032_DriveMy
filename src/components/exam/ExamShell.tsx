@@ -499,7 +499,9 @@ export function ExamShell({
           <DialogHeader>
             <DialogTitle>{t(mode === "mock" ? "mock.confirmSubmit" : "quiz.confirmSubmit")}</DialogTitle>
             <DialogDescription>
-              {t("quiz.confirmSubmitDesc", { unanswered: shuffledQuestions.length - answeredCount })}
+              {shuffledQuestions.length - answeredCount === 0
+                ? t("quiz.confirmAllAnswered", { total: shuffledQuestions.length })
+                : t("quiz.confirmSubmitDesc", { unanswered: shuffledQuestions.length - answeredCount })}
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>

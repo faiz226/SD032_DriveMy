@@ -82,7 +82,7 @@ const MORE_ITEMS: NavItem[] = [
 
 // ─── Quick theme toggle ───────────────────────────────────────────────────────
 
-function ThemeToggleButton({ className }: { className?: string }) {
+function ThemeToggleButton({ className, flat = false }: { className?: string; flat?: boolean }) {
   const { t } = useLanguage();
   const { isDark, setTheme } = useTheme();
   const nextLabel = t(isDark ? "settings.theme.light" : "settings.theme.dark");
@@ -95,7 +95,8 @@ function ThemeToggleButton({ className }: { className?: string }) {
       aria-label={ariaLabel}
       title={ariaLabel}
       className={cn(
-        "glass-control glass-pill glass-ink",
+        "glass-control glass-ink",
+        !flat && "glass-pill",
         "inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full",
         "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
         className
@@ -439,7 +440,7 @@ function MobileBottomNav() {
 
   const tabClass = (active: boolean) =>
     cn(
-      "relative z-10 flex min-w-0 flex-col items-center justify-center gap-0.5 no-underline",
+      "glass-control relative z-10 flex min-w-0 flex-col items-center justify-center gap-0.5 no-underline",
       "min-h-[50px] rounded-full px-1 py-1.5 text-[11px] font-bold leading-none transition-colors duration-150",
       "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
       active ? "glass-ink" : "glass-muted hover:text-foreground"
@@ -450,11 +451,11 @@ function MobileBottomNav() {
       className="glass-bar fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-30 grid md:hidden grid-cols-5 items-center rounded-full p-1.5"
       aria-label="Mobile navigation"
     >
-      {/* Single GPU-composited active capsule: slides via translate3d without layout projection or nested blur */}
+      {/* Single GPU-composited active capsule: slides via translate3d spring without layout projection or nested blur */}
       {activeTabIndex >= 0 && (
         <span
           aria-hidden="true"
-          className="glass-pill pointer-events-none absolute top-1.5 bottom-1.5 left-1.5 w-[calc((100%-0.75rem)/5)] rounded-full transition-transform duration-200 ease-out will-change-transform"
+          className="glass-pill pointer-events-none absolute top-1.5 bottom-1.5 left-1.5 w-[calc((100%-0.75rem)/5)] rounded-full transition-transform duration-300 ease-spring will-change-transform"
           style={{ transform: `translate3d(${activeTabIndex * 100}%, 0, 0)` }}
         />
       )}
@@ -577,10 +578,12 @@ interface AppLayoutProps {
 export function AppLayout({ showSidebar: showSidebarProp = true }: AppLayoutProps) {
   const { t } = useLanguage();
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [headerScrolled, setHeaderScrolled] = useState(false);
   const mobileMenuId = useId();
   const sidebarCollapsed = useUIStore((s) => s.sidebarCollapsed);
   const toggleSidebar = useUIStore((s) => s.toggleSidebar);
   const examMode = useUIStore((s) => s.examMode);
+  const reduceMotion = useUIStore((s) => s.reduceMotion);
   const location = useLocation();
 
   // An exam in progress gets the screen to itself. The nav is removed rather
@@ -591,7 +594,7 @@ export function AppLayout({ showSidebar: showSidebarProp = true }: AppLayoutProp
   const behindSimulator = /^\/simulations\/[^/]+/.test(location.pathname) ? true : undefined;
 
   return (
-    <MotionConfig reducedMotion="user">
+    <MotionConfig reducedMotion={reduceMotion ? "always" : "user"}>
       <div className="flex h-[100dvh] w-full overflow-hidden">
         <a
           href="#main-content"
@@ -643,42 +646,57 @@ export function AppLayout({ showSidebar: showSidebarProp = true }: AppLayoutProp
 
         <div className="flex flex-1 flex-col overflow-hidden min-w-0 relative">
           {showSidebar && (
-            <header
-              className="glass-bar fixed inset-x-3 top-[max(0.75rem,env(safe-area-inset-top))] z-30 flex md:hidden h-14 items-center justify-between gap-2 rounded-2xl px-1.5"
-              role="banner"
-              inert={behindSimulator}
-            >
-              <div className="flex min-w-0 items-center gap-1">
-                <button
-                  type="button"
-                  onClick={() => setMobileOpen(true)}
-                  aria-label={t("a11y.openMenu")}
-                  aria-expanded={mobileOpen}
-                  aria-controls={mobileMenuId}
-                  className="glass-control glass-ink inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                >
-                  <List className="h-5 w-5" aria-hidden />
-                </button>
+            <>
+              {/* Soft safe-area scroll edge mask keeps scrolled page content clear of the iOS status bar */}
+              <div
+                aria-hidden="true"
+                className="scroll-edge-top pointer-events-none fixed inset-x-0 top-0 z-20 h-[calc(env(safe-area-inset-top)+1.25rem)] md:hidden"
+              />
+              <header
+                data-scrolled={headerScrolled ? "true" : undefined}
+                className="glass-bar fixed inset-x-3 top-[max(0.625rem,env(safe-area-inset-top))] z-30 flex md:hidden h-14 items-center justify-between gap-1.5 rounded-full px-1.5"
+                role="banner"
+                inert={behindSimulator}
+              >
+                <div className="flex min-w-0 items-center gap-1">
+                  <button
+                    type="button"
+                    onClick={() => setMobileOpen(true)}
+                    aria-label={t("a11y.openMenu")}
+                    aria-expanded={mobileOpen}
+                    aria-controls={mobileMenuId}
+                    className="glass-control glass-ink inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  >
+                    <List className="h-5 w-5" aria-hidden />
+                  </button>
 
-                <BrandMark className="glass-ink select-none truncate [&_i]:h-5 [&_i]:w-2 [&_span]:text-[1.125rem] sm:[&_i]:h-6 sm:[&_i]:w-2.5 sm:[&_span]:text-[1.3rem]" />
-              </div>
+                  <BrandMark className="glass-ink select-none truncate [&_i]:h-5 [&_i]:w-2 [&_span]:text-[1.125rem] sm:[&_i]:h-6 sm:[&_i]:w-2.5 sm:[&_span]:text-[1.3rem]" />
+                </div>
 
-              <div className="flex shrink-0 items-center gap-1">
-                <ThemeToggleButton />
-                <LanguageToggle variant="pill" />
-                <NavLink
-                  to={ROUTES.SETTINGS}
-                  aria-label={t("nav.settings")}
-                  className="hidden min-[390px]:grid h-11 w-11 place-items-center rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                >
-                  <UserAvatar className="h-8 w-8 text-xs" />
-                </NavLink>
-              </div>
-            </header>
+                <div className="flex shrink-0 items-center gap-0.5">
+                  <ThemeToggleButton flat />
+                  <LanguageToggle
+                    variant="pill"
+                    className="border-0 bg-transparent shadow-none bg-none"
+                  />
+                  <NavLink
+                    to={ROUTES.SETTINGS}
+                    aria-label={t("nav.settings")}
+                    className="hidden min-[390px]:grid h-11 w-11 place-items-center rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  >
+                    <UserAvatar className="h-8 w-8 text-xs" />
+                  </NavLink>
+                </div>
+              </header>
+            </>
           )}
 
           <main
             id="main-content"
+            onScroll={(e) => {
+              const next = e.currentTarget.scrollTop > 12;
+              if (next !== headerScrolled) setHeaderScrolled(next);
+            }}
             className={cn(
               "flex-1 overflow-y-auto canvas-subtle",
               showSidebar && "pt-[calc(4.75rem+env(safe-area-inset-top))] md:pt-0 pb-28 md:pb-0"

@@ -37,12 +37,12 @@ export function GantrySign({ score, theory, practical, bestMock, passMark, mockT
     <section aria-labelledby="gantry-title" className="relative mt-4 pb-6">
       <span aria-hidden="true" className={cn(POST, "left-[9%]")} />
       <span aria-hidden="true" className={cn(POST, "right-[9%]")} />
-      <div className="hero-panel grid gap-4 px-5 py-5 sm:px-8 sm:py-6 md:grid-cols-[1.15fr_1fr] md:gap-8 lg:px-10">
+      <div className="hero-panel font-sign grid gap-4 px-5 py-5 sm:px-8 sm:py-6 md:grid-cols-[1.15fr_1fr] md:gap-8 lg:px-10">
         <div className="min-w-0">
-          <h1 id="gantry-title" className="font-heading text-[clamp(1.625rem,1.3rem+1vw,2.25rem)] font-extrabold leading-[1.12] tracking-[-0.015em] text-white">{t("dashboard.gantry.title")}</h1>
+          <h1 id="gantry-title" className="font-sign text-[clamp(1.625rem,1.3rem+1vw,2.25rem)] font-extrabold leading-[1.12] tracking-[-0.015em] text-white">{t("dashboard.gantry.title")}</h1>
           <p className="sr-only">{left} {t("dashboard.gantry.marksLeft")}</p>
           <div aria-hidden="true" className="mt-2 flex flex-wrap items-end gap-x-3 gap-y-1">
-            <span className="font-heading text-[clamp(3.75rem,11vw,7.25rem)] font-black leading-[0.82] tracking-[-0.022em] tabular-nums">
+            <span className="font-sign text-[clamp(3.75rem,11vw,7.25rem)] font-black leading-[0.82] tracking-[-0.022em] tabular-nums">
               <NumberFlow value={left} />
             </span>
             <span className="whitespace-nowrap pb-1 text-[1.125rem] font-extrabold leading-tight sm:pb-1.5 sm:text-[1.25rem]">{t("dashboard.gantry.marksLeft")}</span>

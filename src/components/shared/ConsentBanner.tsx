@@ -36,7 +36,7 @@ export function ConsentBanner() {
       role="dialog"
       aria-modal="false"
       aria-label={t("consent.title")}
-      className="glass-sheet fixed inset-x-3 bottom-3 z-[100] rounded-2xl p-4 sm:inset-x-auto sm:right-4 sm:bottom-4 sm:max-w-lg"
+      className="glass-sheet fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-[100] rounded-2xl p-4 sm:inset-x-auto sm:right-4 sm:bottom-4 sm:max-w-lg animate-scale-in"
     >
       <div className="flex flex-col gap-3">
         <div className="space-y-1">
@@ -56,14 +56,15 @@ export function ConsentBanner() {
           <Button
             type="button"
             variant="outline"
-            className="min-h-[44px] flex-1"
+            className="min-h-[44px] flex-1 border-foreground/25 bg-card/90 text-foreground hover:bg-card dark:border-white/25 dark:bg-card/85 dark:text-foreground"
             onClick={() => decide("denied")}
           >
             {t("consent.decline")}
           </Button>
           <Button
             type="button"
-            className="min-h-[44px] flex-1"
+            variant="brand"
+            className="min-h-[44px] flex-1 font-bold"
             onClick={() => decide("granted")}
           >
             {t("consent.accept")}

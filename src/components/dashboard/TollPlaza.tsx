@@ -32,8 +32,9 @@ const BOARDS: Board[] = ["blue", "yellow", "white"];
  * screen: a compact canopy, narrow lanes, and the booth cards stacked beneath.
  */
 export function TollPlaza({ name, lanes, firstLane }: { name: string; lanes: Lane[]; firstLane: number }) {
-  // One set of links at a time: the wide plaza from md up, the stacked one below.
-  const wide = useMediaQuery("(min-width: 768px)", true);
+  // Full 3-booth interactive plaza at lg+ (1024px+); compact aligned canopy + full-width booth cards below 1024px
+  // so no booth label ever wraps or cramps between 360px and 1023px (Finding 10).
+  const wide = useMediaQuery("(min-width: 1024px)", true);
   return (
     <div className="relative overflow-hidden rounded-3xl ring-1 ring-border">
       <PlazaRoof name={name} />
@@ -60,27 +61,27 @@ function laneKind(lane: Lane): LearningState | "info" {
 function laneChip(kind: LearningState | "info", t: ReturnType<typeof useLanguage>["t"]): { tone: PillTone; label: string; icon?: Icon } {
   return kind === "done" ? { tone: "success", label: t("dashboard.exits.state.done"), icon: Check }
     : kind === "progress" ? { tone: "brand", label: t("dashboard.exits.state.progress"), icon: Clock }
-      : kind === "info" ? { tone: "info", label: t("dashboard.exits.state.info") }
+      : kind === "info" ? { tone: "neutral", label: t("dashboard.exits.state.info") }
         : { tone: "neutral", label: t("dashboard.exits.state.open") };
 }
 
-/** On a phone: the lanes as a narrow, decorative row, and every booth as a full-width card underneath. */
+/** Below 1024px: equal-height unwrapped booth canopy above, full-width tappable lane cards beneath. */
 function PhoneLanes({ lanes, firstLane }: { lanes: Lane[]; firstLane: number }) {
   const { t } = useLanguage();
   return (
     <div className="bg-[#1F1E1B] pb-3">
-      <div aria-hidden="true" className="grid grid-cols-3 gap-2 px-3 pt-4">
+      <div aria-hidden="true" className="grid grid-cols-3 items-stretch gap-2 px-2.5 pt-4 sm:gap-3 sm:px-4">
         {lanes.map((lane, index) => (
-          <span key={lane.to + lane.title} className="relative block">
-            <span className="relative block rounded-t-xl border-[3px] border-b-0 border-[#eef2f4] px-1.5 pb-1.5 pt-4">
+          <span key={lane.to + lane.title} className="relative flex flex-col">
+            <span className="relative flex flex-1 flex-col justify-end rounded-t-xl border-[3px] border-b-0 border-[#eef2f4] px-1.5 pb-1.5 pt-4 sm:px-2.5 sm:pb-2 sm:pt-5">
               <LaneLight kind={laneKind(lane)} number={firstLane + index} />
               <LaneBoard board={BOARDS[index % BOARDS.length]} compact>{lane.sign}</LaneBoard>
             </span>
-            <span className="mt-1.5 block h-2 bg-[repeating-linear-gradient(90deg,#fff_0_12px,oklch(var(--plate-red))_12px_24px)] shadow-[0_2px_4px_rgb(0_0_0/0.5)]" />
+            <span className="mt-1.5 block h-2 shrink-0 bg-[repeating-linear-gradient(90deg,#fff_0_12px,oklch(var(--plate-red))_12px_24px)] shadow-[0_2px_4px_rgb(0_0_0/0.5)]" />
           </span>
         ))}
       </div>
-      <ul className="mt-3 space-y-2 px-3">
+      <ul className="mt-3 space-y-2 px-2.5 sm:px-4">
         {lanes.map((lane, index) => {
           const chip = laneChip(laneKind(lane), t);
           const ChipIcon = chip.icon;
@@ -90,7 +91,7 @@ function PhoneLanes({ lanes, firstLane }: { lanes: Lane[]; firstLane: number }) 
                 to={lane.to}
                 className="flex min-h-[3.5rem] items-center gap-3 rounded-xl border border-border bg-card px-3 py-2.5 text-foreground no-underline outline-none transition-transform duration-150 active:scale-[0.99] motion-reduce:active:scale-100 focus-visible:ring-2 focus-visible:ring-brand"
               >
-                <span aria-hidden="true" className="type-vms grid h-9 w-9 shrink-0 place-items-center rounded-md bg-[#0b0f13] text-sm text-vms">{String(firstLane + index).padStart(2, "0")}</span>
+                <span aria-hidden="true" className="type-vms grid h-9 w-9 shrink-0 place-items-center rounded-md bg-[#11100E] text-sm text-vms">{String(firstLane + index).padStart(2, "0")}</span>
                 <span className="min-w-0 flex-1">
                   <span className="line-clamp-2 block text-[0.9375rem] font-extrabold leading-tight">{lane.title}</span>
                   <span className="line-clamp-2 block text-xs leading-snug tabular-nums text-muted-foreground">{lane.description}</span>
@@ -179,7 +180,7 @@ function TollLane({ lane, number, board, first }: { lane: Lane; number: number; 
           Raised, it runs up the right edge, clear of the board's text. */}
       <span aria-hidden="true" className="relative z-20 mt-3 block h-10">
         <span className="absolute -right-3 bottom-0 h-10 w-7 rounded-t-md bg-[#b9c0c6] shadow-[0_2px_6px_rgb(0_0_0/0.5)]">
-          <span className="absolute inset-x-1 top-1.5 h-3 rounded-sm bg-[#2b4a63]" />
+          <span className="absolute inset-x-1 top-1.5 h-3 rounded-sm bg-[#2b2a27]" />
         </span>
         <span className="absolute bottom-3 right-4 h-2.5 w-[min(calc(100%-1.5rem),15rem)] origin-[calc(100%-0.25rem)_50%] rounded-full bg-[repeating-linear-gradient(90deg,oklch(var(--plate-red))_0_14px,#fff_14px_28px)] shadow-[0_3px_6px_rgb(0_0_0/0.55)] transition-transform duration-500 [transition-timing-function:var(--ease-out)] group-hover:rotate-[84deg] group-focus-visible:rotate-[84deg] group-active:rotate-[84deg] motion-reduce:transition-none" />
       </span>
@@ -257,7 +258,7 @@ function ClassSign() {
 function LaneLight({ kind, number }: { kind: LearningState | "info"; number: number }) {
   const amber = kind === "progress";
   return (
-    <span className="absolute -right-2 -top-3 flex items-center gap-1.5 rounded-md bg-[#0b0f13] px-1.5 py-1 ring-1 ring-white/15">
+    <span className="absolute -right-1.5 -top-3 flex items-center gap-1.5 rounded-md bg-[#11100E] px-1.5 py-1 ring-1 ring-white/15">
       <span className="type-vms text-xs leading-none text-vms">{String(number).padStart(2, "0")}</span>
       <span className={cn(
         "grid h-4 w-4 place-items-center rounded-full",
@@ -269,19 +270,19 @@ function LaneLight({ kind, number }: { kind: LearningState | "info"; number: num
   );
 }
 
-/** The coloured board over the lane, styled after plaza payment boards. */
+/** The coloured board over the lane, styled after plaza payment boards (keeps highway sign font). */
 function LaneBoard({ board, compact, children }: { board: Board; compact?: boolean; children: React.ReactNode }) {
   return (
     <span className={cn(
-      "flex items-center justify-center rounded-md text-center shadow-[0_6px_12px_-6px_rgb(0_0_0/0.7)]",
-      compact ? "min-h-[2.75rem] px-1" : "min-h-[4.25rem] px-3",
+      "font-sign flex items-center justify-center rounded-md text-center shadow-[0_6px_12px_-6px_rgb(0_0_0/0.7)]",
+      compact ? "h-11 px-1 sm:h-12 sm:px-2" : "min-h-[4.25rem] px-3",
       board === "blue" && "border-[3px] border-white bg-[#1f5fbf]",
       board === "yellow" && "border-[3px] border-[#1a1a1a] bg-[#f6c21a]",
       board === "white" && "border-[3px] border-[#d5dbe0] bg-white",
     )}>
       <span className={cn(
-        "font-black italic leading-none tracking-[-0.02em]",
-        compact ? "text-[1.0625rem]" : "text-[1.625rem]",
+        "whitespace-nowrap font-black italic leading-none tracking-[-0.02em]",
+        compact ? "text-[clamp(0.75rem,3.3vw,1rem)]" : "text-[1.625rem]",
         board === "blue" && "text-[#f6c21a] [text-shadow:0_2px_0_rgb(0_0_0/0.35)]",
         board === "yellow" && "text-[#123f9a]",
         board === "white" && "text-[#1b3d8f]",

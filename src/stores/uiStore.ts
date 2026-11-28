@@ -1,26 +1,27 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 
+export type TransparencyLevel = "clear" | "default" | "frosted" | "solid";
+
 interface UIState {
   sidebarCollapsed: boolean;
   toggleSidebar: () => void;
   setSidebarCollapsed: (collapsed: boolean) => void;
   /**
-   * Solid-surface fallback for Liquid Glass chrome (mirrors OS
-   * `prefers-reduced-transparency: reduce` as an explicit in-app setting).
+   * 4-step Liquid Glass transparency preference: Clear, Default, Frosted, Solid.
+   * "solid" replaces the former Reduce Transparency toggle.
    */
+  transparency: TransparencyLevel;
+  setTransparency: (level: TransparencyLevel) => void;
+  /** Legacy boolean kept in sync with `transparency === "solid"`. */
   reduceTransparency: boolean;
   setReduceTransparency: (reduce: boolean) => void;
   toggleReduceTransparency: () => void;
+  /** Explicit in-app motion reduction preference (in addition to OS prefers-reduced-motion). */
+  reduceMotion: boolean;
+  setReduceMotion: (reduce: boolean) => void;
   /**
    * True while a timed exam or quiz is actually in progress.
-   *
-   * A learner sitting a 45-minute KPP1 mock is doing a different job from a
-   * learner browsing the syllabus, and it needs a different shell: AppLayout
-   * drops the sidebar, the mobile header and the bottom nav while this is set,
-   * so the exam is the only thing on screen and there is no way to wander off
-   * mid-attempt. Removing the nav from the DOM (rather than covering it) also
-   * keeps it out of the tab order and off the screen reader.
    */
   examMode: boolean;
   setExamMode: (active: boolean) => void;
@@ -32,19 +33,50 @@ export const useUIStore = create<UIState>()(
       sidebarCollapsed: false,
       toggleSidebar: () => set((state) => ({ sidebarCollapsed: !state.sidebarCollapsed })),
       setSidebarCollapsed: (collapsed) => set({ sidebarCollapsed: collapsed }),
+      transparency: "default",
+      setTransparency: (transparency) =>
+        set({ transparency, reduceTransparency: transparency === "solid" }),
       reduceTransparency: false,
-      setReduceTransparency: (reduceTransparency) => set({ reduceTransparency }),
-      toggleReduceTransparency: () => set((state) => ({ reduceTransparency: !state.reduceTransparency })),
+      setReduceTransparency: (reduceTransparency) =>
+        set({
+          reduceTransparency,
+          transparency: reduceTransparency ? "solid" : "default",
+        }),
+      toggleReduceTransparency: () =>
+        set((state) => {
+          const next = state.transparency !== "solid";
+          return { reduceTransparency: next, transparency: next ? "solid" : "default" };
+        }),
+      reduceMotion: false,
+      setReduceMotion: (reduceMotion) => set({ reduceMotion }),
       examMode: false,
       setExamMode: (active) => set({ examMode: active }),
     }),
     {
       name: "drivemy-ui",
-      // Persist user display preferences only. examMode stays ephemeral so a
-      // crash mid-exam never traps a learner without navigation.
+      merge: (persisted, current) => {
+        const saved = (persisted ?? {}) as Partial<UIState>;
+        const transparency: TransparencyLevel =
+          saved.transparency === "clear" ||
+          saved.transparency === "default" ||
+          saved.transparency === "frosted" ||
+          saved.transparency === "solid"
+            ? saved.transparency
+            : saved.reduceTransparency
+              ? "solid"
+              : "default";
+        return {
+          ...current,
+          ...saved,
+          transparency,
+          reduceTransparency: transparency === "solid",
+        };
+      },
       partialize: (state) => ({
         sidebarCollapsed: state.sidebarCollapsed,
+        transparency: state.transparency,
         reduceTransparency: state.reduceTransparency,
+        reduceMotion: state.reduceMotion,
       }),
     }
   )

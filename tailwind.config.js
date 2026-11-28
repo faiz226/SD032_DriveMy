@@ -54,14 +54,15 @@ export default {
         warning: { DEFAULT: channel("warning"), foreground: channel("warning-foreground") },
         info: { DEFAULT: channel("info"), foreground: channel("info-foreground") },
       },
-      // Overpass (an open take on Highway Gothic) everywhere; DotGothic16 only
-      // on the VMS board; JetBrains Mono only for code and simulator readouts.
+      // Option 2 ("Swiss Cockpit"): Bricolage Grotesque headings + DM Sans body/tabular scores + IBM Plex Mono telemetry.
+      // Road-sign lettering keeps its dedicated Overpass/Highway Gothic family via `.font-sign`.
       fontFamily: {
-        sans: ['"Overpass Variable"', "Overpass", "system-ui", "-apple-system", "Segoe UI", "sans-serif"],
-        heading: ['"Archivo Variable"', "Archivo", '"Overpass Variable"', "system-ui", "sans-serif"],
-        body: ['"Overpass Variable"', "Overpass", "system-ui", "sans-serif"],
+        sans: ['"DM Sans Variable"', '"DM Sans"', "system-ui", "-apple-system", "Segoe UI", "sans-serif"],
+        heading: ['"Bricolage Grotesque Variable"', '"Bricolage Grotesque"', '"DM Sans Variable"', "system-ui", "sans-serif"],
+        body: ['"DM Sans Variable"', '"DM Sans"', "system-ui", "sans-serif"],
+        sign: ['"Overpass Variable"', "Overpass", '"Archivo Variable"', "system-ui", "sans-serif"],
         vms: ["DotGothic16", "ui-monospace", "monospace"],
-        mono: ['"JetBrains Mono Variable"', '"JetBrains Mono"', "ui-monospace", "monospace"],
+        mono: ['"IBM Plex Mono"', "ui-monospace", "monospace"],
       },
       fontSize: {
         "display-2xl": ["4.5rem", { lineHeight: "1", letterSpacing: "-0.035em" }],

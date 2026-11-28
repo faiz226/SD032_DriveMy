@@ -9,12 +9,16 @@
    Tokens follow the shadcn/ui RGB-triple convention: oklch(var(--x) / alpha).
    ----------------------------------------------------------------------------- */
 
-/* Self-hosted fonts, so no request leaves our origin. */
-@import "@fontsource-variable/archivo/standard.css";
+/* Self-hosted fonts (SIL OFL 1.1), so no request leaves our origin.
+   Option 2: Bricolage Grotesque (headings) + DM Sans (body/tabular scores) + IBM Plex Mono (telemetry).
+   Overpass stays strictly for official highway sign lettering (.font-sign), and DotGothic16 for VMS boards. */
+@import "@fontsource-variable/bricolage-grotesque/wght.css";
+@import "@fontsource-variable/dm-sans/wght.css";
+@import "@fontsource-variable/dm-sans/wght-italic.css";
+@import "@fontsource/ibm-plex-mono/500.css";
+@import "@fontsource/ibm-plex-mono/600.css";
 @import "@fontsource-variable/overpass/wght.css";
-@import "@fontsource-variable/overpass/wght-italic.css";
 @import "@fontsource/dotgothic16/latin-400.css";
-@import "@fontsource-variable/jetbrains-mono";
 
 @tailwind base;
 @tailwind components;
@@ -266,12 +270,18 @@
 
   h1, h2, h3, h4, h5, h6 {
     font-family: theme("fontFamily.heading");
-    font-weight: 800;
-    line-height: 1.2;
-    letter-spacing: 0;
-    font-stretch: 92%;
+    font-weight: 700;
+    line-height: 1.18;
+    letter-spacing: -0.02em;
     text-wrap: balance;
     @apply text-foreground;
+  }
+
+  /* Keep every text control at >= 16px so iOS Safari never auto-zooms on focus (Finding 1). */
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+  textarea,
+  select {
+    font-size: max(1rem, 1em);
   }
 
   h1 { @apply text-3xl md:text-4xl; }
@@ -447,6 +457,26 @@
       inset 0 1px 0 var(--glass-specular-top),
       var(--glass-shadow);
     color: oklch(var(--glass-ink));
+    transition:
+      background-color 220ms var(--ease-out),
+      box-shadow 220ms var(--ease-out),
+      transform 220ms var(--ease-spring);
+  }
+
+  /* Apple HIG Scroll Edge Effect: as content passes behind the top bar, it gains tint and tightens subtly. */
+  .glass-bar[data-scrolled="true"] {
+    background-color: oklch(var(--glass-bg) / min(0.94, calc(var(--glass-alpha) + 0.16)));
+    transform: scale(0.988);
+  }
+
+  /* Soft top safe-area fade behind the iOS status bar so scrolled text never collides with system time/battery. */
+  .scroll-edge-top {
+    background: linear-gradient(
+      180deg,
+      oklch(var(--background) / 0.94) 0%,
+      oklch(var(--background) / 0.72) 58%,
+      oklch(var(--background) / 0) 100%
+    );
   }
 
   .glass-sheet {
@@ -492,22 +522,58 @@
     }
   }
 
+  /* 4-step Transparency user preference (Clear / Default / Frosted / Solid) — preserves >= 4.5:1 text contrast on all levels. */
+  html[data-transparency="clear"] {
+    --glass-alpha: 0.50;
+    --glass-sheet-alpha: 0.62;
+    --glass-blur: 14px;
+  }
+  html.dark[data-transparency="clear"] {
+    --glass-alpha: 0.50;
+    --glass-sheet-alpha: 0.64;
+    --glass-blur: 14px;
+  }
+  html[data-transparency="frosted"] {
+    --glass-alpha: 0.80;
+    --glass-sheet-alpha: 0.86;
+    --glass-blur: 24px;
+  }
+  html.dark[data-transparency="frosted"] {
+    --glass-alpha: 0.82;
+    --glass-sheet-alpha: 0.88;
+    --glass-blur: 24px;
+  }
+  @media (max-width: 767px) {
+    html[data-transparency="clear"],
+    html.dark[data-transparency="clear"] { --glass-blur: 10px; }
+    html[data-transparency="frosted"],
+    html.dark[data-transparency="frosted"] { --glass-blur: 16px; }
+  }
+
   .glass-ink { color: oklch(var(--glass-ink)); }
   .glass-muted { color: oklch(var(--glass-muted)); }
   .glass-accent-icon { color: oklch(var(--glass-accent-icon)); }
 
+  /* Apple Liquid Glass interactive press feedback: flexes slightly and specular-brightens on pointer-down. */
   .glass-control {
     cursor: pointer;
     transition:
       background-color 180ms var(--ease-spring),
       color 180ms var(--ease-spring),
       border-color 180ms var(--ease-spring),
-      transform 180ms var(--ease-spring);
+      transform 180ms var(--ease-spring),
+      filter 160ms var(--ease-out);
   }
   @media (hover: hover) {
     .glass-control:hover { background-color: var(--glass-control-hover); }
   }
-  .glass-control:active { transform: scale(0.98); }
+  .glass-control:active {
+    transform: scale(0.96);
+    filter: brightness(1.08);
+  }
+  .light .glass-control:active {
+    filter: brightness(0.97);
+  }
 
   @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
     .glass,
@@ -541,6 +607,9 @@
     .glass-pill-lens { backdrop-filter: none; }
   }
 
+  html[data-transparency="solid"] .glass,
+  html[data-transparency="solid"] .glass-bar,
+  html[data-transparency="solid"] .glass-sheet,
   html[data-reduce-transparency="true"] .glass,
   html[data-reduce-transparency="true"] .glass-bar,
   html[data-reduce-transparency="true"] .glass-sheet {
@@ -549,14 +618,29 @@
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
   }
+  html[data-transparency="solid"] .glass-hud,
   html[data-reduce-transparency="true"] .glass-hud {
     background-color: oklch(var(--road) / 0.94);
     background-image: none;
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
   }
+  html[data-transparency="solid"] .glass-pill-lens,
   html[data-reduce-transparency="true"] .glass-pill-lens {
     backdrop-filter: none;
+  }
+
+  /* Explicit in-app Reduced Motion preference mirrors OS prefers-reduced-motion. */
+  html[data-reduce-motion="true"],
+  html[data-reduce-motion="true"] * {
+    scroll-behavior: auto !important;
+  }
+  html[data-reduce-motion="true"] *,
+  html[data-reduce-motion="true"] *::before,
+  html[data-reduce-motion="true"] *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
   }
 
   /* The VMS board: amber dot matrix behind a dark frame. */
