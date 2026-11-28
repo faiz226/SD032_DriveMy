@@ -13,6 +13,7 @@ initTelemetry();
 // ─── PWA service worker registration ─────────────────────────────────────────
 import { registerSW } from "virtual:pwa-register";
 import { useLanguageStore } from "./stores/languageStore";
+import { watchForUpdates } from "./lib/swUpdates";
 
 const register = () => {
   // autoUpdate (vite.config.ts): a new version's worker takes over and the page reloads onto it by itself
@@ -21,8 +22,10 @@ const register = () => {
       const t = useLanguageStore.getState().t;
       toast.success(t("pwa.offlineReady"), { duration: 3000 });
     },
-    onRegistered(registration: ServiceWorkerRegistration | undefined) {
+    onRegisteredSW(_swUrl: string, registration: ServiceWorkerRegistration | undefined) {
       console.info("[DriveMy] Service worker registered:", registration?.scope);
+      // A home-screen app is resumed, never re-navigated, so it must ask for new builds itself.
+      if (registration) watchForUpdates(registration);
     },
     onRegisterError(error: unknown) {
       console.error("[DriveMy] Service worker registration failed:", error);
