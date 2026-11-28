@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { circuit } from './data';
 import { distToSegment, onPavement, rad } from './geom';
-import { BARRIERS, firstMove, planChevrons, planGantries, spawnLookYaw, startPoses } from './guidance';
+import { BARRIERS, firstMove, guideSpot, planChevrons, planGantries, routeIndex, spawnLookYaw, startPoses } from './guidance';
 import { getWorld } from './world/build';
 import { rightOf } from './world/cues';
 
@@ -93,5 +93,42 @@ describe('boards read the right way round', () => {
       expect(rx).toBeCloseTo(Math.sin(heading), 6);          // the driver's own right
       expect(ry).toBeCloseTo(-Math.cos(heading), 6);
     }
+  });
+});
+
+describe('the floating direction guide', () => {
+  const S = circuit.route.samples;
+  const poseAt = (i: number) => ({ at: [S[i][1], S[i][2]] as [number, number], heading: rad(S[i][3]) });
+
+  it('hangs over the route ahead, high above the road, facing the car', () => {
+    let last: number | null = null;
+    for (let i = 0; i < S.length; i += 25) {
+      const spot = guideSpot(circuit, poseAt(i), last);
+      if (!spot) continue;
+      last = spot.idx;
+      expect(spot.up).toBeGreaterThanOrEqual(2.5);   // the driver's eye is about 1.2 m up: it hangs above the horizon, the road below stays in view
+      expect(onPavement(circuit, spot.at), `s=${S[i][0]}`).toBe(true);
+      // faces the car: its facing heading points from it back to the car
+      const back = Math.atan2(S[i][2] - spot.at[1], S[i][1] - spot.at[0]);
+      expect(Math.abs(Math.atan2(Math.sin(spot.face - back), Math.cos(spot.face - back)))).toBeLessThan(1e-9);
+      expect(Math.abs(spot.point)).toBeLessThanOrEqual(Math.PI / 2);
+    }
+  });
+
+  it('points straight on along a straight, and leans the way the road bends', () => {
+    // a start before a right turn (side parking) and one on a straight (the hill)
+    const turn = guideSpot(circuit, poseOf('side-parking'), null)!;
+    expect(turn.point).toBeLessThan(-0.5);   // right is negative
+    const straight = guideSpot(circuit, poseOf('hill-start'), null)!;
+    expect(Math.abs(straight.point)).toBeLessThan(0.2);
+  });
+
+  it('is gone while the car reverses through a manoeuvre, and keeps to the pass of the route the car is on', () => {
+    const m = circuit.route.manoeuvres[0];
+    const i = S.findIndex((q) => q[0] >= (m.s_from + m.s_to) / 2);
+    expect(guideSpot(circuit, poseAt(i), i)).toBeNull();
+    // given where it was, progress runs on along this pass rather than jumping to a nearer one
+    const j = 400;
+    expect(routeIndex(circuit, [S[j][1], S[j][2]], j - 5)).toBeGreaterThanOrEqual(j - 2);
   });
 });

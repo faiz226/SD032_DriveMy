@@ -14,15 +14,30 @@ export interface Chevron { at: Vec2; /** the way the board's face points: toward
 
 const samples = (c: CircuitData) => c.route.samples;
 
+/** The route window a start belongs to: a station's start comes just before its s_from, the spawn at the route's
+ *  start. The route passes some roads twice, so a start is read on its own pass, not on whichever pass is nearest. */
+function startOf(c: CircuitData, p: Vec2): { window: [number, number]; back: number } {
+  const same = (q: Vec2) => Math.hypot(q[0] - p[0], q[1] - p[1]) < 0.01;
+  const st = c.stations.find((g) => same(g.start.at));
+  if (st) return { window: [st.s_from - 20, st.s_from], back: st.start.back_m ?? 0 };
+  if (same(c.spawn.at)) return { window: [0, 20], back: 0 };
+  return { window: [-Infinity, Infinity], back: 0 };
+}
+
 function nearest(c: CircuitData, p: Vec2): number {
+  const [lo, hi] = startOf(c, p).window;
   let best = 0;
   let d = Infinity;
   samples(c).forEach((s, i) => {
+    if (s[0] < lo || s[0] > hi) return;
     const e = Math.hypot(s[1] - p[0], s[2] - p[1]);
     if (e < d) { d = e; best = i; }
   });
   return best;
 }
+
+/** How far ahead of its old place a start looks for its first turn; a start moved back (back_m) looks that much further. */
+const FIRST_MOVE_M = 12;
 
 function at(c: CircuitData, s: number) {
   const list = samples(c);
@@ -30,10 +45,10 @@ function at(c: CircuitData, s: number) {
   return list[i < 0 ? list.length - 1 : i];
 }
 
-/** Where a car standing at `pose` has to go first: straight on, or round a bend that starts within about 12 m. */
+/** Where a car standing at `pose` has to go first: straight on, or round a bend that starts within FIRST_MOVE_M of where it used to stand. */
 export function firstMove(c: CircuitData, pose: { at: Vec2; heading: number }): { kind: CueKind; turn: number; s: number } {
   const s0 = samples(c)[nearest(c, pose.at)][0];
-  const turn = wrapPi(rad(at(c, s0 + 12)[3]) - pose.heading);   // positive: to the left
+  const turn = wrapPi(rad(at(c, s0 + FIRST_MOVE_M + startOf(c, pose.at).back)[3]) - pose.heading);   // positive: to the left
   const kind: CueKind = Math.abs(turn) < rad(25) ? 'ahead' : turn > 0 ? 'left' : 'right';
   return { kind, turn, s: s0 };
 }
@@ -110,4 +125,52 @@ export function planChevrons(c: CircuitData): Chevron[] {
     i = end + 1;
   }
   return out;
+}
+
+// ------------------------------------------------------------------------------------------------------------------
+// The floating direction guide (the owner, 29 Nov: "like a game's direction sign floating with animations"): three
+// chevrons hanging over the road a little way ahead on the route, facing the driver and pointing the way the road goes.
+// High above the road so it never hides it; it fades as it comes close, and is gone while the car reverses.
+
+export const GUIDE = { ahead: 12, lookOn: 4, height: 2.7, fadeNear: 5, fadeFar: 8, maxPoint: Math.PI / 2 } as const;
+
+export interface GuideSpot {
+  /** Where it hangs (circuit frame), and its height above the road under it. */
+  at: Vec2; up: number;
+  /** The heading the board faces: towards the car. */
+  face: number;
+  /** How far the chevrons lean from straight up, radians: positive, the way on bends left. */
+  point: number;
+  /** 0..1: it fades out as the car closes on it. */
+  opacity: number;
+  /** The route sample the car is at: feed it back next frame, so the guide keeps to this pass of the route. */
+  idx: number;
+}
+
+/** The route sample nearest the car, looked for a little behind and well ahead of the last one (progress runs on). */
+export function routeIndex(c: CircuitData, p: Vec2, last: number | null): number {
+  const list = samples(c);
+  const [lo, hi] = last === null ? [0, list.length - 1] : [Math.max(0, last - 20), Math.min(list.length - 1, last + 160)];
+  let best = lo;
+  let d = Infinity;
+  for (let i = lo; i <= hi; i++) {
+    const e = Math.hypot(list[i][1] - p[0], list[i][2] - p[1]);
+    if (e < d) { d = e; best = i; }
+  }
+  return best;
+}
+
+/** Where the guide hangs for a car at `pose`; null while the car is in a manoeuvre the route doubles back through. */
+export function guideSpot(c: CircuitData, pose: { at: Vec2; heading: number }, last: number | null): GuideSpot | null {
+  const idx = routeIndex(c, pose.at, last);
+  const s = samples(c)[idx][0];
+  const reversing = c.route.manoeuvres.some((m) => s >= m.s_from - GUIDE.ahead && s <= m.s_to);
+  if (reversing) return null;
+  const q = at(c, s + GUIDE.ahead);
+  const on = at(c, s + GUIDE.ahead + GUIDE.lookOn);
+  const way = Math.atan2(on[2] - q[2], on[1] - q[1]);
+  const point = Math.max(-GUIDE.maxPoint, Math.min(GUIDE.maxPoint, wrapPi(way - pose.heading)));
+  const dist = Math.hypot(q[1] - pose.at[0], q[2] - pose.at[1]);
+  const opacity = Math.max(0, Math.min(1, (dist - GUIDE.fadeNear) / (GUIDE.fadeFar - GUIDE.fadeNear)));
+  return { at: [q[1], q[2]], up: GUIDE.height, face: Math.atan2(pose.at[1] - q[2], pose.at[0] - q[1]), point, opacity, idx };
 }

@@ -91,7 +91,7 @@ function layoutPerimeterPins(spots: ([number, number] | null)[]): {
 }
 
 /**
- * Traced seated driving-posture overlay aligned directly to public/rpk/rpk-position-1200.webp (4:3):
+ * Traced seated driving-posture overlay aligned directly to public/rpk/position-1200.webp (4:3):
  * head ~1 fist below roof lining and level with head restraint, back against seat backrest,
  * knees slightly bent with foot reaching pedals, elbows slightly bent and hands at 9 & 3 on the wheel.
  */
