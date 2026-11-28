@@ -28,6 +28,7 @@ import { TIERS, type TierPref, useQualityPref, useTier } from '../quality';
 import { runRecord } from '../record';
 import { TouchControls } from './TouchControls';
 import { Daylight, TopDownCamera, World } from '../world/World';
+import { DirectionGuide } from '../world/DirectionGuide';
 import { Scenery } from '../world/Scenery';
 import { Hud, HUD_PLATE } from './Hud';
 import type { SettingsProps } from './Settings';
@@ -313,6 +314,7 @@ function SimulatorScene() {
           </Physics>
           <Daylight shadows={spec.shadows} follow={carGroup} />
           {mode !== 'free' && <WhereNext />}
+          {mode !== 'free' && phase === 'drive' && <DirectionGuide />}
           <RampGate free={mode === 'free'} />
           <ZebraCat eggs={getEggs} />
           <RoofNote />

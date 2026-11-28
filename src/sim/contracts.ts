@@ -36,7 +36,9 @@ export interface StationGeometry {
   axis?: { start: Vec2; heading_deg: number };   // ramp-test: the ramp's centreline, pointing up the slope
   manoeuvre?: string;
   note?: string;
-  start: { at: Vec2; heading_deg: number };   // practice: the car appears here; the map is never reloaded
+  /** practice: the car appears here; the map is never reloaded. back_m: how far it stands behind its old place before
+   *  a turn (the owner, 29 Nov), so the way on is in view once the head turns back to the front. */
+  start: { at: Vec2; heading_deg: number; back_m?: number };
 }
 
 export interface Slope {
@@ -75,6 +77,8 @@ export interface CircuitData {
    */
   markings?: {
     centre_lines: Vec2[][]; dash: number; gap: number; width: number; note?: string;
+    /** Two unbroken lines, `width` across both: the strictly-no-overtaking centre line. */
+    double?: boolean;
     edge_lines?: Vec2[][]; stop_lines?: Vec2[][]; give_way?: Vec2[][];
     /** A give-way triangle before each give-way line: its line's middle and the way the drivers it faces travel. */
     triangles?: { at: Vec2; heading_deg: number }[];
