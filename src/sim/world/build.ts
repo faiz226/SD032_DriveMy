@@ -54,7 +54,20 @@ export const WHITE: [number, number, number] = [0.95, 0.95, 0.93];
 const YELLOW: [number, number, number] = [0.98, 0.8, 0.1];
 const BOX_YELLOW: [number, number, number] = [0.95, 0.66, 0.05];    // 3.0: JKR's one yellow, BS 381C No. 356, for yellow boxes
 export const RED: [number, number, number] = [0.82, 0.12, 0.12];
-const DASH_M = 1;              // kerb paint: 1 m yellow, 1 m black
+const DASH_M = 1;              // kerb paint: 1 m white, 1 m black
+const DOUBLE_LINE_M = 0.1;     // each line of a double centre line
+
+/** A polyline moved `d` metres to its left (negative: right), mitred at the corners so the two lines stay parallel. */
+export function offsetLine(line: Vec2[], d: number): Vec2[] {
+  const n = (a: Vec2, b: Vec2): Vec2 => { const l = Math.hypot(b[0] - a[0], b[1] - a[1]); return [-(b[1] - a[1]) / l, (b[0] - a[0]) / l]; };
+  return line.map((p, i) => {
+    const n0 = i > 0 ? n(line[i - 1], p) : n(p, line[i + 1]);
+    const n1 = i < line.length - 1 ? n(p, line[i + 1]) : n0;
+    const m: Vec2 = [n0[0] + n1[0], n0[1] + n1[1]];
+    const k = d / Math.max(0.5, (m[0] * n0[0] + m[1] * n0[1]));   // the mitre: 1 / cos(half the turn), capped
+    return [p[0] + m[0] * k, p[1] + m[1] * k];
+  });
+}
 const LINE_M = 0.1;            // painted bay lines
 const FINISH_M = 0.4;          // the finish line
 const EDGE_M = 0.15;           // 4.1.6: white edge lines
@@ -338,9 +351,17 @@ export function buildWorld(c: CircuitData): WorldBuild {
   // a polyline as a strip of quads (arcs of arrows)
   const polyline = (pts: Vec2[], width: number) => { for (let i = 1; i < pts.length; i++) strip(pts[i - 1], pts[i], width, WHITE); };
 
-  // centre lines (4.1.2): 100 mm white, unbroken where crossing is prohibited (gap 0), else in strokes and gaps
+  // centre lines (4.1.2): 100 mm white, unbroken where crossing is prohibited (gap 0), else in strokes and gaps.
+  // `double`: two unbroken lines at the band's edges, `width` across both (the strictly-no-overtaking line)
   const marks = c.markings;
   for (const line of marks?.centre_lines ?? []) {
+    if (marks!.double) {
+      for (const side of [1, -1]) {
+        const off = offsetLine(line, (side * (marks!.width - DOUBLE_LINE_M)) / 2);
+        for (let i = 1; i < off.length; i++) strip(off[i - 1], off[i], DOUBLE_LINE_M, WHITE);
+      }
+      continue;
+    }
     if (!(marks!.gap > 0)) {
       for (let i = 1; i < line.length; i++) strip(line[i - 1], line[i], marks!.width, WHITE);
       continue;
