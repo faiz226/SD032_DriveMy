@@ -1,9 +1,18 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { completeAuthRedirect, getSession } from "@/services/auth.service";
+import { completeAuthRedirect } from "@/services/auth.service";
 import { ROUTES } from "@/lib/constants";
 import { useLanguage } from "@/hooks/useLanguage";
 import { AuthFormAlert } from "./AuthFormAlert";
+
+/**
+ * Where to go after sign-in. `next` comes from the URL, so only a same-origin path is allowed: it must start with
+ * one "/" and not "//" or "/\" (both read as another host). Anything else goes to the dashboard.
+ */
+export function safeNextPath(next: string | null): string {
+  if (!next || !next.startsWith("/") || next.startsWith("//") || next.startsWith("/\\")) return ROUTES.DASHBOARD;
+  return next;
+}
 
 /**
  * AuthCallbackPage — handles the OAuth redirect from Google (and email magic
@@ -12,10 +21,11 @@ import { AuthFormAlert } from "./AuthFormAlert";
  * Supabase PKCE flow returns:
  *   https://drivemy-rho.vercel.app/auth/callback?code=<auth_code>
  *
- * The Supabase client swaps that one-time code for a session by itself as it
- * starts, so this page only waits for that exchange (completeAuthRedirect) and
- * never makes its own. Once it succeeds, onAuthStateChange fires SIGNED_IN and
- * we go on to the page the sign-in started from.
+ * The Supabase client swaps that one-time code (or reads the #access_token of
+ * an implicit link) by itself as it starts, so this page only waits for that
+ * (completeAuthRedirect) and never makes its own exchange. Whether the learner
+ * is signed in is decided by the session Supabase returns, never by anything in
+ * the URL; the URL only says where to go next, and that is checked first.
  */
 export function AuthCallbackPage() {
   const navigate = useNavigate();
@@ -27,10 +37,9 @@ export function AuthCallbackPage() {
 
     async function handleCallback() {
       const params = new URLSearchParams(window.location.search);
-      const code = params.get("code");
       const errorParam = params.get("error");
       const errorDescription = params.get("error_description");
-      const nextUrl = params.get("next") || ROUTES.DASHBOARD;
+      const nextUrl = safeNextPath(params.get("next"));
 
       const sanitizeError = (msg: string | null) => {
         if (!msg) return t("auth.error.generic");
@@ -41,44 +50,23 @@ export function AuthCallbackPage() {
       };
 
       // ── Handle OAuth error returned by provider ──────────────────────────
+      // This only chooses which message to show; it never grants access.
       if (errorParam) {
         setError(sanitizeError(errorDescription ?? errorParam));
         return;
       }
 
-      // ── PKCE: wait for the client's own exchange of ?code= ───────────────
-      if (code) {
-        let session: Awaited<ReturnType<typeof completeAuthRedirect>>;
-        try {
-          session = await completeAuthRedirect();
-        } catch (exchangeError) {
-          if (!cancelled) setError(sanitizeError(exchangeError instanceof Error ? exchangeError.message : null));
-          return;
-        }
-        if (cancelled) return;
-        // onAuthStateChange (in AuthInit) updates the store.
-        navigate(session ? nextUrl : ROUTES.AUTH, { replace: true });
-        return;
-      }
-
-      // ── Implicit / magic-link fallback: check if session already hydrated ─
-      // Supabase JS auto-parses the hash fragment (#access_token=...) on init.
-      // Give it a tick, then check.
-      let session: Awaited<ReturnType<typeof getSession>>;
+      // ── Wait for the client's own exchange, then trust only its session ──
+      let session: Awaited<ReturnType<typeof completeAuthRedirect>>;
       try {
-        session = await getSession();
-      } catch (sessionError) {
-        if (!cancelled) setError(sanitizeError(sessionError instanceof Error ? sessionError.message : null));
+        session = await completeAuthRedirect();
+      } catch (exchangeError) {
+        if (!cancelled) setError(sanitizeError(exchangeError instanceof Error ? exchangeError.message : null));
         return;
       }
       if (cancelled) return;
-      if (session) {
-        navigate(nextUrl, { replace: true });
-        return;
-      }
-
-      // Nothing in URL and no active session — redirect to login
-      navigate(ROUTES.AUTH, { replace: true });
+      // onAuthStateChange (in AuthInit) updates the store.
+      navigate(session ? nextUrl : ROUTES.AUTH, { replace: true });
     }
 
     handleCallback();

@@ -64,7 +64,6 @@ const env = loadEnv();
 
 const SUPABASE_URL = env["VITE_SUPABASE_URL"];
 const SERVICE_ROLE_KEY = env["SUPABASE_SERVICE_ROLE_KEY"];
-const ANON_KEY = env["VITE_SUPABASE_ANON_KEY"];
 
 if (!SUPABASE_URL) {
   console.error("❌  VITE_SUPABASE_URL is missing from .env.local");
@@ -88,10 +87,6 @@ const supabaseAdmin = createClient(SUPABASE_URL, SERVICE_ROLE_KEY, {
   },
 });
 
-// Regular client (anon key) — used only for the pre-flight connectivity check
-const supabaseAnon = ANON_KEY
-  ? createClient(SUPABASE_URL, ANON_KEY)
-  : null;
 
 // ---------------------------------------------------------------------------
 // Deterministic shuffle helpers

@@ -34,6 +34,27 @@ describe("Google sign-in callback", () => {
     expect(getSession).not.toHaveBeenCalled();
   });
 
+  it("never lets ?next= leave the site", async () => {
+    for (const next of ["//evil.example", "https://evil.example/x", "/\\evil.example", "javascript:alert(1)"]) {
+      vi.mocked(completeAuthRedirect).mockResolvedValue({ access_token: "t" } as never);
+      landOn(`?code=abc&next=${encodeURIComponent(next)}`);
+      expect(await screen.findByTestId("where")).toHaveTextContent(/^\/$/);
+      cleanup();
+    }
+  });
+
+  it("decides on the session, not on the URL: a code with no session goes back to sign-in", async () => {
+    vi.mocked(completeAuthRedirect).mockResolvedValue(null as never);
+    landOn("?code=forged&next=%2Fsettings");
+    expect(await screen.findByTestId("where")).toHaveTextContent("/auth");
+  });
+
+  it("an implicit link without ?code= still signs in once the client has a session", async () => {
+    vi.mocked(completeAuthRedirect).mockResolvedValue({ access_token: "t" } as never);
+    landOn("?next=%2Fprogress");
+    expect(await screen.findByTestId("where")).toHaveTextContent("/progress");
+  });
+
   it("shows the error when the client's exchange failed", async () => {
     vi.mocked(completeAuthRedirect).mockRejectedValue(new Error("invalid flow state, no valid flow state found"));
     landOn("?code=abc&next=%2F");
