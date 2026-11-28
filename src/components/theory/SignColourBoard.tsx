@@ -46,8 +46,9 @@ function Swatch({ category }: { category: RoadSignCategory }) {
       {category === "prohibitory" && <circle cx="50" cy="50" r="38" fill="#fff" stroke="#D81E1E" strokeWidth="12" />}
       {category === "mandatory" && (
         <g>
-          <circle cx="50" cy="50" r="40" fill="#0A5FBF" />
-          <path d="M30 56 L50 30 L70 56 M50 34 V72" fill="none" stroke="#fff" strokeWidth="9" strokeLinecap="round" strokeLinejoin="round" />
+          <circle cx="50" cy="50" r="42" fill="#0A5FBF" />
+          <circle cx="50" cy="50" r="37.5" fill="none" stroke="#fff" strokeWidth="2.5" />
+          <path d="M50 18 L68 41 L57.5 41 L57.5 79 L42.5 79 L42.5 41 L32 41 Z" fill="#fff" />
         </g>
       )}
       {category === "informational" && (

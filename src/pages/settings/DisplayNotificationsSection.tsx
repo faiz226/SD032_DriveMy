@@ -45,10 +45,7 @@ export function DisplayNotificationsSection() {
           <LanguageToggle variant="pill" />
         </SettingsRow>
 
-        <SettingsRow
-          label={t("settings.theme")}
-          description={t("settings.themeDesc")}
-        >
+        <SettingsRow label={t("settings.theme")}>
           <div
             role="radiogroup"
             aria-label={t("settings.theme")}

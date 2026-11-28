@@ -1,4 +1,4 @@
-import { memo, useState, useId, isValidElement, cloneElement } from "react";
+import { memo, useEffect, useState, useId, isValidElement, cloneElement } from "react";
 import { Outlet, NavLink, useNavigate, useLocation } from "react-router-dom";
 import { MotionConfig } from "motion/react";
 import {
@@ -451,11 +451,11 @@ function MobileBottomNav() {
       className="glass-bar fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-30 grid md:hidden grid-cols-5 items-center rounded-full p-1.5"
       aria-label="Mobile navigation"
     >
-      {/* Single GPU-composited active capsule: slides via translate3d spring without layout projection or nested blur */}
+      {/* Single GPU-composited active capsule: morphs via translate3d spring (ui-motion-craft toggle: 240ms) */}
       {activeTabIndex >= 0 && (
         <span
           aria-hidden="true"
-          className="glass-pill pointer-events-none absolute top-1.5 bottom-1.5 left-1.5 w-[calc((100%-0.75rem)/5)] rounded-full transition-transform duration-300 ease-spring will-change-transform"
+          className="glass-pill pointer-events-none absolute top-1.5 bottom-1.5 left-1.5 w-[calc((100%-0.75rem)/5)] rounded-full transition-transform [transition-duration:var(--motion-toggle)] ease-spring will-change-transform"
           style={{ transform: `translate3d(${activeTabIndex * 100}%, 0, 0)` }}
         />
       )}
@@ -506,7 +506,7 @@ function MobileBottomNav() {
           {moreActive && <span className="sr-only">{t("a11y.currentPage")}</span>}
         </button>
 
-        <DrawerPopup showBar>
+        <DrawerPopup showBar className="origin-bottom-right">
           <div className="flex items-center justify-between px-5 pt-3 pb-2">
             <DrawerTitle>{t("nav.more")}</DrawerTitle>
             <DrawerClose
@@ -584,7 +584,51 @@ export function AppLayout({ showSidebar: showSidebarProp = true }: AppLayoutProp
   const toggleSidebar = useUIStore((s) => s.toggleSidebar);
   const examMode = useUIStore((s) => s.examMode);
   const reduceMotion = useUIStore((s) => s.reduceMotion);
+  const transparency = useUIStore((s) => s.transparency);
   const location = useLocation();
+
+  // Movement-responsive Liquid Glass specular highlight (Apple Liquid Glass overview):
+  // single rAF-throttled pointer + device orientation listener updating two CSS variables only.
+  useEffect(() => {
+    if (reduceMotion || transparency === "solid") return;
+    if (typeof window === "undefined") return;
+    const mql = window.matchMedia?.("(prefers-reduced-motion: reduce)");
+    if (mql?.matches) return;
+
+    let raf = 0;
+    let nextX = 50;
+    let nextY = 0;
+    const flush = () => {
+      raf = 0;
+      const root = document.documentElement.style;
+      root.setProperty("--glass-light-x", `${nextX.toFixed(1)}%`);
+      root.setProperty("--glass-light-y", `${nextY.toFixed(1)}%`);
+    };
+    const schedule = (x: number, y: number) => {
+      nextX = Math.max(8, Math.min(92, x));
+      nextY = Math.max(0, Math.min(100, y));
+      if (!raf) raf = window.requestAnimationFrame(flush);
+    };
+    const onPointer = (e: PointerEvent) => {
+      if (e.pointerType === "touch") return;
+      const w = window.innerWidth || 1;
+      const h = window.innerHeight || 1;
+      schedule((e.clientX / w) * 100, (e.clientY / h) * 100);
+    };
+    const onTilt = (e: DeviceOrientationEvent) => {
+      if (e.gamma == null && e.beta == null) return;
+      const gx = 50 + Math.max(-40, Math.min(40, (e.gamma ?? 0) * 1.1));
+      const gy = 25 + Math.max(-25, Math.min(60, ((e.beta ?? 45) - 45) * 0.9));
+      schedule(gx, gy);
+    };
+    window.addEventListener("pointermove", onPointer, { passive: true });
+    window.addEventListener("deviceorientation", onTilt, { passive: true });
+    return () => {
+      if (raf) window.cancelAnimationFrame(raf);
+      window.removeEventListener("pointermove", onPointer);
+      window.removeEventListener("deviceorientation", onTilt);
+    };
+  }, [reduceMotion, transparency]);
 
   // An exam in progress gets the screen to itself. The nav is removed rather
   // than hidden, so it is also out of the tab order and the accessibility tree
@@ -635,7 +679,7 @@ export function AppLayout({ showSidebar: showSidebarProp = true }: AppLayoutProp
                     node.querySelector<HTMLElement>("button, [href]")?.focus({ preventScroll: true });
                   });
                 }}
-                className="glass-sheet fixed inset-y-0 left-0 z-50 h-full w-72 max-w-[85vw] flex-shrink-0 rounded-r-3xl overflow-hidden md:hidden outline-none will-change-transform [contain:layout_style] data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:slide-out-to-left-full data-[state=open]:slide-in-from-left-full duration-200 ease-out"
+                className="glass-sheet fixed inset-y-0 left-0 z-50 h-full w-72 max-w-[85vw] flex-shrink-0 origin-left rounded-r-3xl overflow-hidden md:hidden outline-none will-change-transform [contain:layout_style] data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:slide-out-to-left-full data-[state=open]:slide-in-from-left-full data-[state=open]:[animation-duration:var(--motion-sheet-open)] data-[state=closed]:[animation-duration:var(--motion-sheet-close)] data-[state=open]:ease-spring data-[state=closed]:ease-in"
               >
                 <Dialog.Title className="sr-only">{t("a11y.openMenu")}</Dialog.Title>
                 <Sidebar isMobile onClose={() => setMobileOpen(false)} />
@@ -647,14 +691,14 @@ export function AppLayout({ showSidebar: showSidebarProp = true }: AppLayoutProp
         <div className="flex flex-1 flex-col overflow-hidden min-w-0 relative">
           {showSidebar && (
             <>
-              {/* Soft safe-area scroll edge mask keeps scrolled page content clear of the iOS status bar */}
+              {/* Safe-area scroll edge mask keeps scrolled page content clear of the iOS status bar (F15b/F19) */}
               <div
                 aria-hidden="true"
-                className="scroll-edge-top pointer-events-none fixed inset-x-0 top-0 z-20 h-[calc(env(safe-area-inset-top)+1.25rem)] md:hidden"
+                className="scroll-edge-top pointer-events-none fixed inset-x-0 top-0 z-20 h-[calc(env(safe-area-inset-top)+2rem)] md:hidden"
               />
               <header
                 data-scrolled={headerScrolled ? "true" : undefined}
-                className="glass-bar fixed inset-x-3 top-[max(0.625rem,env(safe-area-inset-top))] z-30 flex md:hidden h-14 items-center justify-between gap-1.5 rounded-full px-1.5"
+                className="glass-bar fixed inset-x-3 top-[max(0.625rem,env(safe-area-inset-top))] z-40 flex md:hidden h-14 touch-manipulation items-center justify-between gap-1.5 rounded-full px-1.5"
                 role="banner"
                 inert={behindSimulator}
               >
@@ -665,9 +709,9 @@ export function AppLayout({ showSidebar: showSidebarProp = true }: AppLayoutProp
                     aria-label={t("a11y.openMenu")}
                     aria-expanded={mobileOpen}
                     aria-controls={mobileMenuId}
-                    className="glass-control glass-ink inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    className="glass-control glass-ink relative z-10 inline-flex h-11 w-11 min-h-[44px] min-w-[44px] shrink-0 touch-manipulation items-center justify-center rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                   >
-                    <List className="h-5 w-5" aria-hidden />
+                    <List className="h-5 w-5 pointer-events-none" aria-hidden />
                   </button>
 
                   <BrandMark className="glass-ink select-none truncate [&_i]:h-5 [&_i]:w-2 [&_span]:text-[1.125rem] sm:[&_i]:h-6 sm:[&_i]:w-2.5 sm:[&_span]:text-[1.3rem]" />
@@ -698,7 +742,7 @@ export function AppLayout({ showSidebar: showSidebarProp = true }: AppLayoutProp
               if (next !== headerScrolled) setHeaderScrolled(next);
             }}
             className={cn(
-              "flex-1 overflow-y-auto canvas-subtle",
+              "scroll-stable flex-1 overflow-y-auto canvas-subtle",
               showSidebar && "pt-[calc(4.75rem+env(safe-area-inset-top))] md:pt-0 pb-28 md:pb-0"
             )}
             tabIndex={-1}

@@ -6,6 +6,7 @@ import { Progress } from "@/components/ui/progress";
 import { Panel } from "@/components/ui/surface";
 import { ArrowClockwise, ArrowRight, CheckCircle, XCircle } from "@/components/ui/icons";
 import { SwapIcon } from "@/components/ui/swap-icon";
+import { EmergencyVisual } from "@/components/theory/LessonVisual";
 import { cn } from "@/lib/utils";
 
 /** A fresh option order for every emergency, so the right answer is not always in the same place. */
@@ -125,7 +126,9 @@ export function SafetyPage({ embedded = false }: { embedded?: boolean }) {
         </div>
         <Progress value={(answeredCount / EMERGENCIES.length) * 100} className="mt-3" aria-label={t("safety.progress", { current: index + 1, total: EMERGENCIES.length })} />
 
-        <h2 className="mt-8 text-xl sm:text-2xl">{emergency.situation[language]}</h2>
+        <EmergencyVisual id={emergency.id} lang={language === "en" ? "en" : "bm"} />
+
+        <h2 className="mt-5 text-xl sm:text-2xl">{emergency.situation[language]}</h2>
         <p className="mt-2 text-muted-foreground" id="safety-question">{t("safety.question")}</p>
 
         <div className="mt-5 grid gap-3" role="group" aria-labelledby="safety-question">

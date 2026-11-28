@@ -98,7 +98,8 @@ function Volume({ label, value, onChange }: { label: string; value: number; onCh
  * it comes up, so the press never reaches the button again, the drive or the dialog.
  */
 function Keys() {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
+  const ms = language === 'ms';
   const keys = useKeys((s) => s.keys);
   const [taking, setTaking] = useState<Action | null>(null);
   useEffect(() => {
@@ -120,23 +121,28 @@ function Keys() {
     };
   }, [taking]);
   return (
-    <div className="space-y-2">
+    <div className="space-y-2.5">
       <p className="type-label-strong text-sm">{t('sim.settings.keys')}</p>
-      <div className="space-y-1">
+      <div className="space-y-1.5">
         {ACTIONS.map((a) => {
           const name = t(`sim.key.${a}` as TranslationKey);
           return (
             <div key={a} className="flex items-center justify-between gap-3">
               <span className="type-label text-sm">{name}</span>
               <button type="button" aria-label={`${name}: ${keyLabel(keys[a])}`} aria-pressed={taking === a} onClick={() => setTaking(a)}
-                className={cn('tile tap-sm min-h-11 min-w-[6rem] px-3 py-2 text-sm font-medium', taking === a ? 'tile-selected' : 'tile-open')}>
+                className={cn('tile tap-sm min-h-11 min-w-[6rem] px-3 py-2 font-mono text-sm font-semibold', taking === a ? 'tile-selected' : 'tile-open')}>
                 {taking === a ? t('sim.settings.pressKey') : keyLabel(keys[a])}
               </button>
             </div>
           );
         })}
       </div>
-      <p className="type-label text-xs">{t('sim.settings.fixedKeys')}</p>
+      {/* Short bullet steps instead of a paragraph (F13) */}
+      <ol className="list-decimal space-y-1 pl-4 text-xs text-muted-foreground">
+        <li>{ms ? 'Ketik butang kekunci, kemudian tekan kekunci baharu (Esc batal).' : 'Tap a key button, then press the new key (Esc cancels).'}</li>
+        <li>{ms ? 'Kekunci anak panah sentiasa mengawal pecutan dan stereng.' : 'Arrow keys always drive and steer.'}</li>
+        <li>{ms ? 'Esc sentiasa menjeda simulator.' : 'Esc always pauses the simulator.'}</li>
+      </ol>
       <Button variant="outline" onClick={() => { setTaking(null); useKeys.getState().reset(); }}>{t('sim.settings.resetKeys')}</Button>
     </div>
   );

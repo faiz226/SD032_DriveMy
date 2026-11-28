@@ -191,12 +191,17 @@ export function ColorVisionPage() {
           <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 text-sm">
             <p className="type-figure" aria-live="polite">{t("color.plate", { current: index + 1, total: PLATES.length })}</p>
             <div className="-mr-3 flex flex-wrap items-center gap-1">
-              {index > 0 && (
-                <Button variant="ghost" className="min-h-11 px-3" onClick={() => goTo(index - 1, answers)}>
-                  <ArrowLeft aria-hidden="true" />
-                  {t("color.previous")}
-                </Button>
-              )}
+              <Button
+                variant="ghost"
+                tabIndex={index > 0 ? 0 : -1}
+                aria-hidden={index === 0 ? true : undefined}
+                disabled={index === 0}
+                className={cn("min-h-11 px-3", index === 0 && "invisible pointer-events-none")}
+                onClick={() => goTo(index - 1, answers)}
+              >
+                <ArrowLeft aria-hidden="true" />
+                {t("color.previous")}
+              </Button>
               <Button variant="ghost" className="min-h-11 px-3" onClick={() => setShowStartOver(true)}>
                 <ArrowCounterClockwise aria-hidden="true" />
                 {t("exam.startOver")}

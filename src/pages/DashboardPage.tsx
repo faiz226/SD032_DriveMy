@@ -79,8 +79,20 @@ const SECTION_TITLE = "mt-14 text-xl font-black tracking-[-0.02em] sm:mt-16 sm:t
 
 /** The dashboard itself, from data already loaded. Rendered alone in tests and previews. */
 export function DashboardView({ name, score, parts, model, activity }: DashboardViewProps) {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   const { next, bays, bestMock, headroom, rpkDone, rpkTotal } = model;
+  const upcomingSteps: string[] = (["theory", "quiz", "mock", "rpk"] as const)
+    .filter((step) => step !== next)
+    .filter((step) => {
+      if (step === "mock") return bays.kpp !== "done";
+      if (step === "rpk") return bays.rpk !== "done";
+      return true;
+    })
+    .slice(0, 2)
+    .map((step) => t(`dashboard.next.${step}.title`));
+  if (upcomingSteps.length < 2) {
+    upcomingSteps.push(t("nav.simulator"));
+  }
   const theoryLanes: Lane[] = [
     {
       sign: "KPP 01",
@@ -108,6 +120,8 @@ export function DashboardView({ name, score, parts, model, activity }: Dashboard
         detail={t(`dashboard.next.${next}.detail`, { done: rpkDone, total: rpkTotal })}
         action={t(`dashboard.next.${next}.action`)}
         to={NEXT_ROUTE[next]}
+        upcoming={upcomingSteps}
+        upcomingLabel={language === "ms" ? "Selepas ini" : "Coming up"}
       />
 
       <section aria-labelledby="lanes-title">

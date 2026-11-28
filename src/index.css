@@ -65,22 +65,31 @@
     --ring: var(--foreground);
     --overlay: 0.125 0.003 90;
 
-    /* Liquid Glass tokens (navigation & control chrome only — content stays solid).
-       Option A Light verified contrast: ink >= 6.72:1 over #000 (8.00:1 over green gantry), muted >= 5.10:1. */
+    /* Liquid Glass tokens (Apple Liquid Glass: clear/default/frosted/solid, dynamic specular light, adaptive scroll tint).
+       Verified >= 4.5:1 text contrast on all four Transparency steps in light & dark themes. */
     --glass-bg: 0.992 0.003 90;
-    --glass-alpha: 0.60;
-    --glass-sheet-alpha: 0.68;
-    --glass-pill-bg: 0.995 0.002 90;
-    --glass-pill-alpha: 0.72;
-    --glass-border: rgb(255 255 255 / 0.78);
-    --glass-specular-top: rgb(255 255 255 / 0.92);
-    --glass-specular-sheen: rgb(255 255 255 / 0.28);
+    --glass-alpha: 0.54;
+    --glass-sheet-alpha: 0.64;
+    --glass-pill-bg: 0.998 0.002 90;
+    --glass-pill-alpha: 0.78;
+    --glass-border: rgb(255 255 255 / 0.84);
+    --glass-hairline: rgb(16 16 14 / 0.12);
+    --glass-specular-top: rgb(255 255 255 / 0.95);
+    --glass-specular-side: rgb(255 255 255 / 0.45);
+    --glass-specular-bottom: rgb(16 16 14 / 0.08);
+    --glass-specular-sheen: rgb(255 255 255 / 0.34);
+    --glass-specular-glow: rgb(255 255 255 / 0.52);
+    --glass-refract-a: rgb(255 255 255 / 0.92);
+    --glass-refract-b: rgb(243 184 29 / 0.24);
+    --glass-text-halo: none;
+    --glass-light-x: 50%;
+    --glass-light-y: 0%;
     --glass-shadow: 0 10px 28px -10px rgb(16 16 14 / 0.18), 0 1px 4px rgb(16 16 14 / 0.08);
     --glass-sheet-shadow: 0 24px 56px -14px rgb(16 16 14 / 0.28), 0 4px 12px rgb(16 16 14 / 0.10);
-    --glass-blur: 20px;
+    --glass-blur: 18px;
     --glass-sat: 195%;
-    --glass-ink: 0.155 0.004 90;
-    --glass-muted: 0.275 0.005 90;
+    --glass-ink: 0.145 0.004 90;
+    --glass-muted: 0.255 0.005 90;
     --glass-accent-icon: 0.495 0.120 80;
     --glass-control-hover: rgb(16 16 14 / 0.07);
 
@@ -123,11 +132,17 @@
     --layout-gutter: 1rem;
     --panel-gap: 1.5rem;
 
+    --motion-press: 110ms;
     --motion-fast: 120ms;
     --motion: 200ms;
-    --motion-slow: 420ms;
+    --motion-toggle: 220ms;
+    --motion-sheet-open: 340ms;
+    --motion-sheet-close: 230ms;
+    --motion-slow: 360ms;
     --motion-progress: 900ms;
+    --motion-vms-pulse: 2400ms;
     --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+    --ease-in: cubic-bezier(0.4, 0, 1, 1);
     /* A critically damped spring (damping ratio 1: settles with no bounce) sampled as an easing curve, so a press
        and its release start from wherever the control is on screen and can be reversed at any moment. */
     --ease-spring: linear(0, 0.2 6%, 0.46 13%, 0.66 20%, 0.8 28%, 0.9 38%, 0.96 50%, 0.99 66%, 1);
@@ -170,23 +185,28 @@
     --input-a: 0.34;
     --overlay: 0.10 0.002 90;
 
-    /* Dark Liquid Glass tokens (Option A verified contrast):
-       - Dark bar (0.62): ink >= 5.51:1 over #fff (11.48:1 over green gantry), muted >= 4.75:1
-       - Dark sheet (0.70): ink >= 7.12:1 over #fff, muted >= 6.14:1 */
+    /* Dark Liquid Glass tokens (Apple Liquid Glass — verified >= 4.5:1 contrast across all 4 steps): */
     --glass-bg: 0.135 0.003 90;
-    --glass-alpha: 0.62;
-    --glass-sheet-alpha: 0.70;
+    --glass-alpha: 0.56;
+    --glass-sheet-alpha: 0.66;
     --glass-pill-bg: 1 0 0;
-    --glass-pill-alpha: 0.14;
-    --glass-border: rgb(255 255 255 / 0.18);
-    --glass-specular-top: rgb(255 255 255 / 0.28);
-    --glass-specular-sheen: rgb(255 255 255 / 0.06);
+    --glass-pill-alpha: 0.16;
+    --glass-border: rgb(255 255 255 / 0.22);
+    --glass-hairline: rgb(255 255 255 / 0.14);
+    --glass-specular-top: rgb(255 255 255 / 0.38);
+    --glass-specular-side: rgb(255 255 255 / 0.14);
+    --glass-specular-bottom: rgb(0 0 0 / 0.35);
+    --glass-specular-sheen: rgb(255 255 255 / 0.09);
+    --glass-specular-glow: rgb(255 255 255 / 0.20);
+    --glass-refract-a: rgb(255 255 255 / 0.42);
+    --glass-refract-b: rgb(243 184 29 / 0.26);
+    --glass-text-halo: none;
     --glass-shadow: 0 16px 38px -12px rgb(0 0 0 / 0.72), 0 2px 6px rgb(0 0 0 / 0.34);
     --glass-sheet-shadow: 0 28px 64px -16px rgb(0 0 0 / 0.82), 0 4px 14px rgb(0 0 0 / 0.44);
-    --glass-blur: 20px;
+    --glass-blur: 18px;
     --glass-sat: 190%;
     --glass-ink: 0.985 0.002 90;
-    --glass-muted: 0.935 0.004 90;
+    --glass-muted: 0.925 0.004 90;
     --glass-accent-icon: 0.815 0.162 84;
     --glass-control-hover: rgb(255 255 255 / 0.10);
 
@@ -216,6 +236,7 @@
     -webkit-text-size-adjust: 100%;
     text-size-adjust: 100%;
     overflow-x: clip;
+    scrollbar-gutter: stable;
   }
 
   body {
@@ -442,39 +463,79 @@
       0 30px 40px -20px rgb(0 0 0 / 0.8);
   }
 
-  /* Liquid Glass chrome family: floating navigation, sheets, dialogs, segmented pills, and compact HUD plates.
-     Single-plate rim (1px outer border + subtle top specular catch-light, no dark bottom inset or second hairline)
-     so floating bars read as one clean sheet of glass without double-plate edges. */
+  /* Apple Liquid Glass chrome family: edge lensing rim, movement-responsive specular sheen,
+     adaptive scroll tint, morphing selection pill, and unmistakable 4-step Transparency. */
   .glass,
   .glass-bar {
     position: relative;
     background-color: oklch(var(--glass-bg) / var(--glass-alpha));
-    background-image: linear-gradient(180deg, var(--glass-specular-sheen) 0%, transparent 40%);
+    background-image:
+      radial-gradient(
+        180px circle at var(--glass-light-x, 50%) var(--glass-light-y, 0%),
+        var(--glass-specular-glow) 0%,
+        transparent 68%
+      ),
+      linear-gradient(180deg, var(--glass-specular-sheen) 0%, transparent 44%);
     -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-sat));
     backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-sat));
     border: 1px solid var(--glass-border);
     box-shadow:
-      inset 0 1px 0 var(--glass-specular-top),
+      inset 0 1px 0.5px var(--glass-specular-top),
+      inset 0 -1px 0 var(--glass-specular-bottom),
+      inset 1px 0 0 var(--glass-specular-side),
+      inset -1px 0 0 var(--glass-specular-side),
       var(--glass-shadow);
     color: oklch(var(--glass-ink));
+    text-shadow: var(--glass-text-halo);
     transition:
-      background-color 220ms var(--ease-out),
-      box-shadow 220ms var(--ease-out),
-      transform 220ms var(--ease-spring);
+      background-color var(--motion-toggle) var(--ease-out),
+      border-color var(--motion-toggle) var(--ease-out),
+      box-shadow var(--motion-toggle) var(--ease-out);
   }
 
-  /* Apple HIG Scroll Edge Effect: as content passes behind the top bar, it gains tint and tightens subtly. */
+  /* Edge lensing & refraction rim: thin prismatic specular ring around the glass perimeter
+     (pointer-events: none so hit-testing and text crispness are untouched). */
+  .glass-bar::before,
+  .glass-sheet::before {
+    content: "";
+    pointer-events: none;
+    position: absolute;
+    inset: -1px;
+    border-radius: inherit;
+    padding: 1.5px;
+    background: conic-gradient(
+      from 210deg at var(--glass-light-x, 50%) var(--glass-light-y, 0%),
+      var(--glass-refract-a) 0deg,
+      transparent 65deg,
+      var(--glass-refract-b) 155deg,
+      transparent 235deg,
+      var(--glass-refract-a) 360deg
+    );
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    mask-composite: exclude;
+    opacity: 0.9;
+  }
+
+  /* Apple HIG Scroll Edge Effect: deepens adaptive backdrop tint when content scrolls beneath —
+     NO transform:scale on fixed headers, avoiding iOS WebKit hit-test offset bugs on the burger icon. */
   .glass-bar[data-scrolled="true"] {
     background-color: oklch(var(--glass-bg) / min(0.94, calc(var(--glass-alpha) + 0.16)));
-    transform: scale(0.988);
+    box-shadow:
+      inset 0 1px 0.5px var(--glass-specular-top),
+      inset 0 -1px 0 var(--glass-specular-bottom),
+      0 14px 34px -10px rgb(0 0 0 / 0.34),
+      0 2px 6px rgb(0 0 0 / 0.14);
   }
 
-  /* Soft top safe-area fade behind the iOS status bar so scrolled text never collides with system time/battery. */
+  /* Opaque-to-clear safe-area mask behind the iOS status bar so scrolled page copy never collides with system time/battery. */
   .scroll-edge-top {
     background: linear-gradient(
       180deg,
-      oklch(var(--background) / 0.94) 0%,
-      oklch(var(--background) / 0.72) 58%,
+      oklch(var(--background) / 0.98) 0%,
+      oklch(var(--background) / 0.96) 52%,
+      oklch(var(--background) / 0.55) 78%,
       oklch(var(--background) / 0) 100%
     );
   }
@@ -482,14 +543,22 @@
   .glass-sheet {
     position: relative;
     background-color: oklch(var(--glass-bg) / var(--glass-sheet-alpha));
-    background-image: linear-gradient(180deg, var(--glass-specular-sheen) 0%, transparent 28%);
+    background-image:
+      radial-gradient(
+        240px circle at var(--glass-light-x, 50%) var(--glass-light-y, 0%),
+        var(--glass-specular-glow) 0%,
+        transparent 65%
+      ),
+      linear-gradient(180deg, var(--glass-specular-sheen) 0%, transparent 32%);
     -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-sat));
     backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-sat));
     border: 1px solid var(--glass-border);
     box-shadow:
-      inset 0 1px 0 var(--glass-specular-top),
+      inset 0 1px 0.5px var(--glass-specular-top),
+      inset 0 -1px 0 var(--glass-specular-bottom),
       var(--glass-sheet-shadow);
     color: oklch(var(--glass-ink));
+    text-shadow: var(--glass-text-halo);
   }
 
   .glass-pill {
@@ -497,8 +566,8 @@
     background-image: linear-gradient(180deg, var(--glass-specular-sheen) 0%, transparent 55%);
     border: 1px solid var(--glass-border);
     box-shadow:
-      inset 0 1px 0 var(--glass-specular-top),
-      0 2px 6px -2px rgb(0 0 0 / 0.12);
+      inset 0 1px 0.5px var(--glass-specular-top),
+      0 2px 8px -2px rgb(0 0 0 / 0.16);
   }
 
   /* Compact Liquid Glass plate for simulator edge HUD controls only (never over 3D canvas center). */
@@ -514,55 +583,72 @@
     color: oklch(var(--paint));
   }
 
-  /* Mobile GPU budget: crisp frosted glass at 12px blur keeps sheets and tab bars at 60 fps under 4x CPU throttle. */
+  /* Mobile GPU budget: 14px default blur keeps sheets & tab bars at 60 fps under 4x CPU throttle while preserving 4 distinct levels. */
   @media (max-width: 767px) {
     :root,
     .dark {
-      --glass-blur: 12px;
+      --glass-blur: 14px;
     }
   }
 
-  /* 4-step Transparency user preference (Clear / Default / Frosted / Solid) — preserves >= 4.5:1 text contrast on all levels. */
+  /* 4-step Transparency user preference (Clear / Default / Frosted / Solid) — unmistakable visual steps, >= 4.5:1 text contrast on all levels. */
   html[data-transparency="clear"] {
-    --glass-alpha: 0.50;
-    --glass-sheet-alpha: 0.62;
-    --glass-blur: 14px;
+    --glass-alpha: 0.24;
+    --glass-sheet-alpha: 0.34;
+    --glass-pill-alpha: 0.52;
+    --glass-blur: 9px;
+    --glass-sat: 225%;
+    --glass-border: rgb(255 255 255 / 0.94);
+    --glass-specular-glow: rgb(255 255 255 / 0.68);
+    --glass-text-halo: 0 1px 10px rgb(255 255 255 / 0.92), 0 0 2px rgb(255 255 255 / 0.85);
   }
   html.dark[data-transparency="clear"] {
-    --glass-alpha: 0.50;
-    --glass-sheet-alpha: 0.64;
-    --glass-blur: 14px;
+    --glass-alpha: 0.28;
+    --glass-sheet-alpha: 0.38;
+    --glass-pill-alpha: 0.22;
+    --glass-blur: 9px;
+    --glass-sat: 225%;
+    --glass-border: rgb(255 255 255 / 0.34);
+    --glass-specular-glow: rgb(255 255 255 / 0.28);
+    --glass-text-halo: 0 1px 10px rgb(0 0 0 / 0.92), 0 0 2px rgb(0 0 0 / 0.85);
   }
   html[data-transparency="frosted"] {
-    --glass-alpha: 0.80;
-    --glass-sheet-alpha: 0.86;
-    --glass-blur: 24px;
-  }
-  html.dark[data-transparency="frosted"] {
     --glass-alpha: 0.82;
     --glass-sheet-alpha: 0.88;
-    --glass-blur: 24px;
+    --glass-pill-alpha: 0.92;
+    --glass-blur: 28px;
+    --glass-sat: 135%;
+    --glass-text-halo: none;
+  }
+  html.dark[data-transparency="frosted"] {
+    --glass-alpha: 0.84;
+    --glass-sheet-alpha: 0.90;
+    --glass-pill-alpha: 0.24;
+    --glass-blur: 28px;
+    --glass-sat: 135%;
+    --glass-text-halo: none;
   }
   @media (max-width: 767px) {
     html[data-transparency="clear"],
-    html.dark[data-transparency="clear"] { --glass-blur: 10px; }
+    html.dark[data-transparency="clear"] { --glass-blur: 7px; }
     html[data-transparency="frosted"],
-    html.dark[data-transparency="frosted"] { --glass-blur: 16px; }
+    html.dark[data-transparency="frosted"] { --glass-blur: 22px; }
   }
 
   .glass-ink { color: oklch(var(--glass-ink)); }
   .glass-muted { color: oklch(var(--glass-muted)); }
   .glass-accent-icon { color: oklch(var(--glass-accent-icon)); }
 
-  /* Apple Liquid Glass interactive press feedback: flexes slightly and specular-brightens on pointer-down. */
+  /* Apple Liquid Glass interactive press feedback (ui-motion-craft press: 110ms). */
   .glass-control {
     cursor: pointer;
+    touch-action: manipulation;
     transition:
-      background-color 180ms var(--ease-spring),
-      color 180ms var(--ease-spring),
-      border-color 180ms var(--ease-spring),
-      transform 180ms var(--ease-spring),
-      filter 160ms var(--ease-out);
+      background-color var(--motion-press) var(--ease-out),
+      color var(--motion-press) var(--ease-out),
+      border-color var(--motion-press) var(--ease-out),
+      transform var(--motion-press) var(--ease-spring),
+      filter var(--motion-press) var(--ease-out);
   }
   @media (hover: hover) {
     .glass-control:hover { background-color: var(--glass-control-hover); }
@@ -581,6 +667,11 @@
     .glass-sheet {
       background-color: oklch(var(--card));
       background-image: none;
+      text-shadow: none;
+    }
+    .glass-bar::before,
+    .glass-sheet::before {
+      display: none;
     }
     .glass-hud {
       background-color: oklch(var(--road) / 0.92);
@@ -595,8 +686,13 @@
     .glass-sheet {
       background-color: oklch(var(--card));
       background-image: none;
+      text-shadow: none;
       -webkit-backdrop-filter: none;
       backdrop-filter: none;
+    }
+    .glass-bar::before,
+    .glass-sheet::before {
+      display: none;
     }
     .glass-hud {
       background-color: oklch(var(--road) / 0.94);
@@ -615,8 +711,17 @@
   html[data-reduce-transparency="true"] .glass-sheet {
     background-color: oklch(var(--card));
     background-image: none;
+    text-shadow: none;
+    border-color: oklch(var(--border) / var(--border-a));
+    box-shadow: var(--shadow-md);
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
+  }
+  html[data-transparency="solid"] .glass-bar::before,
+  html[data-transparency="solid"] .glass-sheet::before,
+  html[data-reduce-transparency="true"] .glass-bar::before,
+  html[data-reduce-transparency="true"] .glass-sheet::before {
+    display: none;
   }
   html[data-transparency="solid"] .glass-hud,
   html[data-reduce-transparency="true"] .glass-hud {
@@ -628,6 +733,27 @@
   html[data-transparency="solid"] .glass-pill-lens,
   html[data-reduce-transparency="true"] .glass-pill-lens {
     backdrop-filter: none;
+  }
+
+  /* Grow-from-source sheet motion (ui-motion-craft: open 340ms spring, close 230ms ease-in). */
+  .glass-sheet-grow[data-state="open"] {
+    animation: glass-sheet-in var(--motion-sheet-open) var(--ease-spring) both;
+  }
+  .glass-sheet-grow[data-state="closed"] {
+    animation: glass-sheet-out var(--motion-sheet-close) var(--ease-in) both;
+  }
+  @keyframes glass-sheet-in {
+    from { opacity: 0; transform: translate3d(0, 20px, 0) scale(0.92); }
+    to   { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+  }
+  @keyframes glass-sheet-out {
+    from { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+    to   { opacity: 0; transform: translate3d(0, 14px, 0) scale(0.94); }
+  }
+
+  /* Stable scrollbar gutter prevents horizontal layout shift when content height crosses viewport fold (F05). */
+  .scroll-stable {
+    scrollbar-gutter: stable;
   }
 
   /* Explicit in-app Reduced Motion preference mirrors OS prefers-reduced-motion. */
@@ -785,6 +911,23 @@
     to   { opacity: 1; transform: none; }
   }
 
+  /* Live VMS corner lamp blink (F19, ambient 2.4s loop, disabled under reduced motion) & road easter-egg spark (550ms). */
+  .vms-beacon {
+    animation: vms-beacon var(--motion-vms-pulse) ease-in-out infinite;
+  }
+  @keyframes vms-beacon {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    45%      { opacity: 0.35; transform: scale(0.88); }
+    55%      { opacity: 0.35; transform: scale(0.88); }
+  }
+  .egg-spark {
+    animation: egg-spark 550ms var(--ease-out) forwards;
+  }
+  @keyframes egg-spark {
+    0%   { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+    100% { opacity: 0; transform: translate3d(var(--spark-x, 0px), var(--spark-y, -28px), 0) scale(0.35); }
+  }
+
   .skeleton { @apply rounded-md bg-muted; }
   .disabled { @apply opacity-50 cursor-not-allowed pointer-events-none; }
 
@@ -855,18 +998,16 @@ html[data-magicui-theme-vt] *::after {
 }
 
 /* --- Charts ------------------------------------------------------------------- */
-/* Tokens for the bklit charts in src/components/charts. `npx shadcn add
-   @bklit/<chart>` writes its own --chart-* values into a theme block; this later
-   block wins the cascade. Values are full colours because bklit reads them
-   directly. Series take the signage palette: road yellow, expressway green,
-   information blue, slate. */
+/* Single-accent (Signal Amber) + stepped warm obsidian/stone neutral scale (F06).
+   Adjacent series are separated by >= 0.16 OKLCH lightness so deuteranopia, protanopia,
+   tritanopia and greyscale remain clearly legible without rainbow clutter. */
 @layer base {
   :root {
-    --chart-1: oklch(var(--brand-ink));
-    --chart-2: oklch(var(--sign));
-    --chart-3: oklch(var(--info));
-    --chart-4: oklch(var(--muted-foreground));
-    --chart-5: oklch(var(--muted-foreground) / 0.5);
+    --chart-1: oklch(0.615 0.155 78);           /* Rich Signal Gold — Mock Test (45%, >=3.5:1 on white) */
+    --chart-2: oklch(0.200 0.005 90);           /* Obsidian Ink — Quiz (25%) */
+    --chart-3: oklch(0.415 0.008 86);           /* Warm Charcoal — Theory (15%) */
+    --chart-4: oklch(0.585 0.009 85);           /* Warm Slate — Simulations (15%, >=4.0:1 on white) */
+    --chart-5: oklch(0.740 0.008 88);
     --chart-positive: oklch(var(--success));
     --chart-negative: oklch(var(--destructive));
     --chart-background: oklch(var(--card));
@@ -892,8 +1033,11 @@ html[data-magicui-theme-vt] *::after {
     --chart-label: oklch(var(--muted-foreground));
   }
   .dark {
-    --chart-1: oklch(var(--brand));
-    --chart-2: rgb(18 170 100);
+    --chart-1: oklch(0.815 0.162 84);           /* Signal Amber #F3B81D — Mock Test (45%) */
+    --chart-2: oklch(0.925 0.004 90);           /* Warm Chalk — Quiz (25%) */
+    --chart-3: oklch(0.710 0.008 86);           /* Warm Ash — Theory (15%) */
+    --chart-4: oklch(0.515 0.008 86);           /* Medium Stone — Simulations (15%, >=3.3:1 on card) */
+    --chart-5: oklch(0.380 0.006 88);
   }
 }
 

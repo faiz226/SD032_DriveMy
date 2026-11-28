@@ -292,7 +292,7 @@ export function ExamShell({
           One question, one screen. The solid `.panel` card scrolls beneath the
           floating Liquid Glass rails; measure is capped so a line of Malay,
           which runs about a third longer than English, still breaks comfortably. */}
-      <div ref={scrollContainerRef} className="h-full overflow-y-auto overscroll-contain">
+      <div ref={scrollContainerRef} className="scroll-stable h-full overflow-y-auto overscroll-contain">
         <div className="mx-auto flex w-full max-w-2xl flex-col gap-6 px-4 pt-24 pb-28 sm:px-6 sm:pt-28 sm:pb-32 lg:max-w-5xl lg:flex-row lg:items-start lg:gap-8">
           <article key={question.id} className="panel min-w-0 flex-1 p-5 sm:p-8 animate-content-in">
             {mode === "mock" && (

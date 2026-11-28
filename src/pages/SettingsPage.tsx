@@ -10,7 +10,6 @@ export function SettingsPage() {
     <div className="page-shell max-w-2xl mx-auto space-y-6 overflow-x-hidden">
       <header className="page-header">
         <h1 className="page-title">{t("settings.title")}</h1>
-        <p className="page-lead">{t("settings.preferences")}</p>
       </header>
 
       {/* Grouped iOS-style hierarchy: Profile -> Preferences -> Notifications -> Data & privacy -> About -> Account -> Danger zone */}

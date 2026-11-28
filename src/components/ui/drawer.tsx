@@ -22,7 +22,7 @@ const DrawerPopup = React.forwardRef<
     <Vaul.Content
       ref={ref}
       className={cn(
-        "glass-sheet fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-50 mt-24 flex h-auto max-h-[85dvh] origin-bottom flex-col rounded-3xl outline-none will-change-transform [contain:layout_style]",
+        "glass-sheet glass-sheet-grow fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-50 mt-24 flex h-auto max-h-[85dvh] origin-bottom flex-col rounded-3xl outline-none will-change-transform [contain:layout_style]",
         className
       )}
       // Open on the first control without forcing synchronous layout on mount frame.
