@@ -33,6 +33,7 @@ import { categoryProgress } from "@/lib/signQuiz";
 import { searchRpk } from "@/lib/rpkSearch";
 import { learnedKeyFor, readLearned } from "@/lib/learnedSigns";
 import { creditForImg, signFilenameFromImg } from "@/lib/signCredits";
+import { orderSignsWithPairs } from "@/lib/signOrder";
 import { toast } from "sonner";
 
 
@@ -178,10 +179,10 @@ export function TheoryPage() {
   // Vehicle-check (RPK) steps that the search is after, so "brake fluid" finds its step.
   const rpkHits = useMemo(() => searchRpk(search), [search]);
 
-  // Filtered signs based on search, category pill, and favorites filter
+  // Filtered signs ordered with mirror pairs (left/right, start/end, variants) placed side-by-side
   const filteredSigns = useMemo(() => {
     const q = search.trim().toLowerCase();
-    return roadSigns.filter((sign) => {
+    const matched = roadSigns.filter((sign) => {
       if (selectedCategory !== "all" && sign.type !== selectedCategory) return false;
       if (showOnlyLearned && !learned[sign.id]) return false;
       if (!q) return true;
@@ -194,6 +195,7 @@ export function TheoryPage() {
         sign.actionMs.toLowerCase().includes(q)
       );
     });
+    return orderSignsWithPairs(matched);
   }, [search, selectedCategory, showOnlyLearned, learned]);
 
   // Mastered counts per category
@@ -237,7 +239,8 @@ export function TheoryPage() {
           <div className="flex items-center gap-3 w-full sm:w-auto">
             <div className="relative flex-1 sm:w-72">
               <Search
-                className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground"
+                size={16}
+                className="pointer-events-none absolute left-3.5 top-1/2 z-10 -translate-y-1/2 text-muted-foreground"
                 aria-hidden="true"
               />
               <input
@@ -247,7 +250,7 @@ export function TheoryPage() {
                     ? "Search signs, rules, or safety"
                     : "Cari tanda, undang-undang, keselamatan"
                 }
-                className="w-full h-11 pl-9 pr-12 rounded-xl border border-input bg-card text-base text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring transition-colors"
+                className="relative z-0 w-full h-11 pl-10 pr-12 rounded-xl border border-input bg-card text-base text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring transition-colors"
                 aria-label={
                   lang === "en"
                     ? "Search learning topics"
@@ -260,7 +263,7 @@ export function TheoryPage() {
                 <button
                   type="button"
                   onClick={() => setSearch("")}
-                  className="absolute right-0 top-0 grid h-11 w-11 place-items-center rounded-xl text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring cursor-pointer"
+                  className="absolute right-0 top-0 z-10 grid h-11 w-11 place-items-center rounded-xl text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring cursor-pointer"
                   aria-label={lang === "en" ? "Clear search" : "Kosongkan carian"}
                 >
                   <X size={14} aria-hidden="true" />
@@ -270,17 +273,29 @@ export function TheoryPage() {
           </div>
         </div>
 
-        {/* Primary Tabs List */}
+        {/* Primary Tabs List — single non-wrapping row at 360px+ in EN & BM */}
         <div className="mt-3">
-          <TabsList aria-label={lang === "en" ? "Theory topics" : "Topik teori"} className="h-auto w-full sm:w-auto justify-start inline-flex flex-wrap">
-            <TabsTrigger value="signs" className="min-h-11 px-3">
+          <TabsList
+            aria-label={lang === "en" ? "Theory topics" : "Topik teori"}
+            className="flex h-auto w-full flex-nowrap items-stretch gap-0.5 rounded-full border border-border/70 bg-muted dark:bg-background p-1 sm:inline-flex sm:w-auto"
+          >
+            <TabsTrigger
+              value="signs"
+              className="min-h-11 flex-1 whitespace-nowrap rounded-full border border-transparent px-2 text-[0.72rem] data-[state=active]:border-border/70 data-[state=active]:bg-card data-[state=active]:text-foreground data-[state=active]:shadow-sm dark:data-[state=active]:border-white/20 dark:data-[state=active]:bg-secondary sm:flex-none sm:px-3.5 sm:text-xs"
+            >
               {lang === "en" ? "Road signs" : "Papan tanda"}
             </TabsTrigger>
-            <TabsTrigger value="rules" className="min-h-11 px-3">
+            <TabsTrigger
+              value="rules"
+              className="min-h-11 flex-1 whitespace-nowrap rounded-full border border-transparent px-2 text-[0.72rem] data-[state=active]:border-border/70 data-[state=active]:bg-card data-[state=active]:text-foreground data-[state=active]:shadow-sm dark:data-[state=active]:border-white/20 dark:data-[state=active]:bg-secondary sm:flex-none sm:px-3.5 sm:text-xs"
+            >
               {lang === "en" ? "Traffic rules" : "Undang-undang"}
             </TabsTrigger>
-            <TabsTrigger value="safety" className="min-h-11 px-3">
-              {lang === "en" ? "Hazards and safety" : "Bahaya dan keselamatan"}
+            <TabsTrigger
+              value="safety"
+              className="min-h-11 flex-[1.25] whitespace-nowrap rounded-full border border-transparent px-2 text-[0.72rem] data-[state=active]:border-border/70 data-[state=active]:bg-card data-[state=active]:text-foreground data-[state=active]:shadow-sm dark:data-[state=active]:border-white/20 dark:data-[state=active]:bg-secondary sm:flex-none sm:px-3.5 sm:text-xs"
+            >
+              {lang === "en" ? "Hazards and safety" : "Keselamatan"}
             </TabsTrigger>
           </TabsList>
         </div>
@@ -480,7 +495,7 @@ export function TheoryPage() {
                     : "Tiada papan tanda sepadan dengan tapisan anda."}
                 </div>
               ) : (
-                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+                <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4">
                   {filteredSigns.map((sign) => {
                     const isFlipped = !!flipped[sign.id];
                     const isLearned = !!learned[sign.id];
@@ -502,7 +517,7 @@ export function TheoryPage() {
                           // Anywhere on the card flips it; the star, credit link and footer button keep their own jobs.
                           if (!(event.target as HTMLElement).closest("button, a")) flipCard(event.currentTarget, sign.id, false);
                         }}
-                        className="cv-auto relative h-[316px] perspective-1000 cursor-pointer group"
+                        className="cv-auto relative h-[238px] sm:h-[272px] perspective-1000 cursor-pointer group"
                       >
                         <div
                           className={`w-full h-full transition-transform [transition-duration:var(--motion-slow)] [transition-timing-function:var(--ease-spring)] motion-reduce:transition-none transform-style-3d ${
@@ -519,11 +534,11 @@ export function TheoryPage() {
                             <button
                               type="button"
                               onClick={(e) => toggleLearned(e, sign.id)}
-                              className="absolute top-1.5 right-1.5 z-10 h-11 w-11 rounded-full bg-background/90 flex items-center justify-center hover:bg-muted transition-colors active:scale-95 motion-reduce:active:scale-100 cursor-pointer"
+                              className="absolute top-1 right-1 z-10 h-11 w-11 rounded-full bg-background/90 flex items-center justify-center hover:bg-muted transition-colors active:scale-95 motion-reduce:active:scale-100 cursor-pointer"
                               aria-label={learnedLabel(isLearned)}
                             >
                               <Star
-                                size={16}
+                                size={15}
                                 className={`transition-[color,background-color,border-color,box-shadow,opacity,transform] duration-200 ${
                                   isLearned
                                     ? "fill-brand text-brand-foreground scale-110"
@@ -534,11 +549,11 @@ export function TheoryPage() {
                             </button>
 
                             {/* Sign Graphic Area */}
-                            <div className="w-full flex-1 flex flex-col items-center justify-center p-4 bg-muted/10 group-hover:bg-muted/25 transition-colors">
+                            <div className="w-full flex-1 flex flex-col items-center justify-center p-3 sm:p-4 bg-muted/10 group-hover:bg-muted/25 transition-colors">
                               <img
                                 src={sign.img}
                                 alt={lang === "en" ? "Road sign" : "Papan tanda jalan"}
-                                className="max-w-[110px] max-h-[110px] object-contain drop-shadow-xs transition-transform duration-300 group-hover:scale-105"
+                                className="max-w-[92px] max-h-[92px] sm:max-w-[108px] sm:max-h-[108px] object-contain drop-shadow-xs transition-transform duration-300 group-hover:scale-105"
                                 loading="lazy"
                               />
                             </div>
@@ -548,10 +563,10 @@ export function TheoryPage() {
                               type="button"
                               data-flip
                               onClick={(event) => flipCard(event.currentTarget, sign.id, true)}
-                              className="w-full min-h-11 px-3 py-2.5 border-t border-border bg-background/95 flex items-center justify-center gap-1.5 text-xs font-semibold text-primary group-hover:bg-primary/5 transition-colors cursor-pointer"
+                              className="w-full min-h-11 px-2.5 py-2 border-t border-border bg-background/95 flex items-center justify-center gap-1 text-[0.75rem] font-semibold text-primary group-hover:bg-primary/5 transition-colors cursor-pointer"
                             >
-                              <span>{lang === "en" ? "Tap to reveal" : "Ketik untuk jawapan"}</span>
-                              <Repeat size={13} aria-hidden="true" />
+                              <span className="truncate">{lang === "en" ? "Tap to reveal" : "Lihat maksud"}</span>
+                              <Repeat size={12} className="shrink-0" aria-hidden="true" />
                             </button>
                           </Card>
 
@@ -559,11 +574,11 @@ export function TheoryPage() {
                           <Card
                             inert={!isFlipped}
                             aria-hidden={!isFlipped}
-                            className="rounded-2xl border border-border/70 absolute inset-0 backface-hidden rotate-y-180 flex flex-col justify-between bg-card px-4 pt-3 pb-0 shadow-sm text-card-foreground overflow-hidden"
+                            className="rounded-2xl border border-border/70 absolute inset-0 backface-hidden rotate-y-180 flex flex-col justify-between bg-card px-3 sm:px-4 pt-2.5 pb-0 shadow-sm text-card-foreground overflow-hidden"
                           >
-                            <div className="space-y-1.5 min-h-0">
+                            <div className="space-y-1 min-h-0 flex-1 flex flex-col">
                               <div className="flex items-center justify-between gap-1">
-                                <Badge variant="outline" className="text-[0.8125rem] font-semibold">
+                                <Badge variant="outline" className="text-[0.6875rem] font-semibold px-1.5 py-0">
                                   {sign.type}
                                 </Badge>
                                 <button
@@ -573,7 +588,7 @@ export function TheoryPage() {
                                   aria-label={learnedLabel(isLearned)}
                                 >
                                   <Star
-                                    size={15}
+                                    size={14}
                                     className={
                                       isLearned
                                         ? "fill-brand text-brand-foreground"
@@ -584,11 +599,11 @@ export function TheoryPage() {
                                 </button>
                               </div>
 
-                              <h4 className="font-heading font-bold text-sm text-foreground line-clamp-2">
+                              <h4 className="font-heading font-bold text-xs sm:text-sm text-foreground line-clamp-2 leading-snug">
                                 {lang === "en" ? sign.name : sign.nameMs}
                               </h4>
 
-                              <div className="text-xs text-muted-foreground space-y-1.5 overflow-y-auto max-h-[120px] pr-1 leading-relaxed">
+                              <div className="text-[0.72rem] sm:text-xs text-muted-foreground space-y-1 overflow-y-auto flex-1 pr-0.5 leading-snug">
                                 <div>
                                   <span className="font-semibold text-foreground">
                                     {lang === "en" ? "Meaning: " : "Maksud: "}
@@ -605,7 +620,7 @@ export function TheoryPage() {
                             </div>
 
                             {creditSummary && (
-                              <div className="pt-1.5 text-[0.75rem] text-muted-foreground truncate">
+                              <div className="pt-1 text-[0.6875rem] text-muted-foreground truncate">
                                 <Link
                                   to={`${ROUTES.SIGN_CREDITS}?sign=${encodeURIComponent(creditFile)}`}
                                   onClick={(e) => e.stopPropagation()}
@@ -619,14 +634,14 @@ export function TheoryPage() {
                               </div>
                             )}
 
-                            <div className="-mx-4 mt-auto border-t border-border">
+                            <div className="-mx-3 sm:-mx-4 mt-1 border-t border-border">
                               <button
                                 type="button"
                                 data-flip
                                 onClick={(event) => flipCard(event.currentTarget, sign.id, true)}
-                                className="w-full min-h-11 px-4 flex items-center justify-end gap-1.5 text-[0.8125rem] font-semibold text-primary hover:bg-primary/5 hover:underline transition-colors cursor-pointer"
+                                className="w-full min-h-11 px-3 sm:px-4 flex items-center justify-end gap-1.5 text-xs font-semibold text-primary hover:bg-primary/5 hover:underline transition-colors cursor-pointer"
                               >
-                                <Repeat size={13} aria-hidden="true" />
+                                <Repeat size={12} aria-hidden="true" />
                                 {lang === "en" ? "Flip back" : "Pusing semula"}
                               </button>
                             </div>
@@ -689,11 +704,22 @@ export function TheoryPage() {
             transition={{ duration: 0.18 }}
             className="space-y-8"
           >
+            <nav aria-label={lang === "en" ? "Jump to section" : "Lompat ke bahagian"} className="flex flex-wrap gap-2">
+              <a href="#rules-lab" className="inline-flex min-h-11 items-center rounded-full border border-border bg-card px-3.5 text-xs font-semibold text-foreground hover:bg-muted/60">
+                {lang === "en" ? "Interactive lab" : "Makmal interaktif"}
+              </a>
+              <a href="#rules-lessons" className="inline-flex min-h-11 items-center rounded-full border border-border bg-card px-3.5 text-xs font-semibold text-foreground hover:bg-muted/60">
+                {lang === "en" ? `Rule lessons (${trafficRules.length})` : `Pelajaran peraturan (${trafficRules.length})`}
+              </a>
+            </nav>
+
             {/* Interactive Lab First */}
-            <TrafficRulesLab lang={lang} />
+            <div id="rules-lab" className="scroll-mt-24">
+              <TrafficRulesLab lang={lang} />
+            </div>
 
             {/* Comprehensive Textbook Modules */}
-            <div className="space-y-4 pt-2">
+            <div id="rules-lessons" className="space-y-4 pt-2 scroll-mt-24">
               <div className="flex items-center justify-between">
                 <div>
                   <h3 className="text-lg font-bold font-heading">
@@ -729,7 +755,7 @@ export function TheoryPage() {
                       <CardContent className="p-5 flex flex-col justify-between h-full space-y-3">
                         <div className="space-y-2">
                           <div className="flex items-center justify-between gap-2">
-                            <span className="pill pill-info text-[0.8125rem]">{rule.badge}</span>
+                            <span className="pill pill-neutral text-[0.8125rem]">{rule.badge}</span>
                           </div>
                           <h4 className="font-heading font-bold text-base text-foreground leading-snug">
                             {lang === "en" ? rule.title : rule.titleMs}
@@ -754,14 +780,30 @@ export function TheoryPage() {
             transition={{ duration: 0.18 }}
             className="space-y-8"
           >
+            <nav aria-label={lang === "en" ? "Jump to section" : "Lompat ke bahagian"} className="flex flex-wrap gap-2">
+              <a href="#safety-lab" className="inline-flex min-h-11 items-center rounded-full border border-border bg-card px-3.5 text-xs font-semibold text-foreground hover:bg-muted/60">
+                {lang === "en" ? "Safety lab" : "Makmal keselamatan"}
+              </a>
+              <a href="#safety-drill" className="inline-flex min-h-11 items-center rounded-full border border-border bg-card px-3.5 text-xs font-semibold text-foreground hover:bg-muted/60">
+                {lang === "en" ? "Emergency drill" : "Latihan kecemasan"}
+              </a>
+              <a href="#safety-lessons" className="inline-flex min-h-11 items-center rounded-full border border-border bg-card px-3.5 text-xs font-semibold text-foreground hover:bg-muted/60">
+                {lang === "en" ? `Lessons (${safetyPrinciples.length})` : `Pelajaran (${safetyPrinciples.length})`}
+              </a>
+            </nav>
+
             {/* Interactive Safety Lab First (stopping-distance scene, hazard pictures, flip cards) */}
-            <SafetyPrinciplesLab lang={lang} />
+            <div id="safety-lab" className="scroll-mt-24">
+              <SafetyPrinciplesLab lang={lang} />
+            </div>
 
             {/* KPP Road Emergency Drill (moved from /safety) */}
-            <SafetyPage embedded />
+            <div id="safety-drill" className="scroll-mt-24">
+              <SafetyPage embedded />
+            </div>
 
             {/* Comprehensive Safety Principles Reference */}
-            <div className="space-y-4 pt-2">
+            <div id="safety-lessons" className="space-y-4 pt-2 scroll-mt-24">
               <div className="flex items-center justify-between">
                 <div>
                   <h3 className="text-lg font-bold font-heading">
@@ -797,7 +839,7 @@ export function TheoryPage() {
                       <CardContent className="p-5 flex flex-col justify-between h-full space-y-3">
                         <div className="space-y-2">
                           <div className="flex items-center justify-between gap-2">
-                            <span className="pill pill-info text-[0.8125rem]">{p.badge}</span>
+                            <span className="pill pill-neutral text-[0.8125rem]">{p.badge}</span>
                           </div>
                           <h4 className="font-heading font-bold text-base text-foreground leading-snug">
                             {lang === "en" ? p.title : p.titleMs}

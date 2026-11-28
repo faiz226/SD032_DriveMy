@@ -4,7 +4,6 @@ import myviWheel from "@/assets/car/myvi-wheel.svg";
 import { useLanguage } from "@/hooks/useLanguage";
 import { cn } from "@/lib/utils";
 
-const STUDS = 50;
 const AXIS = [0, 50, 100];
 /** Where the L plate stands on the road; P stands at the finish. */
 const L_MARK = 60;
@@ -78,9 +77,10 @@ export function JourneyRoad({ value, label, horn = true, lReached = false }: { v
         </span>
       </div>
 
-      <div className="relative h-[104px] overflow-hidden rounded-3xl bg-road px-16 ring-1 ring-border">
-        <span aria-hidden="true" className="absolute inset-x-0 top-3 h-[3px] bg-white/75" />
-        <span aria-hidden="true" className="absolute inset-x-0 bottom-3 h-[3px] bg-white/75" />
+      <div className="relative h-[104px] overflow-hidden rounded-3xl bg-road px-12 sm:px-16 ring-1 ring-border">
+        {/* Real road markings: crisp solid white edge lines + evenly spaced regular dashed centre line */}
+        <span aria-hidden="true" className="absolute inset-x-0 top-3 h-[3px] bg-white/85" />
+        <span aria-hidden="true" className="absolute inset-x-0 bottom-3 h-[3px] bg-white/85" />
         <div
           role="meter"
           aria-label={label}
@@ -91,21 +91,38 @@ export function JourneyRoad({ value, label, horn = true, lReached = false }: { v
           className="absolute inset-0"
         />
         <div className="relative h-full">
-          <div aria-hidden="true" className="absolute inset-x-0 top-1/2 flex -translate-y-1/2 justify-between">
-            {Array.from({ length: STUDS }, (_, i) => {
-              const on = (i / (STUDS - 1)) * 100 <= shown && shown > 0;
-              return (
-                <i
-                  key={i}
-                  className={cn(
-                    "h-[9px] w-[9px] rounded-full transition-colors duration-300",
-                    on ? "bg-brand ring-1 ring-brand/40" : "bg-[#3d3b36]",
-                  )}
-                  style={{ transitionDelay: on ? `${i * 14}ms` : "0ms" }}
-                />
-              );
-            })}
-          </div>
+          {/* Unreached road centre dashes (clean white regular dashes and gaps) */}
+          <svg
+            aria-hidden="true"
+            viewBox="0 0 1000 12"
+            preserveAspectRatio="none"
+            className="pointer-events-none absolute inset-x-0 top-1/2 h-3 w-full -translate-y-1/2"
+          >
+            <line
+              x1="0"
+              y1="6"
+              x2="1000"
+              y2="6"
+              stroke="rgb(255 255 255 / 0.34)"
+              strokeWidth="4"
+              strokeDasharray="24 20"
+              strokeLinecap="butt"
+              vectorEffect="non-scaling-stroke"
+            />
+            {shown > 0 && (
+              <line
+                x1="0"
+                y1="6"
+                x2={Math.round(shown * 10)}
+                y2="6"
+                stroke="#F3B81D"
+                strokeWidth="4"
+                strokeDasharray="24 20"
+                strokeLinecap="butt"
+                vectorEffect="non-scaling-stroke"
+              />
+            )}
+          </svg>
 
           <div
             className="pointer-events-none absolute inset-y-0 left-0 z-[1] w-full transition-transform ease-out motion-reduce:transition-none"

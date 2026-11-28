@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { CheckCircle, Lightning, Play, Car } from "@/components/ui/icons";
+import { CheckCircle } from "@/components/ui/icons";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -178,22 +178,22 @@ export function TestLaunchPanel({ mode, t, onStart }: TestLaunchPanelProps) {
 
   return (
     <div className="mx-auto w-full max-w-2xl">
-      <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-8">
+      <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-5 sm:gap-6">
         <header>
           <h1 className="page-title">
             {mode === "quiz" ? t("launch.quizMaster") : t("launch.mockExam")}
           </h1>
-          <p className="page-lead mt-2.5 text-pretty">
+          <p className="page-lead mt-1.5 text-pretty">
             {mode === "quiz" ? t("launch.quizMasterDesc") : t("launch.mockInfo")}
           </p>
         </header>
 
-        {/* Transmission Class Selector (Class DA Automatic vs Class D Manual) */}
+        {/* Transmission Class Selector — compact 2-column row so full setup fits in ~1 phone screen */}
         <fieldset className="min-w-0">
-          <legend className="mb-3 font-heading text-base font-bold tracking-tight text-foreground">
+          <legend className="mb-2 font-heading text-sm font-bold tracking-tight text-foreground sm:text-base">
             {t("launch.licenseTrack")}
           </legend>
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <div className="grid grid-cols-2 gap-2.5">
             {([
               { id: "DA" as const, titleKey: "launch.trackDA", descKey: "launch.trackDADesc" },
               { id: "D" as const, titleKey: "launch.trackD", descKey: "launch.trackDDesc" },
@@ -206,25 +206,24 @@ export function TestLaunchPanel({ mode, t, onStart }: TestLaunchPanelProps) {
                   onClick={() => handleTrackChange(item.id)}
                   aria-pressed={isSelected}
                   className={cn(
-                    "tile flex min-h-[4.5rem] w-full min-w-0 items-center gap-3 p-4 text-left",
+                    "tile flex min-h-14 w-full min-w-0 items-center gap-2.5 p-3 text-left sm:p-3.5",
                     isSelected ? "tile-selected" : "tile-open"
                   )}
                 >
                   <span
                     aria-hidden
                     className={cn(
-                      "type-figure grid h-10 w-10 shrink-0 place-items-center rounded-xl text-sm transition-colors duration-150",
+                      "type-figure grid h-9 w-9 shrink-0 place-items-center rounded-lg text-xs transition-colors duration-150 sm:h-10 sm:w-10 sm:text-sm",
                       isSelected ? "bg-brand text-brand-foreground" : "bg-muted text-muted-foreground"
                     )}
                   >
                     {item.id}
                   </span>
                   <span className="min-w-0 flex-1">
-                    <span className="flex items-center gap-1.5 text-base font-semibold leading-snug">
-                      <Car className="h-4 w-4 shrink-0" aria-hidden />
+                    <span className="block text-xs font-semibold leading-tight sm:text-sm">
                       {t(item.titleKey as TranslationKey)}
                     </span>
-                    <span className="mt-0.5 block text-xs leading-snug text-muted-foreground">
+                    <span className="mt-0.5 block text-[0.72rem] leading-snug text-muted-foreground sm:text-xs">
                       {t(item.descKey as TranslationKey)}
                     </span>
                   </span>
@@ -237,10 +236,10 @@ export function TestLaunchPanel({ mode, t, onStart }: TestLaunchPanelProps) {
         {mode === "quiz" ? (
           <>
             <fieldset className="min-w-0">
-              <legend className="mb-3 font-heading text-base font-bold tracking-tight text-foreground">
+              <legend className="mb-2 font-heading text-sm font-bold tracking-tight text-foreground sm:text-base">
                 {t("launch.selectSection")}
               </legend>
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+              <div className="grid grid-cols-3 gap-2.5">
                 {KPP_SECTIONS.map((sec) => {
                   const isSelected = selectedPart === sec.id;
                   return (
@@ -250,24 +249,27 @@ export function TestLaunchPanel({ mode, t, onStart }: TestLaunchPanelProps) {
                       onClick={() => handleSelectPart(sec.id)}
                       aria-pressed={isSelected}
                       className={cn(
-                        "tile flex min-h-[4.5rem] w-full min-w-0 items-center gap-3 p-4 text-left sm:flex-col sm:items-start",
+                        "tile flex min-h-[5.5rem] w-full min-w-0 flex-col items-start gap-1.5 p-3 text-left sm:p-3.5",
                         isSelected ? "tile-selected" : "tile-open"
                       )}
                     >
-                      <span
-                        aria-hidden
-                        className={cn(
-                          "type-figure grid h-10 w-10 shrink-0 place-items-center rounded-xl text-base transition-colors duration-150",
-                          isSelected ? "bg-brand text-brand-foreground" : "bg-muted text-muted-foreground"
-                        )}
-                      >
-                        {sec.id}
-                      </span>
-                      <span className="min-w-0 flex-1">
-                        <span className="block text-base font-semibold leading-snug">
+                      <div className="flex w-full items-center justify-between gap-1">
+                        <span
+                          aria-hidden
+                          className={cn(
+                            "type-figure grid h-8 w-8 shrink-0 place-items-center rounded-lg text-sm transition-colors duration-150",
+                            isSelected ? "bg-brand text-brand-foreground" : "bg-muted text-muted-foreground"
+                          )}
+                        >
+                          {sec.id}
+                        </span>
+                        <span className="type-figure text-xs text-muted-foreground">{sec.count}Q</span>
+                      </div>
+                      <span className="min-w-0">
+                        <span className="block text-sm font-semibold leading-tight sm:text-base">
                           {t(sec.titleKey as TranslationKey)}
                         </span>
-                        <span className="mt-0.5 block text-sm leading-snug text-muted-foreground">
+                        <span className="mt-0.5 block line-clamp-2 text-[0.75rem] leading-snug text-muted-foreground">
                           {t(sec.descKey as TranslationKey)}
                         </span>
                       </span>
@@ -278,7 +280,7 @@ export function TestLaunchPanel({ mode, t, onStart }: TestLaunchPanelProps) {
             </fieldset>
 
             <fieldset className="min-w-0">
-              <legend className="mb-3 font-heading text-base font-bold tracking-tight text-foreground">
+              <legend className="mb-2 font-heading text-sm font-bold tracking-tight text-foreground sm:text-base">
                 {t("launch.selectPracticeSet")}
               </legend>
               <div className="grid grid-cols-3 gap-2.5">
@@ -291,14 +293,14 @@ export function TestLaunchPanel({ mode, t, onStart }: TestLaunchPanelProps) {
                       onClick={() => handleSelectPracticeNum(num)}
                       aria-pressed={isSelected}
                       className={cn(
-                        "tile flex min-h-[4.5rem] flex-col items-start gap-2 p-3 text-left sm:flex-row sm:items-center sm:gap-2.5",
+                        "tile flex min-h-14 items-center gap-2 p-2.5 text-left sm:p-3",
                         isSelected ? "tile-selected" : "tile-open"
                       )}
                     >
                       <span
                         aria-hidden
                         className={cn(
-                          "type-figure grid h-9 w-9 shrink-0 place-items-center rounded-lg text-sm transition-colors duration-150",
+                          "type-figure grid h-8 w-8 shrink-0 place-items-center rounded-lg text-sm transition-colors duration-150",
                           isSelected ? "bg-brand text-brand-foreground" : "bg-muted text-muted-foreground"
                         )}
                       >
@@ -309,7 +311,8 @@ export function TestLaunchPanel({ mode, t, onStart }: TestLaunchPanelProps) {
                           {t("launch.practiceSetNum", { num })}
                         </span>
                         <span className="mt-0.5 block text-xs leading-tight text-muted-foreground">
-                          {t("launch.practiceSetQuestions", { count: activePartConfig.count })}
+                          <span className="sm:hidden">{activePartConfig.count}Q</span>
+                          <span className="hidden sm:inline">{t("launch.practiceSetQuestions", { count: activePartConfig.count })}</span>
                         </span>
                       </span>
                     </button>
@@ -321,10 +324,10 @@ export function TestLaunchPanel({ mode, t, onStart }: TestLaunchPanelProps) {
           </>
         ) : (
           <fieldset className="min-w-0">
-            <legend className="mb-3 font-heading text-base font-bold tracking-tight text-foreground">
+            <legend className="mb-2 font-heading text-sm font-bold tracking-tight text-foreground sm:text-base">
               {t("launch.chooseMock")}
             </legend>
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div className="grid grid-cols-2 gap-2.5">
               {MOCK_NUMBERS.map((sec) => {
                 const isSelected = selectedMockNum === sec.num;
                 const last = lastAttempts?.get(sec.num);
@@ -335,28 +338,28 @@ export function TestLaunchPanel({ mode, t, onStart }: TestLaunchPanelProps) {
                     onClick={() => handleSelectMockNum(sec.num)}
                     aria-pressed={isSelected}
                     className={cn(
-                      "tile flex min-h-[4.5rem] w-full min-w-0 items-center gap-3 p-4 text-left sm:flex-col sm:items-start",
+                      "tile flex min-h-[5.5rem] w-full min-w-0 flex-col items-start gap-2 p-3.5 text-left",
                       isSelected ? "tile-selected" : "tile-open"
                     )}
                   >
                     <span
                       aria-hidden
                       className={cn(
-                        "type-figure grid h-10 w-10 shrink-0 place-items-center rounded-xl text-base transition-colors duration-150",
+                        "type-figure grid h-9 w-9 shrink-0 place-items-center rounded-lg text-sm transition-colors duration-150",
                         isSelected ? "bg-brand text-brand-foreground" : "bg-muted text-muted-foreground"
                       )}
                     >
                       {sec.num}
                     </span>
                     <span className="min-w-0 flex-1">
-                      <span className="block text-base font-semibold leading-snug">
+                      <span className="block text-sm font-semibold leading-snug sm:text-base">
                         {t(sec.titleKey as TranslationKey)}
                       </span>
-                      <span className="mt-0.5 block text-sm leading-snug text-muted-foreground">
+                      <span className="mt-0.5 block text-xs leading-snug text-muted-foreground sm:text-sm">
                         {t(sec.descKey as TranslationKey)}
                       </span>
                       {lastAttempts && (
-                        <span className={cn("mt-1.5 block text-sm font-semibold leading-snug tabular-nums", !last && "font-medium text-muted-foreground")}>
+                        <span className={cn("mt-1 block text-xs font-semibold leading-snug tabular-nums sm:text-sm", !last && "font-medium text-muted-foreground")}>
                           {last
                             ? t("launch.mockLast", { score: last.score, total: last.total_questions })
                             : t("launch.mockNotTried")}
@@ -373,22 +376,22 @@ export function TestLaunchPanel({ mode, t, onStart }: TestLaunchPanelProps) {
 
         {/* The rules gate the button, so they come before it. */}
         {mode === "mock" && (
-          <section className="panel p-5">
-            <h2 className="font-heading text-base font-bold tracking-tight text-foreground">{t("launch.examRules")}</h2>
-            <ul className="mt-3 space-y-2 text-sm text-muted-foreground">
+          <section className="panel p-4 sm:p-5">
+            <h2 className="font-heading text-sm font-bold tracking-tight text-foreground sm:text-base">{t("launch.examRules")}</h2>
+            <ul className="mt-2 space-y-1.5 text-sm text-muted-foreground">
               <li className="flex gap-2.5">
                 <CheckCircle size={18} weight="duotone" className="mt-px shrink-0 text-brand-ink" aria-hidden />
                 <span>{t("launch.rule3")}</span>
               </li>
             </ul>
-            <div className="mt-4 flex min-h-11 items-center gap-3 border-t border-border pt-2">
+            <div className="mt-3 flex min-h-11 items-center gap-3 border-t border-border pt-2">
               <Checkbox
                 id="rulesAccepted"
                 checked={rulesAccepted}
                 onCheckedChange={(checked) => setValue("rulesAccepted", !!checked)}
                 className="h-5 w-5 shrink-0"
               />
-              <label htmlFor="rulesAccepted" className="flex min-h-11 flex-1 cursor-pointer select-none items-center py-2 text-sm leading-relaxed">
+              <label htmlFor="rulesAccepted" className="flex min-h-11 flex-1 cursor-pointer select-none items-center py-1.5 text-sm leading-relaxed">
                 {t("launch.acceptRules")}
               </label>
             </div>
@@ -401,19 +404,17 @@ export function TestLaunchPanel({ mode, t, onStart }: TestLaunchPanelProps) {
               {t("launch.resumeNotice", { n: resumeAt, minutes: minutesLeft })}
             </p>
           )}
-          {/* A disabled start keeps a readable label (5.2:1), because the label
-              states the unmet condition a learner needs to see. */}
+          {/* Plain clear action label without decorative icons (Finding 9 — Occam's Razor). */}
           <Button
             type="submit"
             variant="brand"
             size="lg"
             disabled={isSubmitDisabled}
             className={cn(
-              "min-h-11 w-full",
+              "min-h-12 w-full text-base",
               isSubmitDisabled && "bg-muted text-muted-foreground shadow-none hover:bg-muted disabled:opacity-100"
             )}
           >
-            {mode === "quiz" ? <Lightning className="!size-5" weight="fill" aria-hidden /> : <Play className="!size-5" weight="fill" aria-hidden />}
             <span className="truncate">{buttonLabel}</span>
           </Button>
           {saved && !isSubmitDisabled && (

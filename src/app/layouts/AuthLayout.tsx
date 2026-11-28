@@ -69,7 +69,7 @@ export function AuthLayout() {
         </aside>
 
         <div className="flex min-h-[100dvh] flex-col">
-          <header className="flex min-h-[4.5rem] shrink-0 items-center justify-between gap-3 px-4 py-3 sm:px-6">
+          <header className="flex min-h-[4.5rem] shrink-0 items-center justify-between gap-3 px-4 pt-[max(0.75rem,env(safe-area-inset-top))] pb-3 sm:px-6">
             <Link
               to="/"
               aria-label={t("app.name")}
@@ -78,7 +78,7 @@ export function AuthLayout() {
               <BrandMark />
             </Link>
             <div className="glass-bar inline-flex items-center gap-1 rounded-full p-1">
-              <LanguageToggle variant="pill" className="bg-transparent p-0" />
+              <LanguageToggle variant="pill" className="border-0 bg-transparent shadow-none p-0" />
               <span aria-hidden="true" className="h-5 w-px bg-border/60" />
               <button
                 type="button"
@@ -96,8 +96,8 @@ export function AuthLayout() {
 
           <main id="main-content" tabIndex={-1} className="flex flex-1 flex-col items-center justify-center gap-5 px-4 py-6 outline-none sm:py-10">
             {/* Compact expressway header on mobile so small viewports keep DriveMy's road identity above the card */}
-            <div className="hero-panel w-full max-w-md px-5 py-4 lg:hidden" aria-hidden="true">
-              <p className="font-heading text-lg font-extrabold leading-tight text-white">
+            <div className="hero-panel font-sign w-full max-w-md px-5 py-4 lg:hidden" aria-hidden="true">
+              <p className="font-sign text-lg font-extrabold leading-tight text-white">
                 {t("auth.brand.title")}
               </p>
               <p className="mt-1 text-xs leading-relaxed text-white/90">
@@ -110,7 +110,7 @@ export function AuthLayout() {
             </div>
           </main>
 
-          <footer className="shrink-0 flex flex-wrap items-center justify-center gap-x-4 gap-y-1 px-4 py-4 text-center text-xs text-muted-foreground">
+          <footer className="shrink-0 flex flex-wrap items-center justify-center gap-x-4 gap-y-1 px-4 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))] text-center text-xs text-muted-foreground">
             <span>© {new Date().getFullYear()} DriveMy</span>
             <Link
               to={ROUTES.PRIVACY}

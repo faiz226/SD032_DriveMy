@@ -164,6 +164,7 @@ export function RpkRsmPage() {
                     return (
                       <li key={step} id={`rpk-step-${i}`} className="scroll-mt-24">
                         <label
+                          onClick={() => setPinned({ id: current.id, step: i })}
                           onMouseEnter={() => setHovered({ id: current.id, step: i })}
                           onMouseLeave={() => setHovered(null)}
                           onFocus={() => setHovered({ id: current.id, step: i })}
@@ -212,7 +213,7 @@ export function RpkRsmPage() {
       )}
 
       <p className="flex max-w-readable items-start gap-2 text-sm text-muted-foreground">
-        <Info size={18} className="mt-0.5 shrink-0 text-info" aria-hidden="true" />
+        <Info size={18} className="mt-0.5 shrink-0 text-muted-foreground" aria-hidden="true" />
         {t("rpk.disclaimer")}
       </p>
     </div>

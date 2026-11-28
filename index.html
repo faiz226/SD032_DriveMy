@@ -35,7 +35,7 @@
 
     <title>DriveMy – JPJ KPP Theory & Driving Test</title>
 
-    <!-- Inline scripts — prevents flash of wrong theme and lang -->
+    <!-- Inline scripts — prevents flash of wrong theme, lang, and transparency -->
     <script>
       (function () {
         try {
@@ -55,6 +55,19 @@
             document.documentElement.classList.add("light");
           }
         }
+
+        try {
+          var uiStored = localStorage.getItem("drivemy-ui");
+          var uiState = uiStored ? JSON.parse(uiStored).state : null;
+          var tLevel = uiState?.transparency;
+          if (!tLevel && uiState?.reduceTransparency) tLevel = "solid";
+          if (tLevel === "clear" || tLevel === "default" || tLevel === "frosted" || tLevel === "solid") {
+            document.documentElement.dataset.transparency = tLevel;
+          }
+          if (uiState?.reduceMotion) {
+            document.documentElement.dataset.reduceMotion = "true";
+          }
+        } catch (e) {}
 
         try {
           var langStored = localStorage.getItem("drivemy-language");

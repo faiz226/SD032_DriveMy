@@ -124,7 +124,7 @@ export function DashboardView({ name, score, parts, model, activity }: Dashboard
           : <p className="panel px-6 py-5 text-muted-foreground">{t("dashboard.noActivityDesc")}</p>}
       </section>
 
-      <p className="mt-8 rounded-2xl border border-info/25 bg-info/15 px-5 py-4 text-[0.9375rem] leading-relaxed">{t("dashboard.note")}</p>
+      <p className="mt-8 rounded-2xl border border-border bg-card px-5 py-3.5 text-sm leading-relaxed text-muted-foreground">{t("dashboard.note")}</p>
     </div>
   );
 }
@@ -145,7 +145,7 @@ function Scoreboard({ bestMock, headroom }: { bestMock: DashboardModel["bestMock
         <div className="grid justify-items-center gap-3 text-center">
           <div
             role="img"
-            className="grid aspect-square w-[min(100%,12rem)] place-items-center rounded-full border-[14px] border-[#15181d] bg-white text-[2.75rem] font-black tabular-nums tracking-[-0.04em] text-[#111] shadow-[0_0_0_3px_#fff,0_8px_20px_-10px_rgb(11_26_42/0.35)] sm:text-5xl"
+            className="grid aspect-square w-[min(100%,12rem)] place-items-center rounded-full border-[14px] border-[#161513] bg-white text-[2.75rem] font-black tabular-nums tracking-[-0.04em] text-[#111] shadow-[0_0_0_3px_#fff,0_8px_20px_-10px_rgb(16_16_14/0.35)] sm:text-5xl"
             aria-label={bestMock ? t("dashboard.score.bestOf", { score, total }) : t("dashboard.score.none")}
           >
             {bestMock ? <NumberFlow value={score} /> : "–"}
