@@ -2,12 +2,13 @@
 // panel opens from the first screen and, while driving, from the settings button; the drive pauses while it is open.
 import { useEffect, useId, useState } from 'react';
 import { Button } from '@/components/ui/button';
-import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
+import { Dialog, DialogClose, DialogContent, DialogTitle } from '@/components/ui/dialog';
+import { X } from '@/components/ui/icons';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useLanguage } from '@/hooks/useLanguage';
 import type { TranslationKey } from '@/lib/translations';
 import { cn } from '@/lib/utils';
-import { ACTIONS, type Action, bindable, type GearPref, keyLabel, type TouchPref, useKeyNames, useKeys, useSettingsPanel } from '../input';
+import { ACTIONS, type Action, bindable, type GearPref, keyLabel, type TouchPref, useDriver, useKeyNames, useKeys, useSettingsPanel } from '../input';
 import type { Tier, TierPref } from '../quality';
 import { useVolume, type VoicePref } from './sound';
 
@@ -66,16 +67,51 @@ export function SimSettings({ settings }: { settings: SettingsProps }) {
   );
 }
 
-/** While driving: the settings, over the paused drive. */
+/** While driving: the settings, over the paused drive.
+ *  3-part non-overflowing flex layout (pinned header, internally scrolling body, sticky Resume/Close footer)
+ *  on a calm high-contrast surface so controls never overflow the border or lose Close/Resume (F05). */
 export function SettingsDialog({ settings }: { settings: SettingsProps }) {
   const { t } = useLanguage();
   const open = useSettingsPanel((s) => s.open);
+  const close = () => useSettingsPanel.getState().hide();
+  const resume = () => {
+    useSettingsPanel.getState().hide();
+    useDriver.getState().set({ paused: false });
+  };
   return (
-    <Dialog open={open} onOpenChange={(o) => (o ? useSettingsPanel.getState().show() : useSettingsPanel.getState().hide())}>
+    <Dialog open={open} onOpenChange={(o) => (o ? useSettingsPanel.getState().show() : close())}>
       {/* above the simulator's own layer (z-70); overlay sits at z-80 and dialog at z-90 */}
-      <DialogContent overlayClassName="z-[80]" className="z-[90] max-h-[85dvh] overflow-y-auto" aria-describedby={undefined}>
-        <DialogTitle className="type-label-strong text-lg">{t('sim.settings.title')}</DialogTitle>
-        <SimSettings settings={settings} />
+      <DialogContent
+        surface="sim"
+        hideClose
+        overlayClassName="z-[80]"
+        className="z-[90] flex max-h-[min(90dvh,720px)] w-[calc(100%-1.5rem)] max-w-lg flex-col overflow-hidden p-0"
+        aria-describedby={undefined}
+      >
+        <header className="shrink-0 flex items-center justify-between gap-3 border-b border-border/80 px-4 py-3 sm:px-6 sm:py-4">
+          <DialogTitle className="font-heading text-lg font-extrabold text-card-foreground">
+            {t('sim.settings.title')}
+          </DialogTitle>
+          <DialogClose
+            aria-label={t('common.close')}
+            className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-border/80 bg-secondary/75 text-foreground transition-colors hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            <X size={18} weight="bold" aria-hidden />
+          </DialogClose>
+        </header>
+
+        <div data-sim-settings-body className="scroll-stable min-h-0 flex-1 overflow-y-auto px-4 py-3.5 sm:px-6 sm:py-4">
+          <SimSettings settings={settings} />
+        </div>
+
+        <footer className="shrink-0 flex flex-wrap items-center justify-end gap-2.5 border-t border-border/80 bg-card/98 px-4 py-3 sm:px-6 sm:py-3.5">
+          <Button type="button" variant="secondary" className="border border-border/80" onClick={close}>
+            {t('common.close')}
+          </Button>
+          <Button type="button" variant="brand" onClick={resume}>
+            {t('sim.hud.resume')}
+          </Button>
+        </footer>
       </DialogContent>
     </Dialog>
   );

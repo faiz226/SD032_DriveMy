@@ -28,12 +28,16 @@ DialogOverlay.displayName = DialogPrimitive.Overlay.displayName;
 interface DialogContentProps
   extends React.ComponentPropsWithoutRef<typeof DialogPrimitive.Content> {
   overlayClassName?: string;
+  /** Render the dialog on a calm high-frosted readable surface (used by 3D simulator overlays). */
+  surface?: "glass" | "sim";
+  /** Omit the default floating Close button when the dialog renders its own pinned header close control. */
+  hideClose?: boolean;
 }
 
 const DialogContent = React.forwardRef<
   React.ElementRef<typeof DialogPrimitive.Content>,
   DialogContentProps
->(({ className, overlayClassName, children, ...props }, ref) => {
+>(({ className, overlayClassName, surface = "glass", hideClose = false, children, ...props }, ref) => {
   const { language } = useLanguage();
   const closeLabel = language === "ms" ? "Tutup dialog" : "Close dialog";
 
@@ -43,26 +47,28 @@ const DialogContent = React.forwardRef<
       <DialogPrimitive.Content
         ref={ref}
         className={cn(
-          "glass-sheet fixed left-[50%] top-[50%] z-50 translate-x-[-50%] translate-y-[-50%]",
+          surface === "sim" ? "sim-surface" : "glass-sheet",
+          "glass-dialog-grow fixed left-[50%] top-[50%] z-50 translate-x-[-50%] translate-y-[-50%]",
           "w-[calc(100%-2rem)] max-w-lg rounded-3xl p-6",
-          "data-[state=open]:animate-scale-in data-[state=closed]:animate-fade-out",
           "focus:outline-none",
           className
         )}
         {...props}
       >
         {children}
-        <DialogPrimitive.Close
-          className={cn(
-            "glass-control glass-pill glass-ink absolute right-4 top-4",
-            "inline-flex h-11 w-11 items-center justify-center rounded-full",
-            "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-            "disabled:pointer-events-none"
-          )}
-          aria-label={closeLabel}
-        >
-          <X size={18} weight="bold" aria-hidden />
-        </DialogPrimitive.Close>
+        {!hideClose && (
+          <DialogPrimitive.Close
+            className={cn(
+              "glass-control glass-pill glass-ink absolute right-4 top-4",
+              "inline-flex h-11 w-11 items-center justify-center rounded-full",
+              "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+              "disabled:pointer-events-none"
+            )}
+            aria-label={closeLabel}
+          >
+            <X size={18} weight="bold" aria-hidden />
+          </DialogPrimitive.Close>
+        )}
       </DialogPrimitive.Content>
     </DialogPortal>
   );

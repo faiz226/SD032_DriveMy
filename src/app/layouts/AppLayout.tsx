@@ -1,4 +1,4 @@
-import { memo, useEffect, useState, useId, isValidElement, cloneElement } from "react";
+import { memo, useState, useId, isValidElement, cloneElement } from "react";
 import { Outlet, NavLink, useNavigate, useLocation } from "react-router-dom";
 import { MotionConfig } from "motion/react";
 import {
@@ -584,51 +584,7 @@ export function AppLayout({ showSidebar: showSidebarProp = true }: AppLayoutProp
   const toggleSidebar = useUIStore((s) => s.toggleSidebar);
   const examMode = useUIStore((s) => s.examMode);
   const reduceMotion = useUIStore((s) => s.reduceMotion);
-  const transparency = useUIStore((s) => s.transparency);
   const location = useLocation();
-
-  // Movement-responsive Liquid Glass specular highlight (Apple Liquid Glass overview):
-  // single rAF-throttled pointer + device orientation listener updating two CSS variables only.
-  useEffect(() => {
-    if (reduceMotion || transparency === "solid") return;
-    if (typeof window === "undefined") return;
-    const mql = window.matchMedia?.("(prefers-reduced-motion: reduce)");
-    if (mql?.matches) return;
-
-    let raf = 0;
-    let nextX = 50;
-    let nextY = 0;
-    const flush = () => {
-      raf = 0;
-      const root = document.documentElement.style;
-      root.setProperty("--glass-light-x", `${nextX.toFixed(1)}%`);
-      root.setProperty("--glass-light-y", `${nextY.toFixed(1)}%`);
-    };
-    const schedule = (x: number, y: number) => {
-      nextX = Math.max(8, Math.min(92, x));
-      nextY = Math.max(0, Math.min(100, y));
-      if (!raf) raf = window.requestAnimationFrame(flush);
-    };
-    const onPointer = (e: PointerEvent) => {
-      if (e.pointerType === "touch") return;
-      const w = window.innerWidth || 1;
-      const h = window.innerHeight || 1;
-      schedule((e.clientX / w) * 100, (e.clientY / h) * 100);
-    };
-    const onTilt = (e: DeviceOrientationEvent) => {
-      if (e.gamma == null && e.beta == null) return;
-      const gx = 50 + Math.max(-40, Math.min(40, (e.gamma ?? 0) * 1.1));
-      const gy = 25 + Math.max(-25, Math.min(60, ((e.beta ?? 45) - 45) * 0.9));
-      schedule(gx, gy);
-    };
-    window.addEventListener("pointermove", onPointer, { passive: true });
-    window.addEventListener("deviceorientation", onTilt, { passive: true });
-    return () => {
-      if (raf) window.cancelAnimationFrame(raf);
-      window.removeEventListener("pointermove", onPointer);
-      window.removeEventListener("deviceorientation", onTilt);
-    };
-  }, [reduceMotion, transparency]);
 
   // An exam in progress gets the screen to itself. The nav is removed rather
   // than hidden, so it is also out of the tab order and the accessibility tree

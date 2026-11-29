@@ -45,22 +45,22 @@ export function ModePanel({ mode, drill, ready, onMode, onDrill, onStart, onExpl
   ];
 
   return (
-    <div className="absolute inset-0 flex items-center justify-center bg-[oklch(var(--road)/0.58)] p-2.5 sm:p-5">
-      {/* Constrained modal height with internal scroll + sticky action footer so it fits every viewport (F12). */}
+    <div className="absolute inset-0 flex items-center justify-center bg-[oklch(var(--road)/0.64)] p-2 sm:p-5">
+      {/* Constrained modal height with internal scroll + sticky action footer on calm high-contrast surface (F03 / F05). */}
       <section
-        className="glass-sheet flex h-[min(calc(100%-1.5rem),760px)] w-full max-w-xl flex-col overflow-hidden rounded-3xl"
+        className="sim-surface flex h-[min(calc(100%-0.5rem),740px)] w-full max-w-xl flex-col overflow-hidden rounded-3xl"
         aria-labelledby="sim-mode-title"
       >
         {/* Pinned compact header */}
-        <header className="shrink-0 space-y-1 border-b border-[var(--glass-hairline)] px-4 py-3.5 sm:px-6 sm:py-4">
-          <h1 id="sim-mode-title" className="glass-ink font-heading text-xl font-extrabold tracking-tight sm:text-2xl">
+        <header className="shrink-0 space-y-0.5 border-b border-border/80 px-4 py-2.5 sm:px-6 sm:py-4">
+          <h1 id="sim-mode-title" className="font-heading text-lg font-extrabold tracking-tight text-card-foreground sm:text-2xl">
             {t('sim.mode.title')}
           </h1>
-          <p className="glass-muted text-xs sm:text-sm">{t('sim.label')}</p>
+          <p className="text-xs text-muted-foreground sm:text-sm">{t('sim.label')}</p>
         </header>
 
         {/* Independently scrollable body */}
-        <div className="scroll-stable min-h-0 flex-1 space-y-4 overflow-y-auto px-4 py-3.5 sm:px-6 sm:py-4">
+        <div className="scroll-stable min-h-0 flex-1 space-y-3.5 overflow-y-auto px-4 py-3 sm:space-y-4 sm:px-6 sm:py-4">
           <div role="radiogroup" aria-label={t('sim.mode.title')} className="grid gap-2.5 sm:grid-cols-3">
             {(['assessment', 'practice', 'free'] as const).map((m) => (
               <button
@@ -79,7 +79,7 @@ export function ModePanel({ mode, drill, ready, onMode, onDrill, onStart, onExpl
 
           {mode === 'practice' && (
             <div className="space-y-2">
-              <h2 className="glass-ink font-heading text-sm font-bold sm:text-base">{t('sim.hud.drills')}</h2>
+              <h2 className="font-heading text-sm font-bold text-card-foreground sm:text-base">{t('sim.hud.drills')}</h2>
               <div role="radiogroup" aria-label={t('sim.hud.drills')} className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                 {circuit.stations.map((st) => (
                   <button
@@ -100,7 +100,7 @@ export function ModePanel({ mode, drill, ready, onMode, onDrill, onStart, onExpl
           <RoadTip className="p-3.5 sm:p-4" />
 
           {/* Clean Key -> Action reference table (F13 — zero paragraphs) */}
-          <div className="rounded-2xl border border-[var(--glass-hairline)] bg-card/65 p-3">
+          <div className="rounded-2xl border border-border/80 bg-muted/45 p-3">
             <p className="mb-2 text-xs font-bold uppercase tracking-wider text-muted-foreground">
               {t('sim.settings.controls')}
             </p>
@@ -109,7 +109,7 @@ export function ModePanel({ mode, drill, ready, onMode, onDrill, onStart, onExpl
                 <div key={row.action} className="flex items-center justify-between gap-2">
                   <dt className="text-muted-foreground">{row.action}</dt>
                   <dd>
-                    <kbd className="rounded-md border border-border bg-muted px-1.5 py-0.5 font-mono text-[0.7rem] font-bold text-foreground">
+                    <kbd className="rounded-md border border-border bg-card px-1.5 py-0.5 font-mono text-[0.7rem] font-bold text-foreground">
                       {row.keys}
                     </kbd>
                   </dd>
@@ -118,16 +118,16 @@ export function ModePanel({ mode, drill, ready, onMode, onDrill, onStart, onExpl
             </dl>
           </div>
 
-          <details className="space-y-3 border-t border-[var(--glass-hairline)] pt-2.5">
-            <summary className="glass-ink type-label-strong min-h-11 inline-flex cursor-pointer items-center rounded-lg px-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+          <details className="space-y-3 border-t border-border/80 pt-2.5">
+            <summary className="type-label-strong min-h-11 inline-flex cursor-pointer items-center rounded-lg px-1 text-card-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
               {t('sim.settings.title')}
             </summary>
             <SimSettings settings={settings} />
           </details>
         </div>
 
-        {/* Sticky action footer: primary Start, secondary Explore, proper tertiary Exit button (F11, F12) */}
-        <footer className="shrink-0 flex flex-wrap items-center gap-2 border-t border-[var(--glass-hairline)] bg-[oklch(var(--glass-bg)/0.55)] px-4 py-3 sm:px-6 sm:py-3.5">
+        {/* Sticky action footer: primary Start, secondary Explore, proper tertiary Exit button */}
+        <footer className="shrink-0 flex flex-wrap items-center gap-2 border-t border-border/80 bg-card/98 px-4 py-2.5 sm:px-6 sm:py-3.5">
           <Button variant="brand" disabled={!ready} onClick={onStart} className="flex-1 sm:flex-none">
             {mode === 'assessment' ? t('sim.mode.startAssessment') : mode === 'free' ? t('sim.mode.startFree') : t('sim.mode.startPractice', { station: stationName(t, drill) })}
           </Button>

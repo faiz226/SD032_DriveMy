@@ -1,8 +1,8 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { en } from '@/lib/translations/en';
-import { useKeys } from '../input';
-import { SimSettings, type SettingsProps } from './Settings';
+import { useDriver, useKeys, useSettingsPanel } from '../input';
+import { SettingsDialog, SimSettings, type SettingsProps } from './Settings';
 import { useVolume } from './sound';
 
 const settings: SettingsProps = {
@@ -31,5 +31,18 @@ describe('the settings (the owner, 2 Nov)', () => {
     render(<SimSettings settings={settings} />);
     fireEvent.change(screen.getByLabelText(en['sim.settings.master']), { target: { value: '40' } });
     expect(useVolume.getState().master).toBe(0.4);
+  });
+
+  it('the settings dialog keeps Resume and Close buttons accessible and resumes the drive', () => {
+    act(() => {
+      useDriver.getState().set({ paused: true });
+      useSettingsPanel.getState().show();
+    });
+    render(<SettingsDialog settings={settings} />);
+    expect(screen.getAllByRole('button', { name: en['common.close'] }).length).toBeGreaterThanOrEqual(1);
+    const resumeBtn = screen.getByRole('button', { name: en['sim.hud.resume'] });
+    fireEvent.click(resumeBtn);
+    expect(useSettingsPanel.getState().open).toBe(false);
+    expect(useDriver.getState().paused).toBe(false);
   });
 });

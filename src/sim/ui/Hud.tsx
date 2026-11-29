@@ -1,6 +1,6 @@
 // What the learner sees while driving. It keeps out of the mirrors' three areas (the top centre, and the
 // side edges a little above the middle) and clear of the touch controls along the bottom.
-import { ArrowCounterClockwise, ArrowFatLeft, ArrowFatRight, Gear, Headlights, ListBullets, MagnifyingGlassMinus, MagnifyingGlassPlus, MapTrifold, Pause, Play, SignOut, VideoCamera } from '@/components/ui/icons';
+import { ArrowCounterClockwise, ArrowFatLeft, ArrowFatRight, Gear, Headlights, ListBullets, MagnifyingGlassMinus, MagnifyingGlassPlus, MapTrifold, Pause, Play, SignOut, VideoCamera, X } from '@/components/ui/icons';
 import { SwapIcon } from "@/components/ui/swap-icon";
 import { type ReactNode, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { Button } from '@/components/ui/button';
@@ -31,11 +31,9 @@ const INTERIOR_MIRROR_H = 60;
 // Compact Liquid Glass plate for simulator edge HUD controls only (zero blur over the 3D canvas center).
 export const HUD_PLATE = 'glass-hud rounded-[var(--radius)]';
 
-// High-contrast secondary / ghost button styles over dark asphalt glass in both light and dark themes.
+// High-contrast secondary button style over dark asphalt overlays in both light and dark themes.
 const HUD_ACTION_SECONDARY =
   'border border-white/30 bg-white/10 text-white shadow-none hover:border-white/45 hover:bg-white/20 hover:text-white focus-visible:ring-white focus-visible:ring-offset-[oklch(var(--road))]';
-const HUD_ACTION_GHOST =
-  'bg-transparent text-white/85 shadow-none hover:bg-white/15 hover:text-white focus-visible:ring-white focus-visible:ring-offset-[oklch(var(--road))]';
 
 const sizeNow = () => `${window.innerWidth}x${window.innerHeight}`;
 const onResize = (cb: () => void) => { window.addEventListener('resize', cb); return () => window.removeEventListener('resize', cb); };
@@ -68,6 +66,7 @@ export function Hud({ touch, free = false, onRestart, onNext, onStations, onExit
   const runId = useRun((s) => s.runId);
   const now = useRun((s) => s.t);
   const paused = useDriver((s) => s.paused);
+  const settingsOpen = useSettingsPanel((s) => s.open);
   const topDown = useDriver((s) => s.topDown);
   const chase = useDriver((s) => s.chase);
   const headlights = useDriver((s) => s.headlights);
@@ -160,28 +159,54 @@ export function Hud({ touch, free = false, onRestart, onNext, onStations, onExit
 
       {done && <DrillDone station={done} onRestart={onRestart} onNext={onNext} onStations={onStations} />}
       <SettingsDialog settings={settings} />
-      {paused && (
-        <div className="pointer-events-auto absolute inset-0 flex items-center justify-center bg-[oklch(var(--road)/0.5)] p-4">
-          <div className={cn(HUD_PLATE, 'w-full max-w-sm space-y-4 rounded-3xl p-6 text-center')} role="status">
-            <div className="space-y-1.5">
-              <p className="font-heading text-xl font-extrabold text-white">{t('sim.hud.paused')}</p>
-              <p className="type-label text-sm text-white/80">{t('sim.hud.pausedHint', names)}</p>
-            </div>
-            <div className="flex flex-col gap-2">
-              <Button variant="brand" className="w-full" onClick={() => useDriver.getState().set({ paused: false })}>
-                {t('sim.hud.resume')}
-              </Button>
-              <div className="grid grid-cols-2 gap-2">
+      {paused && !settingsOpen && (
+        <div className="pointer-events-auto absolute inset-0 z-[75] flex items-center justify-center bg-[oklch(var(--road)/0.72)] p-3 sm:p-5">
+          <div
+            className="flex max-h-[92dvh] w-full max-w-sm flex-col overflow-hidden rounded-3xl border border-white/18 bg-[#161513]/96 text-white shadow-2xl backdrop-blur-md"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="sim-pause-title"
+          >
+            <header className="shrink-0 flex items-center justify-between gap-3 border-b border-white/14 px-5 py-3.5">
+              <h2 id="sim-pause-title" className="font-heading text-lg font-extrabold text-white">
+                {t('sim.hud.paused')}
+              </h2>
+              <button
+                type="button"
+                aria-label={t('common.close')}
+                onClick={() => useDriver.getState().set({ paused: false })}
+                className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-white/25 bg-white/10 text-white transition-colors hover:bg-white/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+              >
+                <X size={18} weight="bold" aria-hidden />
+              </button>
+            </header>
+
+            <div className="scroll-stable min-h-0 flex-1 space-y-3.5 overflow-y-auto px-5 py-4 text-center">
+              <p className="type-label text-sm text-white/85">{t('sim.hud.pausedHint', names)}</p>
+              <div className="flex flex-col gap-2">
+                <Button variant="brand" className="w-full" onClick={() => useDriver.getState().set({ paused: false })}>
+                  {t('sim.hud.resume')}
+                </Button>
                 <Button
                   variant="outline"
-                  className={HUD_ACTION_SECONDARY}
-                  onClick={() => { useDriver.getState().set({ paused: false }); onRestart(); }}
+                  className={cn(HUD_ACTION_SECONDARY, 'w-full')}
+                  onClick={() => useSettingsPanel.getState().show()}
                 >
-                  {free ? t('sim.hud.toStart') : mode === 'practice' ? t('sim.hud.restartDrill') : t('sim.hud.restartTest')}
+                  <Gear size={18} aria-hidden />
+                  {t('sim.settings.title')}
                 </Button>
-                <Button variant="ghost" className={HUD_ACTION_GHOST} onClick={onExit}>
-                  {t('sim.hud.exit')}
-                </Button>
+                <div className="grid grid-cols-2 gap-2">
+                  <Button
+                    variant="outline"
+                    className={HUD_ACTION_SECONDARY}
+                    onClick={() => { useDriver.getState().set({ paused: false }); onRestart(); }}
+                  >
+                    {free ? t('sim.hud.toStart') : mode === 'practice' ? t('sim.hud.restartDrill') : t('sim.hud.restartTest')}
+                  </Button>
+                  <Button variant="outline" className={HUD_ACTION_SECONDARY} onClick={onExit}>
+                    {t('sim.hud.exit')}
+                  </Button>
+                </div>
               </div>
             </div>
           </div>
@@ -410,8 +435,8 @@ export function DrillDone({ station, onRestart, onNext, onStations }: { station:
       ? 'border-emerald-400/45 bg-emerald-500/20 text-emerald-100'
       : 'border-rose-400/45 bg-rose-500/20 text-rose-100';
   return (
-    <div className="pointer-events-auto absolute inset-x-0 top-1/3 mx-auto w-[min(92vw,400px)] px-3">
-      <div className={cn(HUD_PLATE, 'space-y-3.5 rounded-3xl p-5')} role="status">
+    <div className="pointer-events-auto absolute inset-0 z-[72] flex items-center justify-center p-3">
+      <div className="max-h-[90dvh] w-full max-w-md space-y-3.5 overflow-y-auto rounded-3xl border border-white/18 bg-[#161513]/96 p-5 text-white shadow-2xl backdrop-blur-md" role="status">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <p className="font-heading text-lg font-extrabold text-white">{stationName(t, station.id)}</p>
           <span className={cn('inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-bold capitalize', statusTone)}>

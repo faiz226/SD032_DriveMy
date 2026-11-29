@@ -76,14 +76,14 @@ export function VerdictView({ verdict, chase = false, save, onRetry, onPractise,
           )}
         </section>
 
-        <footer className="glass-bar sticky bottom-2 z-10 mt-6 flex flex-wrap items-center gap-2.5 rounded-2xl p-3">
+        <footer className="sim-surface sticky bottom-2 z-10 mt-6 flex flex-wrap items-center gap-2.5 rounded-2xl p-3">
           <Button variant="brand" onClick={onRetry}>{t('sim.verdict.retry')}</Button>
           {practise && (
             <Button variant="outline" onClick={() => onPractise(practise)}>
               {t('sim.verdict.practise', { station: stationName(t, practise) })}
             </Button>
           )}
-          <Button variant="ghost" className="glass-ink hover:bg-[var(--glass-control-hover)]" onClick={onExit}>{t('sim.hud.exit')}</Button>
+          <Button variant="secondary" className="border border-border/80" onClick={onExit}>{t('sim.hud.exit')}</Button>
         </footer>
       </Panel>
     </div>
