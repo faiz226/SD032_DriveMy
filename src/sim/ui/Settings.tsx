@@ -2,12 +2,13 @@
 // panel opens from the first screen and, while driving, from the settings button; the drive pauses while it is open.
 import { useEffect, useId, useState } from 'react';
 import { Button } from '@/components/ui/button';
-import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
+import { Dialog, DialogClose, DialogContent, DialogTitle } from '@/components/ui/dialog';
+import { X } from '@/components/ui/icons';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useLanguage } from '@/hooks/useLanguage';
 import type { TranslationKey } from '@/lib/translations';
 import { cn } from '@/lib/utils';
-import { ACTIONS, type Action, bindable, type GearPref, keyLabel, type TouchPref, useKeyNames, useKeys, useSettingsPanel } from '../input';
+import { ACTIONS, type Action, bindable, type GearPref, keyLabel, type TouchPref, useDriver, useKeyNames, useKeys, useSettingsPanel } from '../input';
 import type { Tier, TierPref } from '../quality';
 import { useVolume, type VoicePref } from './sound';
 
@@ -66,16 +67,56 @@ export function SimSettings({ settings }: { settings: SettingsProps }) {
   );
 }
 
-/** While driving: the settings, over the paused drive. */
+/** While driving: the settings, over the paused drive.
+ *  3-part non-overflowing flex layout (pinned header, internally scrolling body, sticky Resume/Close footer)
+ *  on a calm high-contrast surface so controls never overflow the border or lose Close/Resume (F05). */
 export function SettingsDialog({ settings }: { settings: SettingsProps }) {
   const { t } = useLanguage();
   const open = useSettingsPanel((s) => s.open);
+  const close = () => useSettingsPanel.getState().hide();
+  const resume = () => {
+    useSettingsPanel.getState().hide();
+    useDriver.getState().set({ paused: false });
+  };
   return (
-    <Dialog open={open} onOpenChange={(o) => (o ? useSettingsPanel.getState().show() : useSettingsPanel.getState().hide())}>
+    <Dialog open={open} onOpenChange={(o) => (o ? useSettingsPanel.getState().show() : close())}>
       {/* above the simulator's own layer (z-70); overlay sits at z-80 and dialog at z-90 */}
-      <DialogContent overlayClassName="z-[80]" className="z-[90] max-h-[85dvh] overflow-y-auto" aria-describedby={undefined}>
-        <DialogTitle className="type-label-strong text-lg">{t('sim.settings.title')}</DialogTitle>
-        <SimSettings settings={settings} />
+      <DialogContent
+        surface="sim"
+        hideClose
+        overlayClassName="z-[80]"
+        className="z-[90] flex max-h-[min(90dvh,720px)] w-[calc(100%-1.5rem)] max-w-lg flex-col overflow-hidden p-0"
+        aria-describedby={undefined}
+      >
+        <header className="shrink-0 flex items-center justify-between gap-3 border-b border-border/80 px-4 py-3 sm:px-6 sm:py-4">
+          <DialogTitle className="font-heading text-lg font-extrabold text-card-foreground">
+            {t('sim.settings.title')}
+          </DialogTitle>
+          <DialogClose
+            aria-label={t('common.close')}
+            className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-foreground/30 bg-card text-foreground shadow-xs transition-colors hover:border-foreground/50 hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring dark:border-white/30 dark:bg-white/[0.08] dark:text-white dark:hover:border-white/45 dark:hover:bg-white/[0.16]"
+          >
+            <X size={18} weight="bold" aria-hidden />
+          </DialogClose>
+        </header>
+
+        <div data-sim-settings-body className="scroll-stable min-h-0 flex-1 overflow-y-auto px-4 py-3.5 sm:px-6 sm:py-4">
+          <SimSettings settings={settings} />
+        </div>
+
+        <footer className="shrink-0 flex flex-wrap items-center justify-end gap-2.5 border-t border-border/80 bg-card/98 px-4 py-3 sm:px-6 sm:py-3.5">
+          <Button
+            type="button"
+            variant="outline"
+            className="border-foreground/30 bg-card text-foreground shadow-xs hover:border-foreground/50 hover:bg-muted dark:border-white/30 dark:bg-white/[0.08] dark:text-white dark:hover:border-white/45 dark:hover:bg-white/[0.16]"
+            onClick={close}
+          >
+            {t('common.close')}
+          </Button>
+          <Button type="button" variant="brand" onClick={resume}>
+            {t('sim.hud.resume')}
+          </Button>
+        </footer>
       </DialogContent>
     </Dialog>
   );
@@ -129,8 +170,18 @@ function Keys() {
           return (
             <div key={a} className="flex items-center justify-between gap-3">
               <span className="type-label text-sm">{name}</span>
-              <button type="button" aria-label={`${name}: ${keyLabel(keys[a])}`} aria-pressed={taking === a} onClick={() => setTaking(a)}
-                className={cn('tile tap-sm min-h-11 min-w-[6rem] px-3 py-2 font-mono text-sm font-semibold', taking === a ? 'tile-selected' : 'tile-open')}>
+              <button
+                type="button"
+                aria-label={`${name}: ${keyLabel(keys[a])}`}
+                aria-pressed={taking === a}
+                onClick={() => setTaking(a)}
+                className={cn(
+                  'tap-sm inline-flex min-h-11 min-w-[4.5rem] items-center justify-center rounded-lg border px-3 py-2 font-mono text-sm font-bold tracking-wide transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                  taking === a
+                    ? 'border-brand-ink bg-brand/20 text-foreground ring-2 ring-brand-ink/40 dark:border-brand dark:bg-brand/25 dark:text-white dark:ring-brand/40'
+                    : 'border-foreground/35 border-b-[3px] border-b-foreground/45 bg-[#F4F3EE] text-[#10100E] shadow-xs hover:border-foreground/55 hover:bg-[#EAE8E0] active:translate-y-[1px] active:border-b dark:border-white/30 dark:border-b-[3px] dark:border-b-black/80 dark:bg-[#2C2B28] dark:text-[#F6F6F3] dark:shadow-[inset_0_1px_0_rgb(255_255_255/0.16)] dark:hover:border-white/45 dark:hover:bg-[#363531]',
+                )}
+              >
                 {taking === a ? t('sim.settings.pressKey') : keyLabel(keys[a])}
               </button>
             </div>
@@ -143,7 +194,13 @@ function Keys() {
         <li>{ms ? 'Kekunci anak panah sentiasa mengawal pecutan dan stereng.' : 'Arrow keys always drive and steer.'}</li>
         <li>{ms ? 'Esc sentiasa menjeda simulator.' : 'Esc always pauses the simulator.'}</li>
       </ol>
-      <Button variant="outline" onClick={() => { setTaking(null); useKeys.getState().reset(); }}>{t('sim.settings.resetKeys')}</Button>
+      <Button
+        variant="outline"
+        className="border-foreground/30 bg-card text-foreground shadow-xs hover:border-foreground/50 hover:bg-muted dark:border-white/30 dark:bg-white/[0.08] dark:text-white dark:hover:border-white/45 dark:hover:bg-white/[0.16]"
+        onClick={() => { setTaking(null); useKeys.getState().reset(); }}
+      >
+        {t('sim.settings.resetKeys')}
+      </Button>
     </div>
   );
 }

@@ -53,11 +53,13 @@ export function RpkRsmPage() {
   // Saved but not yet refetched still counts, so the button does not flash back for a moment.
   const isDone = done.has(current.id) || (save.isSuccess && save.variables?.module_id === current.id);
   const lit = hovered?.id === current.id ? hovered.step : pinned?.id === current.id ? pinned.step : null;
+  const pinnedStep = pinned?.id === current.id ? pinned.step : null;
   const nextTopic = RPK_TOPICS.find(topic => !done.has(topic.id) && topic.id !== current.id);
   const currentSpots = PART_PHOTOS[current.id]?.spots ?? [];
 
   const open = (topic: Topic) => {
     setSelected(topic.id);
+    setPinned(null);
     save.reset();
     // On a phone the list sits above the steps: bring the steps into view.
     if (window.matchMedia("(max-width: 767px)").matches) panel.current?.scrollIntoView({ block: "start" });
@@ -162,37 +164,43 @@ export function RpkRsmPage() {
                 </div>
                 {current.intro && <p className="mt-2 max-w-readable text-sm sm:text-base text-muted-foreground">{current.intro[language]}</p>}
 
-                {/* Sticky photo beside steps on wide screens (lg+); compact docked sticky strip on phones (< lg) so tapping a step never scrolls the photo away (F02). */}
-                <div className="mt-4 grid gap-5 lg:grid-cols-[minmax(0,1.08fr)_minmax(0,1fr)] lg:items-start lg:gap-7">
-                  <div className="sticky top-0 z-20 -mx-5 border-b border-border/70 bg-card/95 px-5 py-2 backdrop-blur-sm lg:static lg:mx-0 lg:border-b-0 lg:bg-transparent lg:px-0 lg:py-0 lg:backdrop-blur-none lg:sticky lg:top-6">
-                    <PartPicture
-                      topicId={current.id}
-                      label={t(`rpk.art.${current.id}` as TranslationKey)}
-                      stepCount={steps.length}
-                      active={lit}
-                      stepName={i => t("rpk.hotspot", { n: i + 1, total: steps.length })}
-                      onSelect={selectStep}
-                      onHover={i => setHovered(i === null ? null : { id: current.id, step: i })}
-                      compact={phoneCompact}
-                      onToggleCompact={() => setPhoneCompact((c) => !c)}
-                    />
+                {/* Wide screens (lg+): plain position:sticky inside a stretched column matching the step list's exact height
+                    so the photo follows scroll naturally, never leaves an artificial gap above, and clamps strictly to the last step.
+                    Phones (< lg): photo shows inline directly under the tapped step (unchanged). */}
+                <div className="mt-4 grid gap-5 lg:grid-cols-[minmax(0,1.08fr)_minmax(0,1fr)] lg:items-stretch lg:gap-7">
+                  <div className={cn(pinnedStep !== null ? "hidden lg:block" : "block")}>
+                    <div data-rpk-photo className="lg:sticky lg:top-6">
+                      <PartPicture
+                        topicId={current.id}
+                        label={t(`rpk.art.${current.id}` as TranslationKey)}
+                        stepCount={steps.length}
+                        active={lit}
+                        stepName={i => t("rpk.hotspot", { n: i + 1, total: steps.length })}
+                        onSelect={selectStep}
+                        onHover={i => setHovered(i === null ? null : { id: current.id, step: i })}
+                        compact={phoneCompact}
+                        onToggleCompact={() => setPhoneCompact((c) => !c)}
+                      />
+                    </div>
                   </div>
 
                   <div className="min-w-0">
-                    <ol className="mb-5 space-y-2" aria-label={t("rpk.stepsLabel")}>
+                    <ol className="space-y-2" aria-label={t("rpk.stepsLabel")}>
                       {steps.map((step, i) => {
                         const on = isDone || ticks.includes(i);
                         const notInPhoto = currentSpots[i] === null;
+                        const showInlineMobilePhoto = pinnedStep === i;
                         return (
-                          <li key={step} id={`rpk-step-${i}`} className="scroll-mt-[36dvh] lg:scroll-mt-24">
+                          <li key={step} id={`rpk-step-${i}`} className="scroll-mt-24">
                             <label
+                              onClick={() => setPinned({ id: current.id, step: i })}
                               onMouseEnter={() => setHovered({ id: current.id, step: i })}
                               onMouseLeave={() => setHovered(null)}
                               onFocus={() => setHovered({ id: current.id, step: i })}
                               onBlur={() => setHovered(null)}
                               className={cn(
                                 "flex min-h-12 items-start gap-3 rounded-xl border p-3 transition-base",
-                                isDone ? "cursor-default border-border/60" : "cursor-pointer border-border/70 hover:border-foreground/30 hover:bg-muted/50",
+                                isDone ? "cursor-pointer border-border/60 hover:border-foreground/30 hover:bg-muted/40" : "cursor-pointer border-border/70 hover:border-foreground/30 hover:bg-muted/50",
                                 on && "border-success/40 bg-success/5",
                                 lit === i && "border-brand-ink bg-brand/15 ring-1 ring-brand-ink/50",
                               )}
@@ -237,16 +245,31 @@ export function RpkRsmPage() {
                                 )}
                               </span>
                             </label>
+                            {showInlineMobilePhoto && (
+                              <div data-rpk-mobile-inline-photo className="mt-2.5 lg:hidden">
+                                <PartPicture
+                                  topicId={current.id}
+                                  label={t(`rpk.art.${current.id}` as TranslationKey)}
+                                  stepCount={steps.length}
+                                  active={lit}
+                                  stepName={idx => t("rpk.hotspot", { n: idx + 1, total: steps.length })}
+                                  onSelect={selectStep}
+                                  onHover={idx => setHovered(idx === null ? null : { id: current.id, step: idx })}
+                                />
+                              </div>
+                            )}
                           </li>
                         );
                       })}
                     </ol>
-
-                    {current.routine === "rpk" && <p className="mb-4 max-w-readable text-sm text-muted-foreground">{t("rpk.fixFirst")}</p>}
                   </div>
                 </div>
 
-                <Divider />
+                {current.routine === "rpk" && <p className="mt-5 max-w-readable text-sm text-muted-foreground">{t("rpk.fixFirst")}</p>}
+
+                <div className="mt-5">
+                  <Divider />
+                </div>
 
                 <div className="mt-5 flex flex-wrap items-center gap-3">
                   {isDone ? (
