@@ -8,6 +8,8 @@ import { textureFiles } from '../assets';
 import { circuit } from '../data';
 import { getWorld } from './build';
 import { addWorldColliders } from './colliders';
+import { planWalls } from '../guidance';
+import { addWallColliders, useLevel, wallMeshes } from './walls';
 
 export type Tier = 'low' | 'medium';
 
@@ -43,7 +45,26 @@ export function World({ tier = 'low' }: { tier?: Tier }) {
     world.group.traverse((o) => { o.receiveShadow = true; });   // used only when the tier turns shadows on
   }, [world]);
 
-  return <primitive object={world.group} dispose={null} />;
+  return (
+    <>
+      <primitive object={world.group} dispose={null} />
+      <Walls />
+    </>
+  );
+}
+
+/** The walls of the level being driven, with their colliders; none in free drive. */
+function Walls() {
+  const level = useLevel((s) => s.level);
+  const physics = useRapier();
+  const walls = useMemo(() => planWalls(circuit, level), [level]);
+  const group = useMemo(() => wallMeshes(walls), [walls]);
+  useEffect(() => {
+    const added = addWallColliders(physics.rapier, physics.world, walls);
+    return () => added.remove();
+  }, [physics.rapier, physics.world, walls]);
+  useEffect(() => () => group.traverse((o) => { if (o instanceof THREE.Mesh) { o.geometry.dispose(); (o.material as THREE.Material).dispose(); } }), [group]);
+  return <primitive object={group} />;
 }
 
 const SUN = new THREE.Vector3(60, 80, 30);

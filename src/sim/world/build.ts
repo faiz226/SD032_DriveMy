@@ -712,10 +712,8 @@ export function buildWorld(c: CircuitData): WorldBuild {
   marker('office', toThree(c.props.office.centre[0], c.props.office.centre[1], 0));
   marker('spawn', at(c.spawn.at));
 
-  // ---------------------------------------------------------------- guidance: the lit boards, chevrons and closed-road barriers
-  const guidance = buildGuidance(c);
-  group.add(guidance.group);
-  boxes.push(...guidance.boxes);
+  // ---------------------------------------------------------------- guidance: the chevron boards on the bends
+  group.add(buildGuidance(c));
 
   // ---------------------------------------------------------------- colliders
   const kerbCollider = new Mesher();

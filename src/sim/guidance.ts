@@ -3,13 +3,9 @@
 // strip with X markers). Pure data and geometry in the circuit frame, no three.js, so tests can check it headlessly.
 import type { CircuitData, Vec2 } from './contracts';
 import { dir, onPavement, rad, wrapPi } from './geom';
-import guidanceJson from '../../docs/circuit-v2/guidance.json';
 
-export interface BarrierSpec { a: Vec2; b: Vec2; note: string }
-export const BARRIERS = (guidanceJson as unknown as { barriers: BarrierSpec[] }).barriers;
 
 export type CueKind = 'left' | 'right' | 'ahead';
-export interface Gantry { at: Vec2; heading: number; width: number; kind: CueKind }
 export interface Chevron { at: Vec2; /** the way the board's face points: towards the driver, a heading in radians */ face: number; kind: 'left' | 'right' }
 
 const samples = (c: CircuitData) => c.route.samples;
@@ -65,21 +61,6 @@ export const startPoses = (c: CircuitData) => [
   { at: c.spawn.at, heading: rad(c.spawn.heading_deg) },
   ...c.stations.map((g) => ({ at: g.start.at, heading: rad(g.start.heading_deg) })),
 ];
-
-const GANTRY_AHEAD_M = 11;
-
-/** One lit board over the road, ahead of each start; two starts close together share one. */
-export function planGantries(c: CircuitData): Gantry[] {
-  const out: Gantry[] = [];
-  for (const pose of startPoses(c)) {
-    const { kind, s } = firstMove(c, pose);
-    const q = at(c, s + GANTRY_AHEAD_M);
-    const g: Gantry = { at: [q[1], q[2]], heading: rad(q[3]), width: q[4], kind };
-    if (out.some((o) => Math.hypot(o.at[0] - g.at[0], o.at[1] - g.at[1]) < 6)) continue;
-    out.push(g);
-  }
-  return out;
-}
 
 const BEND_DEG = 35;       // a bend turns the heading this much within BEND_WINDOW_M
 const BEND_WINDOW_M = 10;
@@ -173,4 +154,71 @@ export function guideSpot(c: CircuitData, pose: { at: Vec2; heading: number }, l
   const dist = Math.hypot(q[1] - pose.at[0], q[2] - pose.at[1]);
   const opacity = Math.max(0, Math.min(1, (dist - GUIDE.fadeNear) / (GUIDE.fadeFar - GUIDE.fadeNear)));
   return { at: [q[1], q[2]], up: GUIDE.height, face: Math.atan2(pose.at[1] - q[2], pose.at[0] - q[1]), point, opacity, idx };
+}
+
+// ------------------------------------------------------------------------------------------------------------------
+// Walls per level (the owner, 29 Nov: "I just want walls and floating direction animations. The walls should only
+// block what should be blocked in each level. No blockade at all in free drive.") A wall closes the mouth of each side
+// lane that leads off the level's stretch of route, 2.2 m past that lane's stop line; the assessment drives the whole
+// route, a station's practice only its own stretch, and free drive has none.
+
+export type Level = { mode: 'assessment' } | { mode: 'practice'; station: string } | null;
+export interface WallSpec { a: Vec2; b: Vec2; note: string }
+
+export const WALL = { past: 2.2, clear: 1.8, minLong: 2, onRoute: 3, near: 15, behind: 3.5, exitRun: 10 } as const;
+
+/** The stretch of route a level drives, in metres along it. */
+export function levelStretch(c: CircuitData, level: Exclude<Level, null>): [number, number] {
+  const list = samples(c);
+  if (level.mode === 'assessment') return [list[0][0], list[list.length - 1][0]];
+  const st = c.stations.find((g) => g.id === level.station);
+  if (!st) throw new Error(`unknown station: ${level.station}`);
+  return [list[nearest(c, st.start.at)][0], st.s_to + WALL.exitRun];
+}
+
+const centreOf = (poly: Vec2[]): Vec2 => [poly.reduce((a, p) => a + p[0], 0) / poly.length, poly.reduce((a, p) => a + p[1], 0) / poly.length];
+
+/** The walls a level drives between; none in free drive. */
+export function planWalls(c: CircuitData, level: Level): WallSpec[] {
+  if (!level) return [];
+  const [lo, hi] = levelStretch(c, level);
+  const route = samples(c).filter((q) => q[0] >= lo && q[0] <= hi);
+  const dRoute = (p: Vec2) => Math.min(...route.map((q) => Math.hypot(q[1] - p[0], q[2] - p[1])));
+  const junctions = [...c.junctions, ...(c.traffic?.junctions ?? [])].filter((j) => j.polygon).map((j) => centreOf(j.polygon));
+  const walls: WallSpec[] = [];
+  for (const [a, b] of c.markings?.stop_lines ?? []) {
+    const mid: Vec2 = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+    const d = dRoute(mid);
+    if (d <= WALL.onRoute) continue;                                   // the level drives through this mouth
+    if (level.mode === 'practice' && d > WALL.near) continue;          // a lane nowhere near this station
+    const len = Math.hypot(b[0] - a[0], b[1] - a[1]);
+    const [ux, uy] = [(b[0] - a[0]) / len, (b[1] - a[1]) / len];
+    const n: Vec2 = [-uy, ux];
+    const junction = junctions.reduce((best, j) => (Math.hypot(j[0] - mid[0], j[1] - mid[1]) < Math.hypot(best[0] - mid[0], best[1] - mid[1]) ? j : best), junctions[0]);
+    const away = Math.sign((mid[0] - junction[0]) * n[0] + (mid[1] - junction[1]) * n[1]) || 1;
+    const shift = (t: number): Vec2 => [a[0] + ux * t + n[0] * away * WALL.past, a[1] + uy * t + n[1] * away * WALL.past];
+    // keep the wall clear of the route, trimming its ends in where a corner of the route comes close
+    let t0 = 0;
+    let t1 = len;
+    while (t0 < t1 && dRoute(shift(t0)) < WALL.clear) t0 += 0.1;
+    while (t1 > t0 && dRoute(shift(t1)) < WALL.clear) t1 -= 0.1;
+    if (t1 - t0 < WALL.minLong) continue;
+    const r = (p: Vec2): Vec2 => [+p[0].toFixed(2), +p[1].toFixed(2)];
+    walls.push({ a: r(shift(t0)), b: r(shift(t1)), note: `side lane at ${mid.map((v) => v.toFixed(1)).join(', ')}` });
+  }
+  if (level.mode === 'assessment') {
+    walls.push({ a: [28.5, 56], b: [28.5, 66], note: 'behind the spawn: no driving back out of the course' });
+    walls.push({ a: [9.6, 54.5], b: [16.6, 54.5], note: 'past the exit road: the course ends here' });
+  } else {
+    // behind the station's start, across the road: no reversing back out the way the car came
+    const st = c.stations.find((g) => g.id === level.station)!;
+    const h = rad(st.start.heading_deg);
+    const back: Vec2 = [st.start.at[0] - Math.cos(h) * WALL.behind, st.start.at[1] - Math.sin(h) * WALL.behind];
+    const width = samples(c)[nearest(c, st.start.at)][4];
+    const half = width / 2 + 0.4;
+    const left: Vec2 = [-Math.sin(h), Math.cos(h)];
+    const ends = [1, -1].map((s): Vec2 => [+(back[0] + left[0] * half * s).toFixed(2), +(back[1] + left[1] * half * s).toFixed(2)]);
+    walls.push({ a: ends[0], b: ends[1], note: `behind the ${level.station} start` });
+  }
+  return walls;
 }

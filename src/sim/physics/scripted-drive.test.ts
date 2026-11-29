@@ -11,6 +11,8 @@ import { rad } from '../geom';
 import { Traffic } from '../traffic/model';
 import { getWorld } from '../world/build';
 import { addWorldColliders } from '../world/colliders';
+import { addWallColliders } from '../world/walls';
+import { planWalls } from '../guidance';
 import { G, SWIFT_DRIVE as P } from './drive';
 import { Pilot } from './pilot';
 import { type Controls, Vehicle } from './vehicle';
@@ -41,6 +43,7 @@ class Drive {
     this.world = new RAPIER.World({ x: 0, y: -G, z: 0 });
     this.world.timestep = DT;
     this.poles = addWorldColliders(RAPIER, this.world, getWorld(circuit)).poles;
+    addWallColliders(RAPIER, this.world, planWalls(circuit, { mode: 'assessment' }));   // the assessment's walls stand
     const [x, y] = circuit.spawn.at;
     this.car = new Vehicle(RAPIER, this.world, { x, y: P.radius + 0.02, z: -y, yaw: rad(circuit.spawn.heading_deg) });
     this.tick({ throttle: 0, brake: 1, handbrake: true, gear: 'D', wheel: 0 });

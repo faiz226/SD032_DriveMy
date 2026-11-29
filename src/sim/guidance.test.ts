@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { circuit } from './data';
-import { distToSegment, onPavement, rad } from './geom';
-import { BARRIERS, firstMove, guideSpot, planChevrons, planGantries, routeIndex, spawnLookYaw, startPoses } from './guidance';
+import { onPavement, rad } from './geom';
+import { firstMove, guideSpot, planChevrons, routeIndex, spawnLookYaw, startPoses } from './guidance';
 import { getWorld } from './world/build';
 import { rightOf } from './world/cues';
 
@@ -27,19 +27,6 @@ describe('the first move is shown from every start', () => {
     expect(spawnLookYaw(circuit, poseOf('hill-start'))).toBe(0);
     for (const pose of startPoses(circuit)) expect(Math.abs(spawnLookYaw(circuit, pose))).toBeLessThanOrEqual(0.75);
   });
-
-  it('has a board ahead of every start, in front of it, on the route', () => {
-    const gantries = planGantries(circuit);
-    for (const pose of startPoses(circuit)) {
-      const [fx, fy] = [Math.cos(pose.heading), Math.sin(pose.heading)];
-      const seen = gantries.some((g) => {
-        const dx = g.at[0] - pose.at[0], dy = g.at[1] - pose.at[1];
-        const d = Math.hypot(dx, dy);
-        return d > 6 && d < 25 && (dx * fx + dy * fy) / d > 0.2 && routeDistance(g.at) < 1;
-      });
-      expect(seen, JSON.stringify(pose)).toBe(true);
-    }
-  });
 });
 
 describe('chevron boards on the bends', () => {
@@ -62,18 +49,12 @@ describe('chevron boards on the bends', () => {
   });
 });
 
-describe('closed-road barriers', () => {
-  it('sit across roads the route never uses, and never across the route', () => {
-    expect(BARRIERS.length).toBeGreaterThanOrEqual(10);
-    for (const b of BARRIERS) {
-      for (const s of route) expect(distToSegment([s[1], s[2]], b.a, b.b), b.note).toBeGreaterThan(1.5);
-    }
-  });
-  it('have an invisible collider each, in the world, and merged meshes (few draw calls)', () => {
+describe('the yard keeps no barricades', () => {
+  it('has no barriers, no X markers and no floating sign boards: only the chevron boards on the bends', () => {
     const world = getWorld(circuit);
-    expect(world.colliders.boxes.filter((b) => b.name.startsWith('barrier:'))).toHaveLength(BARRIERS.length);
+    expect(world.colliders.boxes.filter((b) => /barrier|wall/.test(b.name))).toHaveLength(0);
     const meshes = world.group.getObjectByName('guidance')!.children;
-    expect(meshes.map((m) => m.name).sort()).toEqual(['barrier-glow', 'barriers', 'signs']);
+    expect(meshes.map((m) => m.name).sort()).toEqual(['posts', 'signs']);
   });
 });
 
