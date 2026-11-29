@@ -29,6 +29,7 @@ import { runRecord } from '../record';
 import { TouchControls } from './TouchControls';
 import { Daylight, TopDownCamera, World } from '../world/World';
 import { DirectionGuide } from '../world/DirectionGuide';
+import { useLevel } from '../world/walls';
 import { Scenery } from '../world/Scenery';
 import { Hud, HUD_PLATE } from './Hud';
 import type { SettingsProps } from './Settings';
@@ -199,6 +200,7 @@ function SimulatorScene() {
     eggs.current = m === 'free' ? new Eggs() : null;
     auto.current = autopilotOn && m !== 'free' ? new Autopilot(autopilotMode === 'faults', getTraffic) : null;
     const pose = m === 'free' ? spawnPose() : useRun.getState().begin(m, d);
+    useLevel.getState().set(m === 'free' ? null : m === 'practice' ? { mode: 'practice', station: d } : { mode: 'assessment' });   // the level's walls; none in free drive
     car.current?.teleport(pose.at, pose.heading);
     // head turned towards a first move that is out of view at the start (a turn), settling back after a moment
     const look = spawnLookYaw(circuit, pose);

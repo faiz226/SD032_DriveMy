@@ -53,7 +53,7 @@ export function SimPreview() {
   const touch = useTouchUi() || params.get('touch') === 'on';
   useKeyboardControls();
   useEffect(() => { useDriver.getState().set({ handbrake: circuit.spawn.handbrake, paused: false }); }, []);
-  // ?bare=1: the yard as it was before the guidance (no boards, chevrons or barriers, head straight), for comparing
+  // ?bare=1: the yard without the guidance (no chevron boards, head straight), for comparing
   const bare = params.get('bare') === '1';
   useEffect(() => {
     const g = getWorld(circuit).group.getObjectByName('guidance');

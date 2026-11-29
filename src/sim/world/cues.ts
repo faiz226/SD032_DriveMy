@@ -1,32 +1,29 @@
-// The yard's wordless guidance as three.js meshes and collider boxes: the lit board over the road at each start, the
-// chevron boards on the bends and the closed-road barriers. Everything of one kind is merged into one mesh (a few
-// draw calls whatever the count), drawn with unlit materials so it reads as lit by night as by day.
+// The chevron boards on the yard's bends as three.js meshes: the boards in one mesh, their posts in another, drawn with
+// unlit materials so they read as lit by night as by day. (The level's walls are in ./walls; the floating direction
+// guide in ./DirectionGuide.)
 import * as THREE from 'three';
 import type { CircuitData, Vec2 } from '../contracts';
 import { dir } from '../geom';
-import { BARRIERS, planChevrons, planGantries, type CueKind } from '../guidance';
-import type { BoxCollider } from './build';
+import { planChevrons } from '../guidance';
 
 type RGB = [number, number, number];
 const BLACK: RGB = [0.04, 0.04, 0.04];
-const RED: RGB = [0.95, 0.12, 0.1];
-const AMBER: RGB = [1, 0.55, 0.08];
 const WHITE: RGB = [0.97, 0.97, 0.94];
 
 /**
  * The signs themselves are the official Malaysia files (docs/sign-sources.md), laid on a plane as a texture: nothing
- * of a sign is drawn here. T17a and T17b are the chevron alignment signs (right and left), RM1c the ahead arrow.
+ * of a sign is drawn here. T17a and T17b are the chevron alignment signs (right and left).
  */
 export const SIGN_FILES = {
   right: { url: '/signs/263bc825012bcc83.svg', aspect: 450 / 600 },   // Malaysia_road_sign_T17a
   left: { url: '/signs/ae147611d2116fed.svg', aspect: 450 / 600 },    // Malaysia_road_sign_T17b
-  ahead: { url: '/signs/2a61a654c2768ee6.svg', aspect: 1 },           // Malaysia_road_sign_RM1c
 } as const;
 
-/** The three sign files side by side in one texture (one draw call): each slot is 512 px, a sign fills its height. */
+/** The two sign files side by side in one texture (one draw call): each slot is 512 px, a sign fills its height. */
 const SLOT = 512;
-const SLOTS: CueKind[] = ['left', 'right', 'ahead'];
-const slotRect = (kind: CueKind): [number, number] => {
+type Kind = 'left' | 'right';
+const SLOTS: Kind[] = ['left', 'right'];
+const slotRect = (kind: Kind): [number, number] => {
   const w = SLOT * SIGN_FILES[kind].aspect;
   const x0 = SLOTS.indexOf(kind) * SLOT + (SLOT - w) / 2;
   return [x0 / (SLOT * SLOTS.length), (x0 + w) / (SLOT * SLOTS.length)];
@@ -87,7 +84,7 @@ export const rightOf = (face: number): Vec2 => {
 };
 
 /** A sign plane, `w` wide by `w / aspect` high, its bottom edge `bottom` m up, facing along `face`. */
-function board(m: Mesher, origin: Vec2, face: number, w: number, bottom: number, kind: CueKind) {
+function board(m: Mesher, origin: Vec2, face: number, w: number, bottom: number, kind: Kind) {
   const [nx, ny] = dir(face);
   const front = plane(origin, rightOf(face), bottom, [nx * 0.02, ny * 0.02]);
   const h = w / SIGN_FILES[kind].aspect;
@@ -101,68 +98,14 @@ function post(m: Mesher, at: Vec2, height: number, colour: RGB, half = 0.04) {
   }
 }
 
-export interface Guidance { group: THREE.Group; boxes: BoxCollider[] }
-
-export function buildGuidance(c: CircuitData): Guidance {
+export function buildGuidance(c: CircuitData): THREE.Group {
   const signs = new Mesher();
-  const glow = new Mesher();
-  const boxes: BoxCollider[] = [];
-  const barrierMesh = new Mesher();   // the barriers and the sign posts: plain colours, one draw call
-
-  // the lit board over the road ahead of each start, on two posts beside it
-  for (const g of planGantries(c)) {
-    const [tx, ty] = dir(g.heading);
-    const face = g.heading + Math.PI;                       // towards the driver coming on
-    const left: Vec2 = [-ty, tx];
-    const half = g.width / 2 + 0.5;
-    for (const side of [-1, 1]) post(barrierMesh, [g.at[0] + left[0] * half * side, g.at[1] + left[1] * half * side], 4.2, BLACK);
-    board(signs, g.at, face, 1.5, 2.3, g.kind);
-  }
+  const posts = new Mesher();   // the sign posts: plain colours, one draw call
 
   // a chevron board on a post at each bend
   for (const ch of planChevrons(c)) {
-    post(barrierMesh, ch.at, 1.2, BLACK);
+    post(posts, ch.at, 1.2, BLACK);
     board(signs, ch.at, ch.face, 0.8, 0.9, ch.kind);
-  }
-
-  // closed-road barriers: a low strip (amber and white), X markers across it, a glow on the road, a collider behind
-  for (const b of BARRIERS) {
-    const len = Math.hypot(b.b[0] - b.a[0], b.b[1] - b.a[1]);
-    const heading = Math.atan2(b.b[1] - b.a[1], b.b[0] - b.a[0]);
-    const [ux, uy] = dir(heading);
-    const nx = -uy, ny = ux;
-    const mid: Vec2 = [(b.a[0] + b.b[0]) / 2, (b.a[1] + b.b[1]) / 2];
-    const segs = Math.max(2, Math.round(len / 0.5));
-    for (let i = 0; i < segs; i++) {
-      const p0 = i / segs, p1 = (i + 1) / segs;
-      const a: Vec2 = [b.a[0] + ux * len * p0, b.a[1] + uy * len * p0];
-      const e: Vec2 = [b.a[0] + ux * len * p1, b.a[1] + uy * len * p1];
-      const colour = i % 2 ? WHITE : AMBER;
-      for (const side of [-1, 1]) {       // both faces and the top
-        const o = 0.07 * side;
-        barrierMesh.quad(to3(a[0] + nx * o, a[1] + ny * o, 0), to3(e[0] + nx * o, e[1] + ny * o, 0), to3(e[0] + nx * o, e[1] + ny * o, 0.42), to3(a[0] + nx * o, a[1] + ny * o, 0.42), colour);
-      }
-      barrierMesh.quad(to3(a[0] - nx * 0.07, a[1] - ny * 0.07, 0.42), to3(e[0] - nx * 0.07, e[1] - ny * 0.07, 0.42), to3(e[0] + nx * 0.07, e[1] + ny * 0.07, 0.42), to3(a[0] + nx * 0.07, a[1] + ny * 0.07, 0.42), colour);
-      // the glow: a soft amber band on the road either side
-      const g = 0.5;
-      glow.quad(to3(a[0] - nx * g, a[1] - ny * g, 0.02), to3(e[0] - nx * g, e[1] - ny * g, 0.02), to3(e[0] + nx * g, e[1] + ny * g, 0.02), to3(a[0] + nx * g, a[1] + ny * g, 0.02), [0.34, 0.16, 0.02]);
-    }
-    // X markers: crossed bars standing on the strip, one about every 2 m
-    const xs = Math.max(1, Math.round(len / 2));
-    for (let i = 0; i < xs; i++) {
-      const u = ((i + 0.5) / xs) * len;
-      const centre: Vec2 = [b.a[0] + ux * u, b.a[1] + uy * u];
-      const face = Math.atan2(ny, nx);
-      for (const side of [1, -1]) {
-        const [fx, fy] = dir(face + (side > 0 ? 0 : Math.PI));
-        const right = rightOf(face + (side > 0 ? 0 : Math.PI));
-        const p = plane(centre, right, 0.42, [fx * 0.08, fy * 0.08]);
-        const r = 0.34, t = 0.055;
-        barrierMesh.quad(p(-r - t, 0), p(-r + t, 0), p(r + t, 0.7), p(r - t, 0.7), RED);
-        barrierMesh.quad(p(r - t, 0), p(r + t, 0), p(-r + t, 0.7), p(-r - t, 0.7), RED);
-      }
-    }
-    boxes.push({ name: `barrier:${b.note}`, halfExtents: [len / 2, 0.45, 0.15], position: [mid[0], 0.45, -mid[1]], rotationY: heading });
   }
 
   const group = new THREE.Group();
@@ -175,7 +118,6 @@ export function buildGuidance(c: CircuitData): Guidance {
     group.add(mesh);
   };
   add('signs', signs, unlit({ map: signAtlas(), vertexColors: false, transparent: true, alphaTest: 0.1 }));
-  add('barriers', barrierMesh, unlit());
-  add('barrier-glow', glow, unlit({ transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3 }));
-  return { group, boxes };
+  add('posts', posts, unlit());
+  return group;
 }
