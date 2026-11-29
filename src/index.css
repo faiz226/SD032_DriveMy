@@ -147,6 +147,8 @@
     /* A critically damped spring (damping ratio 1: settles with no bounce) sampled as an easing curve, so a press
        and its release start from wherever the control is on screen and can be reversed at any moment. */
     --ease-spring: linear(0, 0.2 6%, 0.46 13%, 0.66 20%, 0.8 28%, 0.9 38%, 0.96 50%, 0.99 66%, 1);
+    /* Soft underdamped spring for the App Store sliding glass lens (aqzq1X_EuFY): subtle ~2.5% settle overshoot. */
+    --ease-spring-lens: cubic-bezier(0.22, 1.14, 0.36, 1);
 
     color-scheme: light;
   }
@@ -701,6 +703,11 @@
     transform: scale(0.955);
     box-shadow: inset 0 1px 0.5px var(--glass-specular-top);
   }
+  /* Mobile bottom tab items delegate press/glide highlight to the sliding glass lens (no stray ring on press). */
+  .glass-tab-item:active {
+    transform: scale(0.97);
+    box-shadow: none;
+  }
 
   @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
     .glass,
@@ -722,6 +729,7 @@
       background-image: none;
     }
     .glass-pill-lens { backdrop-filter: none; }
+    .glass-lens-halo { display: none; }
   }
 
   @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
@@ -738,7 +746,8 @@
     .glass-bar::before,
     .glass-sheet::before,
     .glass-bar::after,
-    .glass-sheet::after {
+    .glass-sheet::after,
+    .glass-lens-halo {
       display: none;
     }
     .glass-hud {
@@ -787,43 +796,114 @@
   html[data-reduce-transparency="true"] .glass-pill-lens {
     backdrop-filter: none;
   }
+  html[data-transparency="solid"] .glass-lens-halo,
+  html[data-reduce-transparency="true"] .glass-lens-halo {
+    display: none;
+  }
 
-  /* Grow-from-source sheet motion calibrated to iOS 26.2 Liquid Glass (0sf0EiTHmQw):
-     snappy 320ms spring emerge directly from trigger origin, brisk 210ms collapse. */
+  /* Grow-from-source sheet motion calibrated to iOS 26.2 RC Liquid Glass (0sf0EiTHmQw, 0.2s frames t=3.0..4.2s):
+     compact droplet emerges from trigger origin, height blooms ahead of width with early content legibility,
+     peaks with a gentle ~1.8% elastic overshoot, and settles calmly (340ms open / 210ms brisk collapse). */
   .glass-sheet-grow[data-state="open"] {
-    animation: glass-sheet-in 320ms var(--ease-spring) both;
+    animation: glass-sheet-in 340ms var(--ease-out) both;
   }
   .glass-sheet-grow[data-state="closed"] {
     animation: glass-sheet-out 210ms var(--ease-in) both;
   }
   @keyframes glass-sheet-in {
-    from { opacity: 0; transform: translate3d(6px, 20px, 0) scale(0.86); }
-    to   { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+    0%   { opacity: 0; transform: translate3d(10px, 24px, 0) scaleX(0.68) scaleY(0.54); }
+    45%  { opacity: 1; transform: translate3d(2px, 4px, 0) scaleX(0.92) scaleY(0.96); }
+    74%  { opacity: 1; transform: translate3d(0, -1px, 0) scaleX(1.012) scaleY(1.018); }
+    100% { opacity: 1; transform: translate3d(0, 0, 0) scaleX(1) scaleY(1); }
   }
   @keyframes glass-sheet-out {
-    from { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
-    to   { opacity: 0; transform: translate3d(4px, 14px, 0) scale(0.91); }
+    from { opacity: 1; transform: translate3d(0, 0, 0) scaleX(1) scaleY(1); }
+    to   { opacity: 0; transform: translate3d(8px, 18px, 0) scaleX(0.78) scaleY(0.72); }
   }
 
-  /* iOS 26 Liquid Glass tab droplet stretch-morph (aqzq1X_EuFY):
-     alternating GPU-only keyframes avoid DOM remounts while re-triggering on every tab glide. */
-  .glass-pill-droplet-a {
-    animation: glass-pill-droplet-a 280ms var(--ease-spring) both;
+  /* App Store iOS 26 sliding, lifting, stretching glass lens (aqzq1X_EuFY, 0.2s frames t=5.8..9.6s):
+     At rest, sits flush inside the floating tab bar. On tap or thumb-scrub, lifts & expands past the
+     bar's top/bottom edges (scaleY 1.18, scaleX 1.24), shifts optically into a clearer refractive lens
+     with a crisp luminous top/bottom double rim (GPU-only opacity layer), then springs smoothly back in. */
+  .glass-lens {
+    position: relative;
+    transform-origin: center;
   }
-  .glass-pill-droplet-b {
-    animation: glass-pill-droplet-b 280ms var(--ease-spring) both;
+  .glass-lens-halo {
+    position: absolute;
+    inset: -1px;
+    border-radius: inherit;
+    pointer-events: none;
+    background: linear-gradient(
+      180deg,
+      rgb(255 255 255 / 0.42) 0%,
+      rgb(255 255 255 / 0.14) 26%,
+      rgb(255 255 255 / 0.05) 55%,
+      rgb(255 255 255 / 0.24) 100%
+    );
+    border: 1.5px solid rgb(255 255 255 / 0.88);
+    box-shadow:
+      inset 0 2px 3px rgb(255 255 255 / 0.72),
+      inset 0 -2px 3px rgb(255 255 255 / 0.32),
+      0 8px 24px -4px rgb(0 0 0 / 0.22),
+      0 0 0 1px rgb(255 255 255 / 0.22);
+    opacity: 0;
+    will-change: opacity;
+    transition: opacity 150ms var(--ease-out);
   }
-  @keyframes glass-pill-droplet-a {
+  .dark .glass-lens-halo {
+    background: linear-gradient(
+      180deg,
+      rgb(255 255 255 / 0.26) 0%,
+      rgb(255 255 255 / 0.09) 30%,
+      rgb(255 255 255 / 0.04) 60%,
+      rgb(255 255 255 / 0.16) 100%
+    );
+    border-color: rgb(255 255 255 / 0.58);
+    box-shadow:
+      inset 0 2px 3px rgb(255 255 255 / 0.46),
+      inset 0 -1.5px 3px rgb(255 255 255 / 0.18),
+      0 10px 28px -4px rgb(0 0 0 / 0.58),
+      0 0 14px rgb(255 255 255 / 0.12);
+  }
+  .glass-lens[data-scrubbing="true"] .glass-lens-halo {
+    opacity: 1;
+  }
+  .glass-lens-glide-a {
+    animation: glass-lens-glide-a 360ms var(--ease-out) both;
+  }
+  .glass-lens-glide-b {
+    animation: glass-lens-glide-b 360ms var(--ease-out) both;
+  }
+  .glass-lens-glide-a .glass-lens-halo {
+    animation: glass-lens-halo-a 360ms var(--ease-out) both;
+  }
+  .glass-lens-glide-b .glass-lens-halo {
+    animation: glass-lens-halo-b 360ms var(--ease-out) both;
+  }
+  @keyframes glass-lens-glide-a {
     0%   { transform: scaleX(1) scaleY(1); }
-    36%  { transform: scaleX(1.16) scaleY(0.91); }
-    72%  { transform: scaleX(0.97) scaleY(1.03); }
+    32%  { transform: scaleX(1.24) scaleY(1.36); }
+    68%  { transform: scaleX(0.97) scaleY(1.03); }
     100% { transform: scaleX(1) scaleY(1); }
   }
-  @keyframes glass-pill-droplet-b {
+  @keyframes glass-lens-glide-b {
     0%   { transform: scaleX(1) scaleY(1); }
-    36%  { transform: scaleX(1.16) scaleY(0.91); }
-    72%  { transform: scaleX(0.97) scaleY(1.03); }
+    32%  { transform: scaleX(1.24) scaleY(1.36); }
+    68%  { transform: scaleX(0.97) scaleY(1.03); }
     100% { transform: scaleX(1) scaleY(1); }
+  }
+  @keyframes glass-lens-halo-a {
+    0%   { opacity: 0; }
+    24%  { opacity: 1; }
+    62%  { opacity: 0.78; }
+    100% { opacity: 0; }
+  }
+  @keyframes glass-lens-halo-b {
+    0%   { opacity: 0; }
+    24%  { opacity: 1; }
+    62%  { opacity: 0.78; }
+    100% { opacity: 0; }
   }
 
   /* GPU-composited sidebar expand/collapse spring settle (F18):
@@ -1067,13 +1147,18 @@
     .vms-beacon,
     .vms-chevron,
     .vms-line,
-    .glass-pill-droplet-a,
-    .glass-pill-droplet-b,
+    .glass-lens-glide-a,
+    .glass-lens-glide-b,
+    .glass-lens-glide-a .glass-lens-halo,
+    .glass-lens-glide-b .glass-lens-halo,
     .sidebar-rail-settle,
     .sidebar-label-in {
       animation: none !important;
       opacity: 1 !important;
       transform: none !important;
+    }
+    .glass-lens-halo {
+      opacity: 0 !important;
     }
   }
   .egg-spark {
