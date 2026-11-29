@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { CheckCircle } from "@/components/ui/icons";
+import { CheckCircle, Info } from "@/components/ui/icons";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -10,7 +10,7 @@ import { useLanguage } from "@/hooks/useLanguage";
 import { useMockStats } from "@/hooks/useProgressStats";
 import { useAuthStore } from "@/stores/authStore";
 import { clearProgress, loadProgress, PROGRESS_SCOPES } from "@/lib/testProgress";
-import { MOCK_TIME_LIMIT } from "@/lib/constants";
+import { MOCK_PASS_MARK, MOCK_TIME_LIMIT, MOCK_TOTAL_QUESTIONS } from "@/lib/constants";
 import type { TranslationKey } from "@/lib/translations";
 import type { LicenseTrack, MockTestResult } from "@/types/database";
 
@@ -373,15 +373,40 @@ export function TestLaunchPanel({ mode, t, onStart }: TestLaunchPanelProps) {
 
         {/* The rules gate the button, so they come before it. */}
         {mode === "mock" && (
-          <section className="panel p-4 sm:p-5">
-            <h2 className="font-heading text-sm font-bold tracking-tight text-foreground sm:text-base">{t("launch.examRules")}</h2>
-            <ul className="mt-2 space-y-1.5 text-sm text-muted-foreground">
+          <section className="panel p-4 sm:p-5 space-y-3.5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 className="font-heading text-sm font-bold tracking-tight text-foreground sm:text-base">
+                {t("launch.examRules")}
+              </h2>
+              <span className="pill pill-neutral type-figure text-xs">
+                {t("launch.mockFormatBadge", {
+                  total: MOCK_TOTAL_QUESTIONS,
+                  pass: MOCK_PASS_MARK,
+                  minutes: Math.round(MOCK_TIME_LIMIT / 60),
+                })}
+              </span>
+            </div>
+
+            {/* Honest differences between DriveMy practice and the real JPJ KPP01 computer exam (F16) */}
+            <div className="rounded-xl border border-border/80 bg-muted/35 p-3.5 space-y-2">
+              <p className="flex items-center gap-1.5 text-xs font-bold text-foreground">
+                <Info size={15} className="shrink-0 text-brand-ink dark:text-brand" aria-hidden />
+                {t("launch.mockDiffTitle")}
+              </p>
+              <ul className="space-y-1.5 text-xs leading-relaxed text-muted-foreground list-disc pl-4">
+                <li>{t("launch.mockDiffCount", { total: MOCK_TOTAL_QUESTIONS, pass: MOCK_PASS_MARK })}</li>
+                <li>{t("launch.mockDiffColor")}</li>
+                <li>{t("launch.mockDiffOrder")}</li>
+              </ul>
+            </div>
+
+            <ul className="space-y-1.5 text-sm text-muted-foreground">
               <li className="flex gap-2.5">
                 <CheckCircle size={18} weight="duotone" className="mt-px shrink-0 text-brand-ink" aria-hidden />
                 <span>{t("launch.rule3")}</span>
               </li>
             </ul>
-            <div className="mt-3 flex min-h-11 items-center gap-3 border-t border-border pt-2">
+            <div className="flex min-h-11 items-center gap-3 border-t border-border pt-2">
               <Checkbox
                 id="rulesAccepted"
                 checked={rulesAccepted}

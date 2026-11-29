@@ -235,79 +235,80 @@ export function TheoryPage() {
 
   return (
     <Tabs value={activeTab} onValueChange={handleTabChange} className="max-w-6xl mx-auto pb-24 px-4 sm:px-6 lg:px-8">
-      {/* Search and Navigation: solid panel on mobile (keeps <=2 glass layers on phones), sticky floating Liquid Glass bar on md+ */}
-      <div className="panel mt-3 rounded-2xl px-4 py-3.5 md:sticky md:top-3 md:z-20 md:mt-4 md:glass-bar md:px-5 md:py-4">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <h1 className="page-title">
-            {lang === "en" ? "KPP01 theory" : "Teori KPP01"}
-          </h1>
-
-          <div className="flex items-center gap-3 w-full sm:w-auto">
-            <div className="relative flex-1 sm:w-72">
-              <Search
-                size={16}
-                className="pointer-events-none absolute left-3.5 top-1/2 z-10 -translate-y-1/2 text-muted-foreground"
-                aria-hidden="true"
-              />
-              <input
-                type="text"
-                placeholder={
-                  lang === "en"
-                    ? "Search signs, rules, or safety"
-                    : "Cari tanda, undang-undang, keselamatan"
-                }
-                className="relative z-0 w-full h-11 pl-10 pr-12 rounded-xl border border-input bg-card text-base text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring transition-colors"
-                aria-label={
-                  lang === "en"
-                    ? "Search learning topics"
-                    : "Cari topik pembelajaran"
-                }
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-              />
-              {search && (
-                <button
-                  type="button"
-                  onClick={() => setSearch("")}
-                  className="absolute right-0 top-0 z-10 grid h-11 w-11 place-items-center rounded-xl text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring cursor-pointer"
-                  aria-label={lang === "en" ? "Clear search" : "Kosongkan carian"}
-                >
-                  <X size={14} aria-hidden="true" />
-                </button>
-              )}
-            </div>
+      {/* Compact sticky Learn toolbar (Apple HIG / Linear single-band pattern):
+          merges title, 3-topic segmented switcher & search on one slim row at lg+, saving ~80px of viewport height. */}
+      <div className="panel mt-2.5 rounded-2xl px-3.5 py-2.5 md:sticky md:top-3 md:z-20 md:mt-3 md:glass-bar md:px-4 md:py-2.5">
+        <div className="flex flex-col gap-2.5 lg:flex-row lg:items-center lg:justify-between lg:gap-3">
+          <div className="flex items-center justify-between gap-3 lg:shrink-0">
+            <h1 className="font-heading text-lg font-extrabold tracking-tight text-foreground sm:text-xl whitespace-nowrap">
+              {lang === "en" ? "KPP01 theory" : "Teori KPP01"}
+            </h1>
+            <span className="pill pill-neutral type-figure text-[0.72rem] font-bold lg:hidden">
+              {totalMasteredCount}/{roadSigns.length}
+            </span>
           </div>
-        </div>
 
-        {/* Primary Tabs List — single non-wrapping row at 360px+ in EN & BM */}
-        <div className="mt-3">
           <TabsList
             aria-label={lang === "en" ? "Theory topics" : "Topik teori"}
-            className="flex h-auto w-full flex-nowrap items-stretch gap-0.5 rounded-full border border-border/70 bg-muted dark:bg-background p-1 sm:inline-flex sm:w-auto"
+            className="flex h-auto w-full flex-nowrap items-stretch gap-0.5 rounded-full border border-border/70 bg-muted/85 dark:bg-background/80 p-1 lg:w-auto lg:shrink-0"
           >
             <TabsTrigger
               value="signs"
-              className="min-h-11 flex-1 whitespace-nowrap rounded-full border border-transparent px-2 text-[0.72rem] data-[state=active]:border-border/70 data-[state=active]:bg-card data-[state=active]:text-foreground data-[state=active]:shadow-sm dark:data-[state=active]:border-white/20 dark:data-[state=active]:bg-secondary sm:flex-none sm:px-3.5 sm:text-xs"
+              className="min-h-10 flex-1 whitespace-nowrap rounded-full border border-transparent px-2.5 text-[0.75rem] font-semibold transition-[background-color,color,box-shadow] duration-200 data-[state=active]:border-border/70 data-[state=active]:bg-card data-[state=active]:text-foreground data-[state=active]:shadow-xs dark:data-[state=active]:border-white/20 dark:data-[state=active]:bg-secondary lg:flex-none lg:px-3.5 lg:text-xs"
             >
               {lang === "en" ? "Road signs" : "Papan tanda"}
             </TabsTrigger>
             <TabsTrigger
               value="rules"
-              className="min-h-11 flex-1 whitespace-nowrap rounded-full border border-transparent px-2 text-[0.72rem] data-[state=active]:border-border/70 data-[state=active]:bg-card data-[state=active]:text-foreground data-[state=active]:shadow-sm dark:data-[state=active]:border-white/20 dark:data-[state=active]:bg-secondary sm:flex-none sm:px-3.5 sm:text-xs"
+              className="min-h-10 flex-1 whitespace-nowrap rounded-full border border-transparent px-2.5 text-[0.75rem] font-semibold transition-[background-color,color,box-shadow] duration-200 data-[state=active]:border-border/70 data-[state=active]:bg-card data-[state=active]:text-foreground data-[state=active]:shadow-xs dark:data-[state=active]:border-white/20 dark:data-[state=active]:bg-secondary lg:flex-none lg:px-3.5 lg:text-xs"
             >
               {lang === "en" ? "Traffic rules" : "Undang-undang"}
             </TabsTrigger>
             <TabsTrigger
               value="safety"
-              className="min-h-11 flex-[1.25] whitespace-nowrap rounded-full border border-transparent px-2 text-[0.72rem] data-[state=active]:border-border/70 data-[state=active]:bg-card data-[state=active]:text-foreground data-[state=active]:shadow-sm dark:data-[state=active]:border-white/20 dark:data-[state=active]:bg-secondary sm:flex-none sm:px-3.5 sm:text-xs"
+              className="min-h-10 flex-[1.2] whitespace-nowrap rounded-full border border-transparent px-2.5 text-[0.75rem] font-semibold transition-[background-color,color,box-shadow] duration-200 data-[state=active]:border-border/70 data-[state=active]:bg-card data-[state=active]:text-foreground data-[state=active]:shadow-xs dark:data-[state=active]:border-white/20 dark:data-[state=active]:bg-secondary lg:flex-none lg:px-3.5 lg:text-xs"
             >
               {lang === "en" ? "Hazards and safety" : "Keselamatan"}
             </TabsTrigger>
           </TabsList>
+
+          <div className="relative w-full lg:w-60 xl:w-64 lg:shrink-0">
+            <Search
+              size={15}
+              className="pointer-events-none absolute left-3 top-1/2 z-10 -translate-y-1/2 text-muted-foreground"
+              aria-hidden="true"
+            />
+            <input
+              type="text"
+              placeholder={
+                lang === "en"
+                  ? "Search signs or rules"
+                  : "Cari tanda atau peraturan"
+              }
+              className="relative z-0 h-11 lg:h-10 w-full rounded-xl border border-input bg-card pl-9 pr-10 text-sm text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring transition-colors"
+              aria-label={
+                lang === "en"
+                  ? "Search learning topics"
+                  : "Cari topik pembelajaran"
+              }
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+            />
+            {search && (
+              <button
+                type="button"
+                onClick={() => setSearch("")}
+                className="absolute right-0 top-0 z-10 grid h-11 lg:h-10 w-10 place-items-center rounded-xl text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring cursor-pointer"
+                aria-label={lang === "en" ? "Clear search" : "Kosongkan carian"}
+              >
+                <X size={14} aria-hidden="true" />
+              </button>
+            )}
+          </div>
         </div>
       </div>
 
-      <TabsContent value={activeTab} className="mt-6">
+      <TabsContent value={activeTab} key={activeTab} className="mt-5 animate-content-in">
         {rpkHits.length > 0 && (
           <section className="panel mb-6 space-y-3 p-4 sm:p-5" aria-label={lang === "en" ? "Vehicle check steps" : "Langkah pemeriksaan kenderaan"}>
             <h2 className="text-base font-bold font-heading">

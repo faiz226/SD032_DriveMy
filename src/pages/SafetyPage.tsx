@@ -41,6 +41,8 @@ export function SafetyPage({ embedded = false }: { embedded?: boolean }) {
   const [index, setIndex] = useState(0);
   // The option each emergency was answered with; 0 is the KPP answer.
   const [picks, setPicks] = useState<number[]>([]);
+  // Pending selection before the learner taps "Check answer" (prevents mis-taps, F8).
+  const [selectedOption, setSelectedOption] = useState<number | null>(null);
   const feedback = useRef<HTMLHeadingElement>(null);
 
   const finished = picks.length === EMERGENCIES.length && index === EMERGENCIES.length;
@@ -54,7 +56,18 @@ export function SafetyPage({ embedded = false }: { embedded?: boolean }) {
   const restart = () => {
     setOrders(shuffledOrders());
     setPicks([]);
+    setSelectedOption(null);
     setIndex(0);
+  };
+
+  const confirmOption = () => {
+    if (selectedOption === null) return;
+    setPicks((prev) => {
+      const next = [...prev];
+      next[index] = selectedOption;
+      return next;
+    });
+    setSelectedOption(null);
   };
 
   const header = embedded ? (
@@ -131,31 +144,73 @@ export function SafetyPage({ embedded = false }: { embedded?: boolean }) {
         <h2 className="mt-5 text-xl sm:text-2xl">{emergency.situation[language]}</h2>
         <p className="mt-2 text-muted-foreground" id="safety-question">{t("safety.question")}</p>
 
-        <div className="mt-5 grid gap-3" role="group" aria-labelledby="safety-question">
-          {orders[index].map(option => {
+        <div className="mt-5 grid gap-3.5" role="radiogroup" aria-labelledby="safety-question">
+          {orders[index].map((option, slot) => {
             const isKpp = option === 0;
             const isPick = option === pick;
+            const isSelected = !answered && selectedOption === option;
             return (
               <button
                 key={option}
                 type="button"
+                role="radio"
                 disabled={answered}
-                aria-pressed={isPick}
-                onClick={() => setPicks(prev => { const next = [...prev]; next[index] = option; return next; })}
+                aria-checked={answered ? isPick : isSelected}
+                onClick={() => setSelectedOption(option)}
                 className={cn(
                   "tile flex min-h-14 w-full items-start gap-3 rounded-xl p-4 text-left disabled:cursor-default",
+                  !answered && isSelected && "tile-selected ring-2 ring-brand/40",
                   answered && isKpp && "tile-done",
                   answered && isPick && !isKpp && "tile-fail",
                   answered && !isKpp && !isPick && "opacity-60",
                 )}
               >
-                {answered && isKpp && <CheckCircle size={20} className="mt-0.5 shrink-0 text-success" aria-label={t("safety.kppAnswer")} />}
-                {answered && isPick && !isKpp && <XCircle size={20} className="mt-0.5 shrink-0 text-destructive" aria-label={t("safety.yourAnswer")} />}
+                {answered && isKpp ? (
+                  <CheckCircle size={20} className="mt-0.5 shrink-0 text-success" aria-label={t("safety.kppAnswer")} />
+                ) : answered && isPick && !isKpp ? (
+                  <XCircle size={20} className="mt-0.5 shrink-0 text-destructive" aria-label={t("safety.yourAnswer")} />
+                ) : (
+                  <span
+                    aria-hidden="true"
+                    className={cn(
+                      "type-figure mt-0.5 grid h-6 w-6 shrink-0 place-items-center rounded-md border text-xs font-bold transition-colors",
+                      isSelected
+                        ? "border-brand-ink bg-brand text-brand-foreground"
+                        : "border-border bg-muted text-muted-foreground",
+                    )}
+                  >
+                    {String.fromCharCode(65 + slot)}
+                  </span>
+                )}
                 <span>{emergency.options[option][language]}</span>
               </button>
             );
           })}
         </div>
+
+        {!answered && (
+          <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4">
+            <p className="text-xs text-muted-foreground">
+              {selectedOption !== null
+                ? language === "ms"
+                  ? "Tekan Semak jawapan untuk mengesahkan pilihan anda."
+                  : "Tap Check answer to lock in your choice."
+                : language === "ms"
+                  ? "Pilih satu tindakan dahulu, kemudian sahkan."
+                  : "Select an action first, then confirm."}
+            </p>
+            <Button
+              type="button"
+              variant="brand"
+              size="lg"
+              className="min-h-11 w-full sm:w-auto"
+              disabled={selectedOption === null}
+              onClick={confirmOption}
+            >
+              {language === "ms" ? "Semak jawapan" : "Check answer"}
+            </Button>
+          </div>
+        )}
 
         <div aria-live="polite">
           {answered && (
@@ -166,7 +221,7 @@ export function SafetyPage({ embedded = false }: { embedded?: boolean }) {
               </h3>
               <p className="font-bold">{t("safety.steps")}</p>
               <Steps emergency={emergency} />
-              <Button variant="brand" size="lg" className="mt-2 w-full sm:w-auto" onClick={() => setIndex(index + 1)}>
+              <Button variant="brand" size="lg" className="mt-2 w-full sm:w-auto" onClick={() => { setSelectedOption(null); setIndex(index + 1); }}>
                 {last ? t("safety.finish") : t("safety.next")}
                 <ArrowRight aria-hidden="true" />
               </Button>

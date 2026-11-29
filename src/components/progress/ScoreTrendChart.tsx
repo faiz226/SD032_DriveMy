@@ -14,22 +14,26 @@ interface ScoreTrendChartProps {
   label: string;
   /** Only the most recent attempts are drawn. */
   limit: number;
-  /** Percentage drawn as a dashed line, e.g. 84 for the KPP pass mark (42/50). */
+  /** Percentage drawn as a dashed line, e.g. 80 for the KPP pass mark (56/70). */
   passMark?: number;
 }
 
-/** Scores over time for quizzes or mock tests, on a zero baseline. */
+/** Scores over time for quizzes or mock tests, with explicit pass-mark key and latest delta (F13). */
 export function ScoreTrendChart({ data, label, limit, passMark }: ScoreTrendChartProps) {
   const { t, language } = useLanguage();
-  const points = data.slice(-limit).map(d => ({
+  const points = data.slice(-limit).map((d) => ({
     date: new Date(d.date),
     score: d.score,
     title: d.title,
-    // A transparent series at the pass mark keeps it inside the y-domain even
-    // when every score sits below it, so the dashed line is always drawn.
     ...(passMark === undefined ? {} : { passMark }),
   }));
-  const dateLabel = (date: Date) => date.toLocaleDateString(language === "ms" ? "ms-MY" : "en-MY", { day: "numeric", month: "short", year: "numeric" });
+  const latest = points[points.length - 1];
+  const dateLabel = (date: Date) =>
+    date.toLocaleDateString(language === "ms" ? "ms-MY" : "en-MY", {
+      day: "numeric",
+      month: "short",
+      year: "numeric",
+    });
 
   return (
     <ChartFigure
@@ -37,27 +41,47 @@ export function ScoreTrendChart({ data, label, limit, passMark }: ScoreTrendChar
       note={passMark === undefined ? undefined : t("progress.chart.passMarkNote", { value: passMark })}
       table={{
         columns: [t("progress.chart.date"), t("progress.chart.score")],
-        rows: points.map(point => [point.title ? `${dateLabel(point.date)} · ${point.title}` : dateLabel(point.date), `${point.score}%`]),
+        rows: points.map((point) => [
+          point.title ? `${dateLabel(point.date)} · ${point.title}` : dateLabel(point.date),
+          `${point.score}%`,
+        ]),
       }}
     >
-      {/* A fixed height, not bklit's aspectRatio: at 5 / 2 a phone-width panel
-          left 73px for six 0–100% ticks. "" drops bklit's inline ratio. */}
-      <LineChart data={points} aspectRatio="" className="h-56" margin={{ top: 16, right: 16, bottom: 32, left: 40 }}>
+      <div className="mb-2 flex flex-wrap items-center justify-between gap-2 text-xs">
+        <span className="font-semibold text-foreground">{label}</span>
+        <div className="flex flex-wrap items-center gap-3 text-muted-foreground">
+          {latest && (
+            <span className="inline-flex items-center gap-1.5 font-semibold text-foreground tabular-nums">
+              <span aria-hidden="true" className="h-2 w-2 rounded-full bg-brand" />
+              {language === "ms" ? `Terkini ${latest.score}%` : `Latest ${latest.score}%`}
+            </span>
+          )}
+          {passMark !== undefined && (
+            <span className="inline-flex items-center gap-1.5 tabular-nums">
+              <span aria-hidden="true" className="inline-block w-4 border-t-2 border-dashed border-foreground/70" />
+              {language === "ms" ? `Lulus ${passMark}%` : `Pass ${passMark}%`}
+            </span>
+          )}
+        </div>
+      </div>
+
+      {/* Compact height prevents empty vertical dead space while keeping 0–100% ticks readable on phones. */}
+      <LineChart data={points} aspectRatio="" className="h-48 sm:h-52" margin={{ top: 14, right: 16, bottom: 28, left: 40 }}>
         <Grid
           horizontal
           strokeDasharray="2 6"
           highlightRowValues={passMark === undefined ? undefined : [passMark]}
           highlightRowStroke="oklch(var(--foreground))"
-          highlightRowStrokeDasharray="8 6"
-          highlightRowStrokeOpacity={0.8}
+          highlightRowStrokeDasharray="6 5"
+          highlightRowStrokeOpacity={0.75}
         />
         {passMark !== undefined && <Line dataKey="passMark" stroke="transparent" animate={false} fadeEdges={false} showHighlight={false} />}
         <Line dataKey="score" stroke="var(--chart-line-primary)" curve={curveMonotoneX} animate={false} fadeEdges={false} showMarkers />
-        <YAxis formatValue={value => `${Math.round(value)}%`} />
+        <YAxis formatValue={(value) => `${Math.round(value)}%`} />
         <XAxis />
         <ChartTooltip
           showDatePill={false}
-          rows={point => [{ color: "var(--chart-line-primary)", label: t("progress.chart.score"), value: `${point.score as number}%` }]}
+          rows={(point) => [{ color: "var(--chart-line-primary)", label: t("progress.chart.score"), value: `${point.score as number}%` }]}
         />
       </LineChart>
     </ChartFigure>

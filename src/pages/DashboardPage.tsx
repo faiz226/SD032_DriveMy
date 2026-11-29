@@ -8,6 +8,7 @@ import { getRecentActivity, type ActivityEvent } from "@/services/analytics.serv
 import { GantrySign } from "@/components/dashboard/GantrySign";
 import { JourneyRoad } from "@/components/shared/JourneyRoad";
 import { VmsBoard } from "@/components/dashboard/VmsBoard";
+import { TrustProofPanel } from "@/components/dashboard/TrustProofPanel";
 import { TollPlaza, type Lane } from "@/components/dashboard/TollPlaza";
 import { Skeleton } from "@/components/ui/skeleton";
 import { LoadError } from "@/components/shared/LoadError";
@@ -138,7 +139,7 @@ export function DashboardView({ name, score, parts, model, activity }: Dashboard
           : <p className="panel px-6 py-5 text-muted-foreground">{t("dashboard.noActivityDesc")}</p>}
       </section>
 
-      <p className="mt-8 rounded-2xl border border-border bg-card px-5 py-3.5 text-sm leading-relaxed text-muted-foreground">{t("dashboard.note")}</p>
+      <TrustProofPanel />
     </div>
   );
 }

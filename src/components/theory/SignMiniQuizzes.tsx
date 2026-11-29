@@ -17,6 +17,7 @@ interface Round {
   ids: string[];
   index: number;
   options: string[];
+  selected: string | null;
   picked: string | null;
   right: number;
 }
@@ -48,11 +49,17 @@ export function SignMiniQuizzes({ lang, learnt, onChange }: SignMiniQuizzesProps
     const ids = pickRound(poolOf(idsOf(category), learnt));
     if (!ids.length) return;
     setFinished(null);
-    setRound({ category, ids, index: 0, options: pickOptions(ids[0], idsOf(category), allIds), picked: null, right: 0 });
+    setRound({ category, ids, index: 0, options: pickOptions(ids[0], idsOf(category), allIds), selected: null, picked: null, right: 0 });
   };
 
-  const pick = (id: string) => {
+  const selectOption = (id: string) => {
     if (!round || round.picked) return;
+    setRound({ ...round, selected: id });
+  };
+
+  const confirmPick = () => {
+    if (!round || round.picked || !round.selected) return;
+    const id = round.selected;
     const correct = id === round.ids[round.index];
     onChange(recordAnswer(learnt, round.ids[round.index], correct));
     setRound({ ...round, picked: id, right: round.right + (correct ? 1 : 0) });
@@ -66,7 +73,7 @@ export function SignMiniQuizzes({ lang, learnt, onChange }: SignMiniQuizzesProps
       setRound(null);
       return;
     }
-    setRound({ ...round, index, picked: null, options: pickOptions(round.ids[index], idsOf(round.category), allIds) });
+    setRound({ ...round, index, selected: null, picked: null, options: pickOptions(round.ids[index], idsOf(round.category), allIds) });
   };
 
   const label = (category: RoadSignCategory) => {
@@ -89,21 +96,47 @@ export function SignMiniQuizzes({ lang, learnt, onChange }: SignMiniQuizzesProps
         <p className="text-sm font-semibold leading-snug text-foreground sm:text-base">
           {en ? `Which sign means “${sign.meaning}”?` : `Papan tanda manakah bermaksud “${sign.meaningMs}”?`}
         </p>
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        <div className="grid grid-cols-2 gap-3.5 sm:grid-cols-4 sm:gap-4" role="radiogroup" aria-label={en ? "Sign choices" : "Pilihan papan tanda"}>
           {round.options.map((id, slot) => {
             const option = byId.get(id)!;
             const isRight = id === sign.id;
             const isPicked = id === round.picked;
-            const state = answered ? (isRight ? "border-success bg-success/10" : isPicked ? "border-destructive bg-destructive/10" : "") : "";
+            const isSelected = !answered && id === round.selected;
+            const state = answered
+              ? isRight
+                ? "tile-done"
+                : isPicked
+                  ? "tile-fail"
+                  : "opacity-55"
+              : isSelected
+                ? "tile-selected ring-2 ring-brand/40"
+                : "";
             return (
               <button
                 key={id}
                 type="button"
+                role="radio"
+                aria-checked={answered ? isPicked : isSelected}
                 disabled={answered}
-                onClick={() => pick(id)}
-                className={`tile flex h-36 cursor-pointer flex-col items-center justify-center gap-2 p-3 disabled:cursor-default ${state}`}
+                onClick={() => selectOption(id)}
+                className={`tile relative flex h-40 cursor-pointer flex-col items-center justify-center gap-2.5 p-3.5 disabled:cursor-default ${state}`}
               >
-                <img src={option.img} alt={en ? `Sign option ${slot + 1}` : `Pilihan tanda ${slot + 1}`} className="max-h-[72px] max-w-[72px] object-contain" loading="lazy" />
+                <span
+                  aria-hidden="true"
+                  className={`type-figure absolute top-2 left-2 grid h-6 w-6 place-items-center rounded-md border text-[11px] font-bold ${
+                    isSelected
+                      ? "border-brand-ink bg-brand text-brand-foreground"
+                      : "border-border bg-muted text-muted-foreground"
+                  }`}
+                >
+                  {String.fromCharCode(65 + slot)}
+                </span>
+                <img src={option.img} alt={en ? `Sign option ${slot + 1}` : `Pilihan tanda ${slot + 1}`} className="max-h-[76px] max-w-[76px] object-contain" loading="lazy" />
+                {isSelected && (
+                  <span className="text-[0.75rem] font-bold text-brand-ink dark:text-brand">
+                    {en ? "Selected" : "Dipilih"}
+                  </span>
+                )}
                 {answered && isRight && (
                   <span className="flex items-center gap-1 text-[0.8125rem] font-bold text-success">
                     <Check size={13} aria-hidden="true" />
@@ -120,8 +153,30 @@ export function SignMiniQuizzes({ lang, learnt, onChange }: SignMiniQuizzesProps
             );
           })}
         </div>
-        {answered && (
-          <div className="flex flex-wrap items-center justify-between gap-3" role="status">
+        {!answered ? (
+          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-3">
+            <p className="text-xs text-muted-foreground">
+              {round.selected
+                ? en
+                  ? "Tap Check answer to lock in your choice."
+                  : "Tekan Semak jawapan untuk mengesahkan pilihan anda."
+                : en
+                  ? "Select a sign, then confirm your answer."
+                  : "Pilih satu papan tanda, kemudian sahkan jawapan anda."}
+            </p>
+            <Button
+              type="button"
+              variant="brand"
+              size="sm"
+              className="min-h-11 px-5"
+              disabled={!round.selected}
+              onClick={confirmPick}
+            >
+              {en ? "Check answer" : "Semak jawapan"}
+            </Button>
+          </div>
+        ) : (
+          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-3" role="status">
             <p className="text-xs text-muted-foreground">
               {gotIt
                 ? en ? "Learnt. It leaves your quiz pool." : "Dipelajari. Ia keluar daripada kumpulan kuiz anda."

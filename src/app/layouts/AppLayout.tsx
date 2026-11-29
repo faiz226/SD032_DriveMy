@@ -7,7 +7,6 @@ import {
   List,
   X,
   CaretLeft,
-  CaretRight,
   SquaresFour,
   Translate,
   Sun,
@@ -117,10 +116,11 @@ function ThemeToggleButton({ className, flat = false }: { className?: string; fl
 
 interface SideNavLinkProps {
   item: NavItem;
+  collapsed?: boolean;
   onClick?: () => void;
 }
 
-function SideNavLink({ item, onClick }: SideNavLinkProps) {
+function SideNavLink({ item, collapsed = false, onClick }: SideNavLinkProps) {
   const { t } = useLanguage();
   const label = t(item.labelKey);
 
@@ -129,9 +129,12 @@ function SideNavLink({ item, onClick }: SideNavLinkProps) {
       to={item.href}
       end={item.end}
       onClick={onClick}
+      aria-label={collapsed ? label : undefined}
+      title={collapsed ? label : undefined}
       className={({ isActive }) =>
         cn(
-          "glass-control relative flex min-w-0 items-center gap-3 px-3.5 h-11 rounded-xl no-underline",
+          "glass-control relative flex min-w-0 items-center h-11 rounded-xl no-underline overflow-hidden",
+          collapsed ? "w-11 justify-center px-0 gap-0" : "w-full px-3.5 gap-3",
           "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
           isActive ? "glass-ink font-semibold" : "glass-muted font-medium hover:text-foreground"
         )
@@ -151,7 +154,13 @@ function SideNavLink({ item, onClick }: SideNavLinkProps) {
           >
             {withWeight(item.icon, isActive ? "bold" : "regular")}
           </span>
-          <span className="relative z-10 min-w-0 text-sm tracking-tight whitespace-nowrap overflow-hidden text-ellipsis">
+          <span
+            aria-hidden={collapsed || undefined}
+            className={cn(
+              "relative z-10 min-w-0 text-sm tracking-tight whitespace-nowrap overflow-hidden text-ellipsis",
+              collapsed ? "hidden" : "sidebar-label-in"
+            )}
+          >
             {label}
           </span>
           {isActive && <span className="sr-only">{t("a11y.currentPage")}</span>}
@@ -200,7 +209,7 @@ function Sidebar({ onClose, isMobile = false, collapsed = false, onToggleCollaps
     <div
       className={cn(
         "flex h-full w-full flex-col overflow-hidden",
-        !isMobile && "glass-bar rounded-2xl"
+        !isMobile && "glass-bar rounded-2xl will-change-transform"
       )}
     >
       <div
@@ -228,13 +237,16 @@ function Sidebar({ onClose, isMobile = false, collapsed = false, onToggleCollaps
               type="button"
               onClick={onToggleCollapse}
               aria-label={collapsed ? t("a11y.expandSidebar") : t("a11y.collapseSidebar")}
+              aria-expanded={!collapsed}
               className="glass-control glass-muted inline-flex h-11 w-11 items-center justify-center rounded-full hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
-              {collapsed ? (
-                <CaretRight className="h-5 w-5" aria-hidden />
-              ) : (
-                <CaretLeft className="h-5 w-5" aria-hidden />
-              )}
+              <CaretLeft
+                className={cn(
+                  "h-5 w-5 transition-transform [transition-duration:220ms] [transition-timing-function:var(--ease-spring)] motion-reduce:transition-none",
+                  collapsed && "rotate-180"
+                )}
+                aria-hidden
+              />
             </button>
           )}
           {isMobile && (
@@ -250,136 +262,70 @@ function Sidebar({ onClose, isMobile = false, collapsed = false, onToggleCollaps
         </div>
       </div>
 
+      <nav
+        className={cn(
+          "flex-1 overflow-y-auto overflow-x-hidden py-3 space-y-1",
+          collapsed && !isMobile ? "flex flex-col items-center px-2" : "px-2.5"
+        )}
+        aria-label="Main navigation"
+      >
+        {NAV_ITEMS.map((item) => (
+          <SideNavLink key={item.href} item={item} collapsed={collapsed && !isMobile} onClick={onClose} />
+        ))}
+      </nav>
+
+      <div
+        className={cn(
+          "h-px shrink-0 bg-foreground/10 dark:bg-white/10",
+          collapsed && !isMobile ? "mx-auto my-2 w-8" : "mx-3"
+        )}
+        aria-hidden
+      />
+
       {collapsed && !isMobile ? (
-        <div className="flex flex-1 flex-col items-center justify-between overflow-y-auto py-3 px-2">
-          <nav className="flex flex-col items-center gap-1" aria-label="Main navigation">
-            {NAV_ITEMS.map((item) => {
-              const label = t(item.labelKey);
-              return (
-                <NavLink
-                  key={item.href}
-                  to={item.href}
-                  end={item.end}
-                  aria-label={label}
-                  title={label}
-                  className={({ isActive }) =>
-                    cn(
-                      "glass-control relative inline-flex h-11 w-11 items-center justify-center rounded-xl no-underline",
-                      "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                      isActive ? "glass-ink" : "glass-muted hover:text-foreground"
-                    )
-                  }
-                >
-                  {({ isActive }) => (
-                    <>
-                      {isActive && (
-                        <span
-                          aria-hidden="true"
-                          className="glass-pill pointer-events-none absolute inset-0 rounded-xl"
-                        />
-                      )}
-                      <span
-                        aria-hidden
-                        className={cn("relative z-10", isActive && "glass-accent-icon")}
-                      >
-                        {withWeight(item.icon, isActive ? "bold" : "regular")}
-                      </span>
-                      {isActive && <span className="sr-only">{t("a11y.currentPage")}</span>}
-                    </>
-                  )}
-                </NavLink>
-              );
-            })}
-          </nav>
+        <div className="flex flex-col items-center gap-1 py-2.5 px-2">
+          {UTILITY_ITEMS.map((item) => (
+            <SideNavLink key={item.href} item={item} collapsed onClick={onClose} />
+          ))}
 
-          <div className="my-2 h-px w-8 shrink-0 bg-foreground/10 dark:bg-white/10" aria-hidden />
+          <button
+            type="button"
+            onClick={handleThemeToggle}
+            aria-label={themeTooltip}
+            title={themeTooltip}
+            className="glass-control glass-muted inline-flex h-11 w-11 items-center justify-center rounded-xl hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            <SwapIcon id={isDark ? "sun" : "moon"}>
+              {isDark ? (
+                <Sun className="h-5 w-5" aria-hidden />
+              ) : (
+                <Moon className="h-5 w-5" aria-hidden />
+              )}
+            </SwapIcon>
+          </button>
 
-          <div className="flex flex-col items-center gap-1">
-            {UTILITY_ITEMS.map((item) => {
-              const label = t(item.labelKey);
-              return (
-                <NavLink
-                  key={item.href}
-                  to={item.href}
-                  end={item.end}
-                  aria-label={label}
-                  title={label}
-                  className={({ isActive }) =>
-                    cn(
-                      "glass-control relative inline-flex h-11 w-11 items-center justify-center rounded-xl no-underline",
-                      "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                      isActive ? "glass-ink" : "glass-muted hover:text-foreground"
-                    )
-                  }
-                >
-                  {({ isActive }) => (
-                    <>
-                      {isActive && (
-                        <span
-                          aria-hidden="true"
-                          className="glass-pill pointer-events-none absolute inset-0 rounded-xl"
-                        />
-                      )}
-                      <span
-                        aria-hidden
-                        className={cn("relative z-10", isActive && "glass-accent-icon")}
-                      >
-                        {withWeight(item.icon, isActive ? "bold" : "regular")}
-                      </span>
-                      {isActive && <span className="sr-only">{t("a11y.currentPage")}</span>}
-                    </>
-                  )}
-                </NavLink>
-              );
-            })}
+          <button
+            type="button"
+            onClick={handleLangToggle}
+            aria-label={t("a11y.toggleLanguage")}
+            title={language === "en" ? "Bahasa Malaysia" : "English"}
+            className="glass-control glass-muted inline-flex h-11 w-11 items-center justify-center rounded-xl hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            <Translate weight="regular" className="h-5 w-5" aria-hidden />
+          </button>
 
-            <button
-              type="button"
-              onClick={handleThemeToggle}
-              aria-label={themeTooltip}
-              title={themeTooltip}
-              className="glass-control glass-muted inline-flex h-11 w-11 items-center justify-center rounded-xl hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-            >
-              <SwapIcon id={isDark ? "sun" : "moon"}>
-                {isDark ? (
-                  <Sun className="h-5 w-5" aria-hidden />
-                ) : (
-                  <Moon className="h-5 w-5" aria-hidden />
-                )}
-              </SwapIcon>
-            </button>
-
-            <button
-              type="button"
-              onClick={handleLangToggle}
-              aria-label={t("a11y.toggleLanguage")}
-              title={language === "en" ? "Bahasa Malaysia" : "English"}
-              className="glass-control glass-muted inline-flex h-11 w-11 items-center justify-center rounded-xl hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-            >
-              <Translate weight="regular" className="h-5 w-5" aria-hidden />
-            </button>
-
-            <button
-              type="button"
-              onClick={handleSignOut}
-              aria-label={t("nav.signOut")}
-              title={t("nav.signOut")}
-              className="glass-control inline-flex h-11 w-11 items-center justify-center rounded-xl text-destructive hover:bg-destructive/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-            >
-              <SignOut weight="regular" className="h-5 w-5" aria-hidden />
-            </button>
-          </div>
+          <button
+            type="button"
+            onClick={handleSignOut}
+            aria-label={t("nav.signOut")}
+            title={t("nav.signOut")}
+            className="glass-control inline-flex h-11 w-11 items-center justify-center rounded-xl text-destructive hover:bg-destructive/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            <SignOut weight="regular" className="h-5 w-5" aria-hidden />
+          </button>
         </div>
       ) : (
         <>
-          <nav className="flex-1 overflow-y-auto py-3 px-2.5 space-y-1" aria-label="Main navigation">
-            {NAV_ITEMS.map((item) => (
-              <SideNavLink key={item.href} item={item} onClick={onClose} />
-            ))}
-          </nav>
-
-          <div className="mx-3 h-px bg-foreground/10 dark:bg-white/10" aria-hidden />
-
           <div className="py-2.5 px-2.5 space-y-1">
             {UTILITY_ITEMS.map((item) => (
               <SideNavLink key={item.href} item={item} onClick={onClose} />
@@ -451,13 +397,20 @@ function MobileBottomNav() {
       className="glass-bar fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-30 grid md:hidden grid-cols-5 items-center rounded-full p-1.5"
       aria-label="Mobile navigation"
     >
-      {/* Single GPU-composited active capsule: morphs via translate3d spring (ui-motion-craft toggle: 240ms) */}
+      {/* Single GPU-composited active capsule: glides via translate3d spring + inner iOS 26 droplet stretch-morph (aqzq1X_EuFY) */}
       {activeTabIndex >= 0 && (
         <span
           aria-hidden="true"
-          className="glass-pill pointer-events-none absolute top-1.5 bottom-1.5 left-1.5 w-[calc((100%-0.75rem)/5)] rounded-full transition-transform [transition-duration:var(--motion-toggle)] ease-spring will-change-transform"
+          className="pointer-events-none absolute top-1.5 bottom-1.5 left-1.5 w-[calc((100%-0.75rem)/5)] transition-transform [transition-duration:280ms] ease-spring will-change-transform motion-reduce:transition-none"
           style={{ transform: `translate3d(${activeTabIndex * 100}%, 0, 0)` }}
-        />
+        >
+          <span
+            className={cn(
+              "glass-pill block h-full w-full rounded-full will-change-transform",
+              activeTabIndex % 2 === 0 ? "glass-pill-droplet-a" : "glass-pill-droplet-b"
+            )}
+          />
+        </span>
       )}
 
       {MOBILE_TABS.map((item) => (

@@ -788,20 +788,69 @@
     backdrop-filter: none;
   }
 
-  /* Grow-from-source sheet motion (ui-motion-craft: open 340ms spring, close 230ms ease-in). */
+  /* Grow-from-source sheet motion calibrated to iOS 26.2 Liquid Glass (0sf0EiTHmQw):
+     snappy 320ms spring emerge directly from trigger origin, brisk 210ms collapse. */
   .glass-sheet-grow[data-state="open"] {
-    animation: glass-sheet-in var(--motion-sheet-open) var(--ease-spring) both;
+    animation: glass-sheet-in 320ms var(--ease-spring) both;
   }
   .glass-sheet-grow[data-state="closed"] {
-    animation: glass-sheet-out var(--motion-sheet-close) var(--ease-in) both;
+    animation: glass-sheet-out 210ms var(--ease-in) both;
   }
   @keyframes glass-sheet-in {
-    from { opacity: 0; transform: translate3d(0, 18px, 0) scale(0.92); }
+    from { opacity: 0; transform: translate3d(6px, 20px, 0) scale(0.86); }
     to   { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
   }
   @keyframes glass-sheet-out {
     from { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
-    to   { opacity: 0; transform: translate3d(0, 12px, 0) scale(0.94); }
+    to   { opacity: 0; transform: translate3d(4px, 14px, 0) scale(0.91); }
+  }
+
+  /* iOS 26 Liquid Glass tab droplet stretch-morph (aqzq1X_EuFY):
+     alternating GPU-only keyframes avoid DOM remounts while re-triggering on every tab glide. */
+  .glass-pill-droplet-a {
+    animation: glass-pill-droplet-a 280ms var(--ease-spring) both;
+  }
+  .glass-pill-droplet-b {
+    animation: glass-pill-droplet-b 280ms var(--ease-spring) both;
+  }
+  @keyframes glass-pill-droplet-a {
+    0%   { transform: scaleX(1) scaleY(1); }
+    36%  { transform: scaleX(1.16) scaleY(0.91); }
+    72%  { transform: scaleX(0.97) scaleY(1.03); }
+    100% { transform: scaleX(1) scaleY(1); }
+  }
+  @keyframes glass-pill-droplet-b {
+    0%   { transform: scaleX(1) scaleY(1); }
+    36%  { transform: scaleX(1.16) scaleY(0.91); }
+    72%  { transform: scaleX(0.97) scaleY(1.03); }
+    100% { transform: scaleX(1) scaleY(1); }
+  }
+
+  /* GPU-composited sidebar expand/collapse spring settle (F18):
+     zero per-frame width reflow on <main>, stays >=60 fps at 4x CPU throttle. */
+  .sidebar-rail-settle {
+    animation: sidebar-rail-settle 240ms var(--ease-spring) both;
+    transform-origin: left center;
+  }
+  @keyframes sidebar-rail-settle {
+    from { opacity: 0.92; transform: scaleX(0.95) translate3d(-4px, 0, 0); }
+    to   { opacity: 1; transform: scaleX(1) translate3d(0, 0, 0); }
+  }
+  .sidebar-label-in {
+    animation: sidebar-label-in 200ms var(--ease-out) both;
+  }
+  @keyframes sidebar-label-in {
+    from { opacity: 0; transform: translate3d(-6px, 0, 0); }
+    to   { opacity: 1; transform: translate3d(0, 0, 0); }
+  }
+
+  /* Smooth GPU-composited content reveal for expandable disclosures (<details>) and panels (F18). */
+  details[open] > :not(summary) {
+    animation: panel-disclose 220ms var(--ease-out) both;
+  }
+  @keyframes panel-disclose {
+    from { opacity: 0; transform: translate3d(0, -6px, 0); }
+    to   { opacity: 1; transform: translate3d(0, 0, 0); }
   }
 
   /* Centered dialog motion (ui-motion-craft: open 300ms spring, close 200ms ease-in). */
@@ -980,14 +1029,52 @@
     to   { opacity: 1; transform: none; }
   }
 
-  /* Live VMS corner lamp blink (F19, ambient 2.4s loop, disabled under reduced motion) & road easter-egg spark (550ms). */
+  /* Live VMS corner lamp glow, expressway chevron cascade & dot-matrix line reveal (F1).
+     Calm pacing (no rapid flashing), 100% GPU-composited, auto-disabled under reduced motion. */
   .vms-beacon {
     animation: vms-beacon var(--motion-vms-pulse) ease-in-out infinite;
   }
+  .vms-beacon-alt {
+    animation-delay: 1.2s;
+  }
   @keyframes vms-beacon {
     0%, 100% { opacity: 1; transform: scale(1); }
-    45%      { opacity: 0.35; transform: scale(0.88); }
-    55%      { opacity: 0.35; transform: scale(0.88); }
+    45%      { opacity: 0.38; transform: scale(0.88); }
+    55%      { opacity: 0.38; transform: scale(0.88); }
+  }
+  .vms-chevron {
+    animation: vms-chevron-wave 2.1s ease-in-out infinite;
+  }
+  .vms-chevron-1 { animation-delay: 0ms; }
+  .vms-chevron-2 { animation-delay: 280ms; }
+  .vms-chevron-3 { animation-delay: 560ms; }
+  @keyframes vms-chevron-wave {
+    0%, 100% { opacity: 0.32; }
+    35%, 55% { opacity: 1; }
+  }
+  .vms-line {
+    animation: vms-line-reveal 280ms var(--ease-out) both;
+    will-change: transform, opacity;
+  }
+  .vms-line-1 { animation-delay: 0ms; }
+  .vms-line-2 { animation-delay: 65ms; }
+  .vms-line-3 { animation-delay: 130ms; }
+  @keyframes vms-line-reveal {
+    from { opacity: 0; transform: translate3d(-10px, 0, 0); }
+    to   { opacity: 1; transform: translate3d(0, 0, 0); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .vms-beacon,
+    .vms-chevron,
+    .vms-line,
+    .glass-pill-droplet-a,
+    .glass-pill-droplet-b,
+    .sidebar-rail-settle,
+    .sidebar-label-in {
+      animation: none !important;
+      opacity: 1 !important;
+      transform: none !important;
+    }
   }
   .egg-spark {
     animation: egg-spark 550ms var(--ease-out) forwards;

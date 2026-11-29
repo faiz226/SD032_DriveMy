@@ -1,6 +1,6 @@
 import { Link } from "react-router-dom";
 import {
-  Car, Mountains, Square, Compass,
+  Car, Mountains, Parking, ParkingParallel, Compass,
   Waves, Lightning, Warning, GitMerge, Trophy,
 } from "@/components/ui/icons";
 import { Button } from "@/components/ui/button";
@@ -25,9 +25,9 @@ interface Maneuver {
 }
 
 const MANEUVERS: Maneuver[] = [
-  { id: "hill-start",       order: 1, nameKey: "progress.maneuver.hill-start",       difficulty: "Hard",   icon: <Mountains className="h-6 w-6" weight="regular" /> },
-  { id: "side-parking",     order: 2, nameKey: "progress.maneuver.side-parking",     difficulty: "Medium", icon: <Square    className="h-6 w-6" weight="regular" /> },
-  { id: "parallel-parking", order: 3, nameKey: "progress.maneuver.parallel-parking", difficulty: "Hard",   icon: <Square    className="h-6 w-6" weight="regular" /> },
+  { id: "hill-start",       order: 1, nameKey: "progress.maneuver.hill-start",       difficulty: "Hard",   icon: <Mountains       className="h-6 w-6" weight="regular" /> },
+  { id: "side-parking",     order: 2, nameKey: "progress.maneuver.side-parking",     difficulty: "Medium", icon: <Parking         className="h-6 w-6" weight="regular" /> },
+  { id: "parallel-parking", order: 3, nameKey: "progress.maneuver.parallel-parking", difficulty: "Hard",   icon: <ParkingParallel className="h-6 w-6" weight="regular" /> },
   { id: "s-curve",          order: 4, nameKey: "progress.maneuver.s-curve",          difficulty: "Medium", icon: <Waves     className="h-6 w-6" weight="regular" /> },
   { id: "z-curve",          order: 5, nameKey: "progress.maneuver.z-curve",          difficulty: "Medium", icon: <Lightning className="h-6 w-6" weight="regular" /> },
   { id: "ramp-test",        order: 6, nameKey: "progress.maneuver.ramp-test",        difficulty: "Easy",   icon: <Warning   className="h-6 w-6" weight="regular" /> },

@@ -21,6 +21,7 @@ import {
   DrawerDescription,
 } from "@/components/ui/drawer";
 import { cn } from "@/lib/utils";
+import { resolveQuestionVisual } from "@/lib/questionVisuals";
 import { SectionTitle } from "@/components/ui/surface";
 import { StartOverDialog } from "@/components/exam/StartOverDialog";
 import { Button } from "@/components/ui/button";
@@ -328,11 +329,32 @@ export function ExamShell({
               <p className="mt-2 text-sm italic text-muted-foreground">(Terjemahan BM tidak tersedia)</p>
             )}
 
-            {question.image_url && (
-              <div className="mt-5 overflow-hidden rounded-xl border border-border bg-muted/30">
-                <img src={question.image_url} alt="" className="mx-auto max-h-44 w-auto object-contain p-4 sm:max-h-56" />
-              </div>
-            )}
+            {(() => {
+              if (question.image_url) {
+                return (
+                  <div className="mt-5 overflow-hidden rounded-xl border border-border bg-muted/30">
+                    <img src={question.image_url} alt="" className="mx-auto max-h-44 w-auto object-contain p-4 sm:max-h-56" />
+                  </div>
+                );
+              }
+              const fallbackVisual = resolveQuestionVisual(question);
+              if (!fallbackVisual) return null;
+              return (
+                <figure className="mt-5 overflow-hidden rounded-xl border border-border bg-muted/30">
+                  <img
+                    src={fallbackVisual.src}
+                    alt={language === "ms" ? fallbackVisual.altMs : fallbackVisual.altEn}
+                    className={cn(
+                      "mx-auto w-auto object-contain",
+                      fallbackVisual.kind === "sign" ? "max-h-36 p-4 sm:max-h-44" : "max-h-48 w-full object-cover sm:max-h-56",
+                    )}
+                  />
+                  <figcaption className="border-t border-border/70 bg-card/70 px-3.5 py-2 text-xs font-medium text-muted-foreground">
+                    {language === "ms" ? fallbackVisual.captionMs : fallbackVisual.captionEn}
+                  </figcaption>
+                </figure>
+              );
+            })()}
 
             <div
               className="mt-7 space-y-3"
