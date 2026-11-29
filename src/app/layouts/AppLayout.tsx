@@ -595,7 +595,7 @@ export function AppLayout({ showSidebar: showSidebarProp = true }: AppLayoutProp
 
   return (
     <MotionConfig reducedMotion={reduceMotion ? "always" : "user"}>
-      <div className="flex h-[100dvh] w-full overflow-hidden">
+      <div className="flex h-[100dvh] w-full overflow-clip">
         <a
           href="#main-content"
           className={cn(
@@ -644,7 +644,7 @@ export function AppLayout({ showSidebar: showSidebarProp = true }: AppLayoutProp
           </Dialog.Root>
         )}
 
-        <div className="flex flex-1 flex-col overflow-hidden min-w-0 relative">
+        <div className="flex min-h-0 flex-1 flex-col overflow-clip min-w-0 relative">
           {showSidebar && (
             <>
               {/* Safe-area scroll edge mask keeps scrolled page content clear of the iOS status bar (F15b/F19) */}

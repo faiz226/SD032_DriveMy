@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { ArrowRight, Check, CheckCircle, Info } from "@/components/ui/icons";
 import { RPK_TOPICS, type Topic } from "@/content/rpk-rsm";
@@ -38,12 +38,11 @@ export function RpkRsmPage() {
   // Phone docked sticky photo defaults to compact so photo + tickable steps stay on screen together (F02).
   const [phoneCompact, setPhoneCompact] = useState(true);
   const panel = useRef<HTMLDivElement>(null);
-  const photoWrapRef = useRef<HTMLDivElement>(null);
-  const stepsListRef = useRef<HTMLOListElement>(null);
-  const [photoOffsetY, setPhotoOffsetY] = useState(0);
   // A step lit from its picture (tapped, stays) or by pointer or focus (while it lasts). Each is tied to its part.
   const [pinned, setPinned] = useState<{ id: string; step: number } | null>(linkedTopic && Number.isInteger(linkedStep) && linkedStep >= 1 ? { id: linkedTopic, step: linkedStep - 1 } : null);
   const [hovered, setHovered] = useState<{ id: string; step: number } | null>(null);
+
+  if (progress.isError) return <div className="page-shell"><LoadError onRetry={() => { void progress.refetch(); }} /></div>;
 
   const done = new Set([...(progress.data ?? []).filter(row => row.completed).map(row => row.module_id), ...localDone]);
   const doneCount = RPK_TOPICS.filter(topic => done.has(topic.id)).length;
@@ -58,42 +57,9 @@ export function RpkRsmPage() {
   const nextTopic = RPK_TOPICS.find(topic => !done.has(topic.id) && topic.id !== current.id);
   const currentSpots = PART_PHOTOS[current.id]?.spots ?? [];
 
-  // On wide screens (lg+), smoothly align the photo card vertically beside the selected step (F02).
-  const syncPhotoOffset = useCallback(() => {
-    if (typeof window === "undefined") return;
-    if (!window.matchMedia("(min-width: 1024px)").matches || pinnedStep === null) {
-      setPhotoOffsetY(0);
-      return;
-    }
-    const listEl = stepsListRef.current;
-    const photoEl = photoWrapRef.current;
-    const stepEl = listEl?.children[pinnedStep] as HTMLElement | undefined;
-    if (!listEl || !photoEl || !stepEl) {
-      setPhotoOffsetY(0);
-      return;
-    }
-    const listRect = listEl.getBoundingClientRect();
-    const stepRect = stepEl.getBoundingClientRect();
-    const stepCenter = (stepRect.top - listRect.top) + stepRect.height / 2;
-    const photoHeight = photoEl.offsetHeight;
-    const maxOffset = Math.max(0, listEl.offsetHeight - photoHeight);
-    const target = Math.max(0, Math.min(maxOffset, Math.round(stepCenter - photoHeight / 2)));
-    setPhotoOffsetY(target);
-  }, [pinnedStep]);
-
-  useEffect(() => {
-    const raf = window.requestAnimationFrame(syncPhotoOffset);
-    window.addEventListener("resize", syncPhotoOffset, { passive: true });
-    return () => {
-      window.cancelAnimationFrame(raf);
-      window.removeEventListener("resize", syncPhotoOffset);
-    };
-  }, [syncPhotoOffset, current.id, language]);
-
   const open = (topic: Topic) => {
     setSelected(topic.id);
     setPinned(null);
-    setPhotoOffsetY(0);
     save.reset();
     // On a phone the list sits above the steps: bring the steps into view.
     if (window.matchMedia("(max-width: 767px)").matches) panel.current?.scrollIntoView({ block: "start" });
@@ -118,8 +84,6 @@ export function RpkRsmPage() {
     if (isDevBypass) return setLocalDone(prev => [...prev, current.id]);
     if (user) save.mutate({ user_id: user.id, module_id: current.id, completed: true, completed_at: new Date().toISOString() });
   };
-
-  if (progress.isError) return <div className="page-shell"><LoadError onRetry={() => { void progress.refetch(); }} /></div>;
 
   return (
     <div className="page-shell">
@@ -200,33 +164,28 @@ export function RpkRsmPage() {
                 </div>
                 {current.intro && <p className="mt-2 max-w-readable text-sm sm:text-base text-muted-foreground">{current.intro[language]}</p>}
 
-                {/* Wide screens (lg+): side-by-side photo glides smoothly to sit beside the selected step.
-                    Phones (< lg): photo shows inline directly under the tapped step (iFixit pattern) so it never covers other steps or collides with the floating mobile header (F02). */}
-                <div className="mt-4 grid gap-5 lg:grid-cols-[minmax(0,1.08fr)_minmax(0,1fr)] lg:items-start lg:gap-7">
-                  <div
-                    ref={photoWrapRef}
-                    data-rpk-photo
-                    style={photoOffsetY > 0 ? { transform: `translate3d(0, ${photoOffsetY}px, 0)` } : undefined}
-                    className={cn(
-                      pinnedStep !== null ? "hidden lg:block" : "block",
-                      "lg:transition-transform lg:[transition-duration:280ms] lg:ease-out lg:will-change-transform motion-reduce:transition-none"
-                    )}
-                  >
-                    <PartPicture
-                      topicId={current.id}
-                      label={t(`rpk.art.${current.id}` as TranslationKey)}
-                      stepCount={steps.length}
-                      active={lit}
-                      stepName={i => t("rpk.hotspot", { n: i + 1, total: steps.length })}
-                      onSelect={selectStep}
-                      onHover={i => setHovered(i === null ? null : { id: current.id, step: i })}
-                      compact={phoneCompact}
-                      onToggleCompact={() => setPhoneCompact((c) => !c)}
-                    />
+                {/* Wide screens (lg+): plain position:sticky inside a stretched column matching the step list's exact height
+                    so the photo follows scroll naturally, never leaves an artificial gap above, and clamps strictly to the last step.
+                    Phones (< lg): photo shows inline directly under the tapped step (unchanged). */}
+                <div className="mt-4 grid gap-5 lg:grid-cols-[minmax(0,1.08fr)_minmax(0,1fr)] lg:items-stretch lg:gap-7">
+                  <div className={cn(pinnedStep !== null ? "hidden lg:block" : "block")}>
+                    <div data-rpk-photo className="lg:sticky lg:top-6">
+                      <PartPicture
+                        topicId={current.id}
+                        label={t(`rpk.art.${current.id}` as TranslationKey)}
+                        stepCount={steps.length}
+                        active={lit}
+                        stepName={i => t("rpk.hotspot", { n: i + 1, total: steps.length })}
+                        onSelect={selectStep}
+                        onHover={i => setHovered(i === null ? null : { id: current.id, step: i })}
+                        compact={phoneCompact}
+                        onToggleCompact={() => setPhoneCompact((c) => !c)}
+                      />
+                    </div>
                   </div>
 
                   <div className="min-w-0">
-                    <ol ref={stepsListRef} className="mb-5 space-y-2" aria-label={t("rpk.stepsLabel")}>
+                    <ol className="space-y-2" aria-label={t("rpk.stepsLabel")}>
                       {steps.map((step, i) => {
                         const on = isDone || ticks.includes(i);
                         const notInPhoto = currentSpots[i] === null;
@@ -303,12 +262,14 @@ export function RpkRsmPage() {
                         );
                       })}
                     </ol>
-
-                    {current.routine === "rpk" && <p className="mb-4 max-w-readable text-sm text-muted-foreground">{t("rpk.fixFirst")}</p>}
                   </div>
                 </div>
 
-                <Divider />
+                {current.routine === "rpk" && <p className="mt-5 max-w-readable text-sm text-muted-foreground">{t("rpk.fixFirst")}</p>}
+
+                <div className="mt-5">
+                  <Divider />
+                </div>
 
                 <div className="mt-5 flex flex-wrap items-center gap-3">
                   {isDone ? (
