@@ -15,6 +15,8 @@ export interface Database {
           explanation_en: string | null;
           explanation_ms: string | null;
           image_url: string | null;
+          /** Finer KPP topic tag (e.g. "junctions", "signs-warning"); null on older rows, where category is the tag. */
+          topic?: string | null;
           source_url: string | null;
           created_at: string;
         };
