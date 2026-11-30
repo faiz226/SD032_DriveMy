@@ -1,4 +1,5 @@
 import { useMemo } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { Envelope, Calendar, CaretDown } from "@/components/ui/icons";
 import { useAuthStore } from "@/stores/authStore";
 import { useLanguage } from "@/hooks/useLanguage";
@@ -10,6 +11,10 @@ import {
   useOverallReadiness,
   useBestColorVisionScore,
 } from "@/hooks/useProgressStats";
+import { fetchStreak } from "@/services/daily.service";
+import { readinessContributions } from "@/lib/readiness";
+import { dateFormat } from "@/lib/intl";
+import { LearnerPassCard } from "@/components/dashboard/LearnerPassCard";
 import { Skeleton } from "@/components/ui/skeleton";
 import { MOCK_PASS_MARK, MOCK_TOTAL_QUESTIONS, TOTAL_SIMULATION_MANEUVERS } from "@/lib/constants";
 import type { TranslationKey } from "@/lib/translations/en";
@@ -27,7 +32,7 @@ export function ProfileMilestonesSection() {
     user?.email?.split("@")[0] ??
     "";
   const memberSince = user?.created_at
-    ? new Intl.DateTimeFormat(language === "ms" ? "ms-MY" : "en-MY", {
+    ? dateFormat(language === "ms" ? "ms-MY" : "en-MY", {
         day: "numeric",
         month: "short",
         year: "numeric",
@@ -40,6 +45,13 @@ export function ProfileMilestonesSection() {
   const { data: mockStats, isPending: mockPending } = useMockStats();
   const { data: simStats, isPending: simsPending } = useSimStats();
   const { data: colorBest, isPending: colorPending } = useBestColorVisionScore();
+  const { data: streak } = useQuery({ queryKey: ["daily-practice", "streak"], queryFn: fetchStreak });
+  const contrib = readinessContributions({
+    mock: readiness?.mockPct ?? 0,
+    quiz: readiness?.quizPct ?? 0,
+    theory: readiness?.theoryPct ?? 0,
+    sim: readiness?.simPct ?? 0,
+  });
 
   const quizBest = quizStats?.best ?? 0;
   const mockBest = mockStats?.best ?? 0;
@@ -93,7 +105,16 @@ export function ProfileMilestonesSection() {
     readinessPending;
 
   return (
-    <SettingsPanel title={t("nav.profile")}>
+    <div className="space-y-6">
+      <LearnerPassCard
+        compact
+        theoryPoints={contrib.mock + contrib.quiz + contrib.theory}
+        practicalPoints={contrib.sim}
+        lReady={mockBest >= PASS_PERCENT}
+        pReady={(readiness?.composite ?? 0) >= 100}
+        streakDays={streak?.current ?? 0}
+      />
+      <SettingsPanel title={t("nav.profile")}>
       {/* Identity header row */}
       <div className="px-4 py-4 sm:px-5">
         <AvatarEditor displayName={displayName} />
@@ -196,6 +217,7 @@ export function ProfileMilestonesSection() {
           )}
         </div>
       </details>
-    </SettingsPanel>
+      </SettingsPanel>
+    </div>
   );
 }

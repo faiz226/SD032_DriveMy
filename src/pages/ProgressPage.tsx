@@ -1,6 +1,11 @@
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { CaretRight, CheckCircle } from "@/components/ui/icons";
+import { ArrowRight, CaretRight, CheckCircle, Star } from "@/components/ui/icons";
 import { useLanguage } from "@/hooks/useLanguage";
+import { useAuthStore } from "@/stores/authStore";
+import { readLearned } from "@/lib/learnedSigns";
+import { fetchStreak } from "@/services/daily.service";
+import type { Streak } from "@/lib/exam/daily";
 import {
   useBestColorVisionScore,
   useMockStats,
@@ -56,7 +61,10 @@ interface StandRow {
 }
 
 export function ProgressPage() {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
+  const isMs = language === "ms";
+  const user = useAuthStore((s) => s.user);
+  const [streak, setStreak] = useState<Streak>({ current: 0, best: 0, doneToday: false });
   const readinessQ = useOverallReadiness();
   const mockQ = useMockStats();
   const quizQ = useQuizStats();
@@ -64,6 +72,18 @@ export function ProgressPage() {
   const theoryQ = useTheoryProgressStats();
   const colorQ = useBestColorVisionScore();
   const queries = [readinessQ, mockQ, quizQ, simQ, theoryQ, colorQ];
+
+  useEffect(() => {
+    let active = true;
+    fetchStreak()
+      .then((res) => {
+        if (active) setStreak(res);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [user?.id]);
 
   const header = (
     <header className="page-header">
@@ -105,6 +125,40 @@ export function ProgressPage() {
   const weakest = quizTopics.filter(c => c.attempts > 0).sort((a, b) => a.averageScore - b.averageScore)[0];
   const categoryName = (id: string) => (CATEGORY_KEYS[id] ? t(CATEGORY_KEYS[id]) : id);
   const rpkDone = countRpkCompleted(theory.byModule);
+  const learntSignsCount = Object.values(readLearned(user?.id)).filter(Boolean).length;
+
+  const sevenDaysAgo = Date.now() - 7 * 24 * 60 * 60 * 1000;
+  const recentMocks = mockRows.filter((r) => new Date(r.completed_at).getTime() >= sevenDaysAgo).length;
+  const recentQuizzes = quizRows.filter((r) => new Date(r.completed_at).getTime() >= sevenDaysAgo).length;
+  const recentSims = simRuns.filter((r) => new Date(r.completed_at).getTime() >= sevenDaysAgo).length;
+  const weeklySessions = recentMocks + recentQuizzes + recentSims;
+
+  const achievements = [
+    {
+      id: "first-mock",
+      label: isMs ? "Lulus ujian olok-olok pertama" : "First mock passed",
+      meta: bestMock && bestMock.score >= bestPassMark ? `${bestMock.score}/${bestMock.total_questions}` : `0/1`,
+      done: Boolean(bestMock && bestMock.score >= bestPassMark),
+    },
+    {
+      id: "streak-7",
+      label: isMs ? "Rantaian 7 hari" : "7-day streak",
+      meta: `${Math.min(streak.best, 7)}/7`,
+      done: streak.best >= 7,
+    },
+    {
+      id: "all-stations",
+      label: isMs ? "Semua 7 stesen litar" : "All 7 circuit stations",
+      meta: `${sim.cleared}/${TOTAL_SIMULATION_MANEUVERS}`,
+      done: sim.cleared >= TOTAL_SIMULATION_MANEUVERS,
+    },
+    {
+      id: "signs-100",
+      label: isMs ? "100 papan tanda dipelajari" : "100 signs learnt",
+      meta: `${Math.min(learntSignsCount, 100)}/100`,
+      done: learntSignsCount >= 100,
+    },
+  ];
 
   const stand: StandRow[] = [
     {
@@ -253,6 +307,82 @@ export function ProgressPage() {
                   </span>
                   <CaretRight size={16} className="shrink-0 opacity-35 transition-transform duration-150 group-hover:translate-x-0.5 group-hover:opacity-80" aria-hidden="true" />
                 </Link>
+              </li>
+            ))}
+          </ul>
+        </Panel>
+      </div>
+
+      {/* Playbook polish: Weekly overview, concrete achievements, and What's next */}
+      <div className="grid gap-[var(--panel-gap)] lg:grid-cols-2">
+        <Panel className="min-w-0 space-y-4 p-5 sm:p-6">
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
+            <h2 className="text-lg font-bold font-heading">{isMs ? "Ringkasan 7 hari" : "Last 7 days"}</h2>
+            <span className="type-figure text-xs font-semibold text-muted-foreground tabular-nums">
+              {isMs ? `${streak.current} hari berturut-turut` : `${streak.current}-day streak`}
+            </span>
+          </div>
+          <div className="grid grid-cols-3 gap-2">
+            <div className="min-w-0 rounded-xl border border-border bg-muted/40 p-2.5 text-center sm:p-3">
+              <p className="type-figure text-xl font-extrabold text-foreground tabular-nums">{weeklySessions}</p>
+              <p className="mt-0.5 truncate text-[11px] font-medium text-muted-foreground">{isMs ? "Sesi" : "Sessions"}</p>
+            </div>
+            <div className="min-w-0 rounded-xl border border-border bg-muted/40 p-2.5 text-center sm:p-3">
+              <p className="type-figure text-xl font-extrabold text-foreground tabular-nums">{learntSignsCount}</p>
+              <p className="mt-0.5 truncate text-[11px] font-medium text-muted-foreground">{isMs ? "Tanda" : "Signs learnt"}</p>
+            </div>
+            <div className="min-w-0 rounded-xl border border-border bg-muted/40 p-2.5 text-center sm:p-3">
+              <p className="type-figure text-xl font-extrabold text-foreground tabular-nums">{streak.best}</p>
+              <p className="mt-0.5 truncate text-[11px] font-medium text-muted-foreground">{isMs ? "Terbaik" : "Best streak"}</p>
+            </div>
+          </div>
+          {(() => {
+            const nextStep = stand.find((row) => !row.done) ?? stand[0];
+            return (
+              <Link
+                to={nextStep.to}
+                className="flex min-h-12 min-w-0 items-center justify-between gap-3 rounded-xl border border-brand-ink/25 bg-brand/15 px-3.5 py-3 text-foreground no-underline transition-colors hover:bg-brand/25 sm:px-4"
+              >
+                <div className="min-w-0 flex-1">
+                  <p className="text-[11px] font-bold uppercase tracking-wider text-brand-ink dark:text-brand">
+                    {isMs ? "Langkah seterusnya" : "What's next"}
+                  </p>
+                  <p className="truncate text-sm font-semibold">{nextStep.label} — {nextStep.note}</p>
+                </div>
+                <ArrowRight size={16} className="shrink-0 text-brand-ink dark:text-brand" aria-hidden="true" />
+              </Link>
+            );
+          })()}
+        </Panel>
+
+        <Panel className="min-w-0 space-y-3 p-5 sm:p-6">
+          <div className="flex items-baseline justify-between gap-2">
+            <h2 className="text-lg font-bold font-heading">{isMs ? "Pencapaian nyata" : "Milestones"}</h2>
+            <span className="type-figure text-xs font-semibold text-muted-foreground tabular-nums">
+              {achievements.filter((a) => a.done).length} / {achievements.length}
+            </span>
+          </div>
+          <ul className="grid gap-2.5 sm:grid-cols-2">
+            {achievements.map((item) => (
+              <li
+                key={item.id}
+                className={cn(
+                  "flex items-center gap-3 rounded-xl border px-3.5 py-3",
+                  item.done ? "border-success/35 bg-success/10" : "border-border bg-muted/30",
+                )}
+              >
+                <span
+                  className={cn(
+                    "grid h-8 w-8 shrink-0 place-items-center rounded-lg",
+                    item.done ? "bg-success text-success-foreground" : "bg-muted text-muted-foreground",
+                  )}
+                >
+                  <Star size={15} weight={item.done ? "fill" : "regular"} aria-hidden="true" />
+                </span>
+                <div className="min-w-0 flex-1">
+                  <p className="text-xs font-semibold leading-snug text-foreground">{item.label}</p>
+                  <p className="type-figure mt-0.5 text-[11px] tabular-nums text-muted-foreground">{item.meta}</p>
+                </div>
               </li>
             ))}
           </ul>

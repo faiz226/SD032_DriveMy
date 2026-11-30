@@ -34,10 +34,10 @@ export function QuizPage() {
   const [result, setResult] = useState<ExamResult | null>(null);
   const [activeQuestions, setActiveQuestions] = useState<KppQuestion[]>([]);
 
-  // Fetch quiz questions
+  // Fetch quiz questions (covers the ~603-question pool)
   const { data: allQuestions = [], isLoading, isError, refetch } = useQuery({
     queryKey: [...QUERY_KEYS.QUESTIONS, "quiz-pool"],
-    queryFn: () => fetchQuizQuestions({ limit: 500 }),
+    queryFn: () => fetchQuizQuestions({ limit: 700 }),
   });
 
   // Save mutation

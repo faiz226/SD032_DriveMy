@@ -1,5 +1,5 @@
 import { SpeechControl } from "@/components/shared/SpeechControl";
-import { Fragment, useEffect, useRef } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import {
   Flag,
@@ -10,7 +10,9 @@ import {
   ArrowLeft,
   ArrowRight,
   ArrowCounterClockwise,
+  MagnifyingGlassPlus,
 } from "@/components/ui/icons";
+import { SignImage } from "@/components/theory/SignImage";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
 import {
   Drawer,
@@ -123,6 +125,11 @@ export function ExamShell({
   const questionHeadingRef = useRef<HTMLHeadingElement>(null);
   const scrollContainerRef = useRef<HTMLDivElement>(null);
   const prevIndexRef = useRef<number | null>(null);
+  const [zoomMedia, setZoomMedia] = useState<{ src: string; alt: string; caption?: string } | null>(null);
+
+  useEffect(() => {
+    setZoomMedia(null);
+  }, [question.id]);
 
   useEffect(() => {
     if (prevIndexRef.current !== null && prevIndexRef.current !== currentIndex) {
@@ -330,27 +337,53 @@ export function ExamShell({
             )}
 
             {(() => {
+              const zoomLabel = language === "ms" ? "Tekan untuk zum" : "Tap to zoom";
               if (question.image_url) {
                 return (
-                  <div className="mt-5 overflow-hidden rounded-xl border border-border bg-muted/30">
-                    <img src={question.image_url} alt="" className="mx-auto max-h-44 w-auto object-contain p-4 sm:max-h-56" />
-                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setZoomMedia({ src: question.image_url!, alt: language === "ms" ? "Gambar soalan" : "Question visual" })}
+                    aria-label={language === "ms" ? "Zum gambar soalan" : "Zoom question image"}
+                    className="group relative mt-5 flex w-full cursor-zoom-in flex-col items-center justify-center overflow-hidden rounded-xl border border-border bg-muted/30 p-4 transition-colors hover:border-foreground/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  >
+                    <SignImage src={question.image_url} alt="" variant="quiz" className="max-w-full sm:max-h-56" />
+                    <span className="mt-2 inline-flex items-center gap-1 rounded-full border border-border/80 bg-card/90 px-2.5 py-0.5 text-[11px] font-medium text-muted-foreground group-hover:text-foreground">
+                      <MagnifyingGlassPlus size={12} aria-hidden="true" />
+                      {zoomLabel}
+                    </span>
+                  </button>
                 );
               }
               const fallbackVisual = resolveQuestionVisual(question);
               if (!fallbackVisual) return null;
+              const altText = language === "ms" ? fallbackVisual.altMs : fallbackVisual.altEn;
+              const captionText = language === "ms" ? fallbackVisual.captionMs : fallbackVisual.captionEn;
               return (
                 <figure className="mt-5 overflow-hidden rounded-xl border border-border bg-muted/30">
-                  <img
-                    src={fallbackVisual.src}
-                    alt={language === "ms" ? fallbackVisual.altMs : fallbackVisual.altEn}
-                    className={cn(
-                      "mx-auto w-auto object-contain",
-                      fallbackVisual.kind === "sign" ? "max-h-36 p-4 sm:max-h-44" : "max-h-48 w-full object-cover sm:max-h-56",
+                  <button
+                    type="button"
+                    onClick={() => setZoomMedia({ src: fallbackVisual.src, alt: altText, caption: captionText })}
+                    aria-label={`${zoomLabel}: ${altText}`}
+                    className="group relative flex w-full cursor-zoom-in flex-col items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+                  >
+                    {fallbackVisual.kind === "sign" ? (
+                      <div className="flex w-full items-center justify-center p-4">
+                        <SignImage src={fallbackVisual.src} alt={altText} variant="quiz" className="max-w-full sm:max-h-52" />
+                      </div>
+                    ) : (
+                      <img
+                        src={fallbackVisual.src}
+                        alt={altText}
+                        className="mx-auto max-h-48 w-full object-cover sm:max-h-56"
+                      />
                     )}
-                  />
+                    <span className="absolute top-2.5 right-2.5 inline-flex items-center gap-1 rounded-full border border-border/80 bg-card/92 px-2.5 py-1 text-[11px] font-medium text-foreground shadow-xs">
+                      <MagnifyingGlassPlus size={12} aria-hidden="true" />
+                      {zoomLabel}
+                    </span>
+                  </button>
                   <figcaption className="border-t border-border/70 bg-card/70 px-3.5 py-2 text-xs font-medium text-muted-foreground">
-                    {language === "ms" ? fallbackVisual.captionMs : fallbackVisual.captionEn}
+                    {captionText}
                   </figcaption>
                 </figure>
               );
@@ -556,6 +589,29 @@ export function ExamShell({
               {t("exam.exitConfirmAction")}
             </Button>
           </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* ── Question visual lightbox (Finding 7 tap-to-zoom) ──────────────── */}
+      <Dialog open={Boolean(zoomMedia)} onOpenChange={(open) => !open && setZoomMedia(null)}>
+        <DialogContent className="max-w-3xl gap-3 p-4 sm:p-6">
+          <DialogHeader className="pr-10 text-left">
+            <DialogTitle className="text-base sm:text-lg">
+              {zoomMedia?.caption || (language === "ms" ? "Gambar soalan" : "Question visual")}
+            </DialogTitle>
+            <DialogDescription className="sr-only">
+              {language === "ms" ? "Paparan zum gambar soalan" : "Zoomed view of question visual"}
+            </DialogDescription>
+          </DialogHeader>
+          {zoomMedia && (
+            <div className="flex max-h-[70dvh] items-center justify-center overflow-auto rounded-xl border border-border bg-muted/40 p-4">
+              <img
+                src={zoomMedia.src}
+                alt={zoomMedia.alt}
+                className="max-h-[62dvh] w-auto max-w-full object-contain"
+              />
+            </div>
+          )}
         </DialogContent>
       </Dialog>
     </div>,

@@ -1,11 +1,12 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { CaretRight } from "@/components/ui/icons";
 import { useAuthStore } from "@/stores/authStore";
 import { useLanguage } from "@/hooks/useLanguage";
-import { ROUTES } from "@/lib/constants";
+import { PRIVACY_CONTACT_EMAIL, ROUTES } from "@/lib/constants";
+import { EASTER_EGGS, recordEasterEgg, useEasterEggs } from "@/lib/easterEggs";
 import { Switch } from "@/components/ui/switch";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -35,12 +36,82 @@ import { initTelemetry, shutdownTelemetry } from "@/lib/telemetry";
 import { SettingsPanel, SettingsRow } from "./SettingsPrimitives";
 
 const APP_VERSION = "v1.0.0";
+const FEEDBACK_STORAGE_KEY = "drivemy-feedback-v1";
+
+interface LocalFeedbackItem {
+  id: string;
+  kind: "bug" | "suggestion";
+  message: string;
+  createdAt: string;
+}
+
+function readLocalFeedback(): LocalFeedbackItem[] {
+  if (typeof window === "undefined") return [];
+  try {
+    const raw = window.localStorage.getItem(FEEDBACK_STORAGE_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? (parsed as LocalFeedbackItem[]) : [];
+  } catch {
+    return [];
+  }
+}
 
 export function DangerZoneSection() {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
+  const isMs = language === "ms";
   const navigate = useNavigate();
   const { user, signOut } = useAuthStore();
   const queryClient = useQueryClient();
+  const eggs = useEasterEggs();
+  const versionTaps = useRef(0);
+  const [durianUnlocked, setDurianUnlocked] = useState(false);
+  const [feedbackOpen, setFeedbackOpen] = useState(false);
+  const [feedbackKind, setFeedbackKind] = useState<"bug" | "suggestion">("bug");
+  const [feedbackMessage, setFeedbackMessage] = useState("");
+  const [savedFeedbackCount, setSavedFeedbackCount] = useState(() => readLocalFeedback().length);
+
+  const handleVersionTap = () => {
+    versionTaps.current += 1;
+    if (versionTaps.current < 5) return;
+    versionTaps.current = 0;
+    recordEasterEgg("settings-durian");
+    setDurianUnlocked(true);
+    toast.success(
+      isMs
+        ? "Musim durian! Pewangi kereta Musang King dibuka."
+        : "Durian season! Musang King car air freshener unlocked.",
+    );
+  };
+
+  const handleFeedbackSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    const trimmed = feedbackMessage.trim();
+    if (!trimmed) return;
+    const items = readLocalFeedback();
+    const next: LocalFeedbackItem[] = [
+      {
+        id: `${Date.now()}`,
+        kind: feedbackKind,
+        message: trimmed,
+        createdAt: new Date().toISOString(),
+      },
+      ...items,
+    ].slice(0, 30);
+    try {
+      window.localStorage.setItem(FEEDBACK_STORAGE_KEY, JSON.stringify(next));
+      setSavedFeedbackCount(next.length);
+      setFeedbackMessage("");
+      setFeedbackOpen(false);
+      toast.success(
+        isMs
+          ? "Maklum balas disimpan di peranti ini. Terima kasih!"
+          : "Feedback saved on this device. Thank you!",
+      );
+    } catch {
+      toast.error(t("common.error"));
+    }
+  };
 
   const [isDeleting, setIsDeleting] = useState(false);
   const [isExporting, setIsExporting] = useState(false);
@@ -303,7 +374,7 @@ export function DangerZoneSection() {
         )}
       </SettingsPanel>
 
-      {/* About: Road sign credits, Privacy policy, Version */}
+      {/* About: Road sign credits, Privacy policy, Feedback, Support, Eggs, Version */}
       <SettingsPanel title={t("settings.about")}>
         <Link
           to={ROUTES.SIGN_CREDITS}
@@ -327,9 +398,131 @@ export function DangerZoneSection() {
           <CaretRight size={16} className="shrink-0 text-muted-foreground" aria-hidden="true" />
         </Link>
 
+        {PRIVACY_CONTACT_EMAIL && (
+          <a
+            href={`mailto:${PRIVACY_CONTACT_EMAIL}?subject=DriveMy%20Support`}
+            className="flex min-h-12 items-center justify-between gap-3 px-4 py-3.5 sm:px-5 transition-colors hover:bg-muted/45 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+          >
+            <div className="min-w-0 space-y-0.5">
+              <p className="text-sm font-medium text-foreground">{isMs ? "Sokongan & hubungan" : "Support & contact"}</p>
+              <p className="text-xs leading-relaxed text-muted-foreground">{PRIVACY_CONTACT_EMAIL}</p>
+            </div>
+            <CaretRight size={16} className="shrink-0 text-muted-foreground" aria-hidden="true" />
+          </a>
+        )}
+
+        <div className="px-4 py-3.5 sm:px-5">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="min-w-0 space-y-0.5">
+              <p className="text-sm font-medium text-foreground">
+                {isMs ? "Laporkan masalah atau cadangan" : "Report a problem or suggest"}
+              </p>
+              <p className="text-xs leading-relaxed text-muted-foreground">
+                {isMs
+                  ? savedFeedbackCount > 0
+                    ? `Disimpan secara tempatan di peranti ini (${savedFeedbackCount} nota).`
+                    : "Nota disimpan secara tempatan pada peranti ini untuk rujukan."
+                  : savedFeedbackCount > 0
+                    ? `Saved locally on this device (${savedFeedbackCount} notes).`
+                    : "Saved locally on this device — no backend required."}
+              </p>
+            </div>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className="min-h-11"
+              onClick={() => setFeedbackOpen((v) => !v)}
+              aria-expanded={feedbackOpen}
+            >
+              {feedbackOpen ? (isMs ? "Tutup" : "Close") : isMs ? "Tulis nota" : "Write note"}
+            </Button>
+          </div>
+          {feedbackOpen && (
+            <form onSubmit={handleFeedbackSubmit} className="mt-3 space-y-3 rounded-xl border border-border bg-muted/35 p-3.5">
+              <div className="flex flex-wrap gap-2">
+                {(["bug", "suggestion"] as const).map((kind) => (
+                  <button
+                    key={kind}
+                    type="button"
+                    onClick={() => setFeedbackKind(kind)}
+                    aria-pressed={feedbackKind === kind}
+                    className={`min-h-9 cursor-pointer rounded-full border px-3 text-xs font-semibold transition-colors ${
+                      feedbackKind === kind
+                        ? "border-brand-ink bg-brand text-brand-foreground"
+                        : "border-border bg-card text-muted-foreground hover:text-foreground"
+                    }`}
+                  >
+                    {kind === "bug"
+                      ? isMs ? "Masalah / pepijat" : "Problem / bug"
+                      : isMs ? "Cadangan" : "Suggestion"}
+                  </button>
+                ))}
+              </div>
+              <textarea
+                value={feedbackMessage}
+                onChange={(e) => setFeedbackMessage(e.target.value)}
+                rows={3}
+                maxLength={500}
+                placeholder={
+                  isMs
+                    ? "Ceritakan skrin mana atau apa yang boleh diperbaiki"
+                    : "Tell us which screen or detail can be improved"
+                }
+                aria-label={isMs ? "Butiran maklum balas" : "Feedback details"}
+                className="w-full rounded-lg border border-border bg-card px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              />
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                {PRIVACY_CONTACT_EMAIL && (
+                  <a
+                    href={`mailto:${PRIVACY_CONTACT_EMAIL}?subject=${encodeURIComponent(`DriveMy ${feedbackKind}`)}&body=${encodeURIComponent(feedbackMessage)}`}
+                    className="text-xs font-medium text-brand-ink underline underline-offset-4 dark:text-brand"
+                  >
+                    {isMs ? "Hantar melalui e-mel" : "Send via email"}
+                  </a>
+                )}
+                <Button type="submit" size="sm" variant="brand" className="min-h-10" disabled={!feedbackMessage.trim()}>
+                  {isMs ? "Simpan maklum balas" : "Save feedback"}
+                </Button>
+              </div>
+            </form>
+          )}
+        </div>
+
         <div className="flex min-h-12 items-center justify-between gap-3 px-4 py-3.5 sm:px-5">
-          <p className="text-sm font-medium text-foreground">{t("settings.version")}</p>
-          <span className="font-mono text-xs font-medium text-muted-foreground">{APP_VERSION}</span>
+          <div className="min-w-0 space-y-0.5">
+            <p className="text-sm font-medium text-foreground">
+              {isMs ? "Kejutan jalan raya" : "Roadside Easter eggs"}
+            </p>
+            <p className="text-xs leading-relaxed text-muted-foreground">
+              {isMs
+                ? "Kejutan kecil budaya jalan raya Malaysia yang ditemui dalam aplikasi."
+                : "Hidden Malaysian road-culture surprises discovered around the app."}
+            </p>
+          </div>
+          <span className="type-figure shrink-0 rounded-full border border-border bg-muted/60 px-2.5 py-1 text-xs font-bold tabular-nums text-foreground">
+            {isMs
+              ? `Kejutan ditemui: ${eggs.found.length}/${EASTER_EGGS.length}`
+              : `Eggs found: ${eggs.found.length}/${EASTER_EGGS.length}`}
+          </span>
+        </div>
+
+        <div className="flex min-h-12 items-center justify-between gap-3 px-4 py-3.5 sm:px-5">
+          <p className="text-sm font-medium text-foreground">
+            {t("settings.version")}
+            {durianUnlocked && (
+              <span className="ml-2 rounded-full bg-brand/20 px-2 py-0.5 text-[11px] font-bold text-brand-ink dark:text-brand">
+                Musang King
+              </span>
+            )}
+          </p>
+          <button
+            type="button"
+            onClick={handleVersionTap}
+            className="min-h-11 cursor-pointer rounded-lg px-2 font-mono text-xs font-medium text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            {APP_VERSION}
+          </button>
         </div>
       </SettingsPanel>
 

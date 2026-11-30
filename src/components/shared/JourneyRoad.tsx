@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import myviBody from "@/assets/car/myvi-body.svg";
 import myviWheel from "@/assets/car/myvi-wheel.svg";
 import { useLanguage } from "@/hooks/useLanguage";
+import { recordEasterEgg } from "@/lib/easterEggs";
 import { cn } from "@/lib/utils";
 
 const AXIS = [0, 50, 100];
@@ -39,6 +40,8 @@ export function JourneyRoad({ value, label, horn = true, lReached = false }: { v
   const honk = useRef(0);
   const timer = useRef<number | undefined>(undefined);
   const eggTimer = useRef<number | undefined>(undefined);
+  const holdTimer = useRef<number | undefined>(undefined);
+  const heldRef = useRef(false);
 
   useEffect(() => {
     let parked: number | undefined;
@@ -53,16 +56,39 @@ export function JourneyRoad({ value, label, horn = true, lReached = false }: { v
   useEffect(() => () => {
     window.clearTimeout(timer.current);
     window.clearTimeout(eggTimer.current);
+    window.clearTimeout(holdTimer.current);
   }, []);
 
   const sound = () => {
+    if (heldRef.current) {
+      heldRef.current = false;
+      return;
+    }
     const lines = [t("dashboard.road.honk1"), t("dashboard.road.honk2"), t("dashboard.road.honk3"), t("dashboard.road.honk4")];
     setBubble(lines[honk.current++ % lines.length]);
     window.clearTimeout(timer.current);
     timer.current = window.setTimeout(() => setBubble(null), 1600);
   };
 
+  const startHoldHonk = () => {
+    if (!horn) return;
+    heldRef.current = false;
+    window.clearTimeout(holdTimer.current);
+    holdTimer.current = window.setTimeout(() => {
+      heldRef.current = true;
+      recordEasterEgg("car-hold-honk");
+      setBubble(language === "ms" ? "Pon! Pon! King jalanan!" : "Pon! Pon! King of the road!");
+      window.clearTimeout(timer.current);
+      timer.current = window.setTimeout(() => setBubble(null), 2200);
+    }, 520);
+  };
+
+  const cancelHoldHonk = () => {
+    window.clearTimeout(holdTimer.current);
+  };
+
   const triggerFinishEgg = () => {
+    recordEasterEgg("p-plate-finish");
     setSparkKey((k) => k + 1);
     const left = Math.max(0, 100 - score);
     const msg =
@@ -215,6 +241,10 @@ export function JourneyRoad({ value, label, horn = true, lReached = false }: { v
             <button
               type="button"
               onClick={horn ? sound : undefined}
+              onPointerDown={horn ? startHoldHonk : undefined}
+              onPointerUp={horn ? cancelHoldHonk : undefined}
+              onPointerLeave={horn ? cancelHoldHonk : undefined}
+              onPointerCancel={horn ? cancelHoldHonk : undefined}
               tabIndex={horn ? 0 : -1}
               aria-hidden={horn ? undefined : true}
               aria-label={horn ? t("dashboard.road.car") : undefined}

@@ -1,8 +1,10 @@
 import { useMemo, useState } from "react";
 import { Button } from "@/components/ui/button";
-import { Check, X } from "@/components/ui/icons";
+import { Check, MagnifyingGlassPlus, X } from "@/components/ui/icons";
 import { ROAD_SIGN_CATEGORIES, roadSigns, type RoadSignCategory } from "@/content/theory";
 import { categoryProgress, pickOptions, pickRound, poolOf, recordAnswer, roundSize, type LearntMap } from "@/lib/signQuiz";
+import { SignImage } from "./SignImage";
+import { SignZoomDialog } from "./SignZoomDialog";
 
 type Lang = "en" | "bm";
 
@@ -41,6 +43,7 @@ const SHORT_LABEL: Record<RoadSignCategory, { en: string; bm: string }> = {
 export function SignMiniQuizzes({ lang, learnt, onChange }: SignMiniQuizzesProps) {
   const [round, setRound] = useState<Round | null>(null);
   const [finished, setFinished] = useState<{ category: RoadSignCategory; right: number; asked: number } | null>(null);
+  const [zoomSign, setZoomSign] = useState<(typeof roadSigns)[number] | null>(null);
   const en = lang === "en";
 
   const totals = useMemo(() => categoryProgress(allIds, learnt), [learnt]);
@@ -96,7 +99,7 @@ export function SignMiniQuizzes({ lang, learnt, onChange }: SignMiniQuizzesProps
         <p className="text-sm font-semibold leading-snug text-foreground sm:text-base">
           {en ? `Which sign means “${sign.meaning}”?` : `Papan tanda manakah bermaksud “${sign.meaningMs}”?`}
         </p>
-        <div className="grid grid-cols-2 gap-3.5 sm:grid-cols-4 sm:gap-4" role="radiogroup" aria-label={en ? "Sign choices" : "Pilihan papan tanda"}>
+        <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-4 sm:gap-4" role="radiogroup" aria-label={en ? "Sign choices" : "Pilihan papan tanda"}>
           {round.options.map((id, slot) => {
             const option = byId.get(id)!;
             const isRight = id === sign.id;
@@ -112,44 +115,60 @@ export function SignMiniQuizzes({ lang, learnt, onChange }: SignMiniQuizzesProps
                 ? "tile-selected ring-2 ring-brand/40"
                 : "";
             return (
-              <button
-                key={id}
-                type="button"
-                role="radio"
-                aria-checked={answered ? isPicked : isSelected}
-                disabled={answered}
-                onClick={() => selectOption(id)}
-                className={`tile relative flex h-40 cursor-pointer flex-col items-center justify-center gap-2.5 p-3.5 disabled:cursor-default ${state}`}
-              >
-                <span
-                  aria-hidden="true"
-                  className={`type-figure absolute top-2 left-2 grid h-6 w-6 place-items-center rounded-md border text-[11px] font-bold ${
-                    isSelected
-                      ? "border-brand-ink bg-brand text-brand-foreground"
-                      : "border-border bg-muted text-muted-foreground"
-                  }`}
+              <div key={id} className="relative">
+                <button
+                  type="button"
+                  role="radio"
+                  aria-checked={answered ? isPicked : isSelected}
+                  disabled={answered}
+                  onClick={() => selectOption(id)}
+                  className={`tile relative flex min-h-[168px] w-full cursor-pointer flex-col items-center justify-center gap-2.5 px-4 pb-3.5 pt-9 disabled:cursor-default sm:min-h-[184px] ${state}`}
                 >
-                  {String.fromCharCode(65 + slot)}
-                </span>
-                <img src={option.img} alt={en ? `Sign option ${slot + 1}` : `Pilihan tanda ${slot + 1}`} className="max-h-[76px] max-w-[76px] object-contain" loading="lazy" />
-                {isSelected && (
-                  <span className="text-[0.75rem] font-bold text-brand-ink dark:text-brand">
-                    {en ? "Selected" : "Dipilih"}
+                  <span
+                    aria-hidden="true"
+                    className={`type-figure absolute top-2 left-2 grid h-6 w-6 place-items-center rounded-md border text-[11px] font-bold ${
+                      isSelected
+                        ? "border-brand-ink bg-brand text-brand-foreground"
+                        : "border-border bg-muted text-muted-foreground"
+                    }`}
+                  >
+                    {String.fromCharCode(65 + slot)}
                   </span>
-                )}
-                {answered && isRight && (
-                  <span className="flex items-center gap-1 text-[0.8125rem] font-bold text-success">
-                    <Check size={13} aria-hidden="true" />
-                    {en ? "Correct" : "Tepat"}
-                  </span>
-                )}
-                {answered && isPicked && !isRight && (
-                  <span className="flex items-center gap-1 text-[0.8125rem] font-bold text-destructive">
-                    <X size={13} aria-hidden="true" />
-                    {en ? "Not this one" : "Bukan yang ini"}
-                  </span>
-                )}
-              </button>
+                  <div className="flex w-full flex-1 items-center justify-center">
+                    <SignImage
+                      src={option.img}
+                      alt={en ? `Sign option ${slot + 1}` : `Pilihan tanda ${slot + 1}`}
+                      variant="quiz"
+                    />
+                  </div>
+                  {isSelected && (
+                    <span className="text-[0.75rem] font-bold text-brand-ink dark:text-brand">
+                      {en ? "Selected" : "Dipilih"}
+                    </span>
+                  )}
+                  {answered && isRight && (
+                    <span className="flex items-center gap-1 text-[0.8125rem] font-bold text-success">
+                      <Check size={13} aria-hidden="true" />
+                      {en ? "Correct" : "Tepat"}
+                    </span>
+                  )}
+                  {answered && isPicked && !isRight && (
+                    <span className="flex items-center gap-1 text-[0.8125rem] font-bold text-destructive">
+                      <X size={13} aria-hidden="true" />
+                      {en ? "Not this one" : "Bukan yang ini"}
+                    </span>
+                  )}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setZoomSign(option)}
+                  aria-label={en ? `Zoom sign option ${String.fromCharCode(65 + slot)}` : `Zum pilihan tanda ${String.fromCharCode(65 + slot)}`}
+                  title={en ? "Zoom sign" : "Zum papan tanda"}
+                  className="absolute top-1 right-1 z-10 grid h-9 w-9 cursor-pointer place-items-center rounded-lg text-muted-foreground transition-colors hover:bg-muted/80 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                >
+                  <MagnifyingGlassPlus size={16} aria-hidden="true" />
+                </button>
+              </div>
             );
           })}
         </div>
@@ -189,6 +208,7 @@ export function SignMiniQuizzes({ lang, learnt, onChange }: SignMiniQuizzesProps
             </Button>
           </div>
         )}
+        <SignZoomDialog sign={zoomSign} lang={lang} onClose={() => setZoomSign(null)} />
       </section>
     );
   }
@@ -211,7 +231,7 @@ export function SignMiniQuizzes({ lang, learnt, onChange }: SignMiniQuizzesProps
             : en ? "The ones you missed come back next round." : "Yang tersilap akan muncul semula pada pusingan seterusnya."}
         </p>
       )}
-      <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
+      <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-5">
         {ROAD_SIGN_CATEGORIES.map((category) => {
           const progress = categoryProgress(idsOf(category.id), learnt);
           const percent = progress.total ? (progress.learnt / progress.total) * 100 : 0;

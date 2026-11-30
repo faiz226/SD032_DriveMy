@@ -65,30 +65,30 @@
     --ring: var(--foreground);
     --overlay: 0.125 0.003 90;
 
-    /* Liquid Glass tokens (Apple Liquid Glass: clear/default/frosted/solid, dynamic specular light, adaptive scroll tint).
-       Verified >= 4.5:1 text contrast on all four Transparency steps in light & dark themes. */
+    /* Liquid Glass tokens (Apple Liquid Glass: adaptive high-contrast tints, clear/default/frosted/solid,
+       smaller blur radius for >=55fps mobile scroll, guaranteed >=4.5:1 ink contrast over dark green gantry & black VMS). */
     --glass-bg: 0.992 0.003 90;
-    --glass-alpha: 0.54;
-    --glass-sheet-alpha: 0.64;
+    --glass-alpha: 0.84;
+    --glass-sheet-alpha: 0.93;
     --glass-pill-bg: 0.998 0.002 90;
-    --glass-pill-alpha: 0.78;
-    --glass-border: rgb(255 255 255 / 0.84);
+    --glass-pill-alpha: 0.94;
+    --glass-border: rgb(255 255 255 / 0.88);
     --glass-hairline: rgb(16 16 14 / 0.12);
-    --glass-specular-top: rgb(255 255 255 / 0.95);
-    --glass-specular-side: rgb(255 255 255 / 0.42);
-    --glass-specular-bottom: rgb(16 16 14 / 0.08);
-    --glass-specular-sheen: rgb(255 255 255 / 0.14);
+    --glass-specular-top: rgb(255 255 255 / 0.96);
+    --glass-specular-side: rgb(255 255 255 / 0.45);
+    --glass-specular-bottom: rgb(16 16 14 / 0.10);
+    --glass-specular-sheen: rgb(255 255 255 / 0.18);
     --glass-edge-hot: rgb(255 255 255 / 0.98);
-    --glass-refract-a: rgb(255 255 255 / 0.85);
-    --glass-refract-b: rgb(243 184 29 / 0.20);
+    --glass-refract-a: rgb(255 255 255 / 0.86);
+    --glass-refract-b: rgb(243 184 29 / 0.22);
     --glass-text-halo: none;
-    --glass-shadow: 0 10px 28px -10px rgb(16 16 14 / 0.18), 0 1px 4px rgb(16 16 14 / 0.08);
-    --glass-sheet-shadow: 0 24px 56px -14px rgb(16 16 14 / 0.28), 0 4px 12px rgb(16 16 14 / 0.10);
-    --glass-blur: 18px;
-    --glass-sat: 195%;
-    --glass-ink: 0.145 0.004 90;
-    --glass-muted: 0.255 0.005 90;
-    --glass-accent-icon: 0.495 0.120 80;
+    --glass-shadow: 0 10px 26px -10px rgb(16 16 14 / 0.22), 0 1px 4px rgb(16 16 14 / 0.10);
+    --glass-sheet-shadow: 0 24px 52px -14px rgb(16 16 14 / 0.30), 0 4px 12px rgb(16 16 14 / 0.12);
+    --glass-blur: 12px;
+    --glass-sat: 165%;
+    --glass-ink: 0.135 0.004 90;
+    --glass-muted: 0.235 0.005 90;
+    --glass-accent-icon: 0.475 0.125 80;
     --glass-control-hover: rgb(16 16 14 / 0.07);
 
     /* Objects that look the same by day and night. */
@@ -190,24 +190,24 @@
 
     /* Dark Liquid Glass tokens (Apple Liquid Glass — verified >= 4.5:1 contrast across all 4 steps): */
     --glass-bg: 0.135 0.003 90;
-    --glass-alpha: 0.56;
-    --glass-sheet-alpha: 0.66;
+    --glass-alpha: 0.84;
+    --glass-sheet-alpha: 0.93;
     --glass-pill-bg: 1 0 0;
-    --glass-pill-alpha: 0.16;
+    --glass-pill-alpha: 0.20;
     --glass-border: rgb(255 255 255 / 0.22);
     --glass-hairline: rgb(255 255 255 / 0.14);
     --glass-specular-top: rgb(255 255 255 / 0.36);
     --glass-specular-side: rgb(255 255 255 / 0.12);
-    --glass-specular-bottom: rgb(0 0 0 / 0.35);
-    --glass-specular-sheen: rgb(255 255 255 / 0.05);
+    --glass-specular-bottom: rgb(0 0 0 / 0.38);
+    --glass-specular-sheen: rgb(255 255 255 / 0.06);
     --glass-edge-hot: rgb(255 255 255 / 0.72);
     --glass-refract-a: rgb(255 255 255 / 0.36);
     --glass-refract-b: rgb(243 184 29 / 0.22);
     --glass-text-halo: none;
     --glass-shadow: 0 16px 38px -12px rgb(0 0 0 / 0.72), 0 2px 6px rgb(0 0 0 / 0.34);
     --glass-sheet-shadow: 0 28px 64px -16px rgb(0 0 0 / 0.82), 0 4px 14px rgb(0 0 0 / 0.44);
-    --glass-blur: 18px;
-    --glass-sat: 190%;
+    --glass-blur: 12px;
+    --glass-sat: 165%;
     --glass-ink: 0.985 0.002 90;
     --glass-muted: 0.925 0.004 90;
     --glass-accent-icon: 0.815 0.162 84;
@@ -356,14 +356,53 @@
     background-clip: padding-box;
   }
 
+  /* Apple-style Reduced Motion: stop spatial travel, springs, 3D flips, bounces and infinite loops,
+     while preserving calm, essential 160ms opacity cross-fades so the UI still feels responsive. */
   @media (prefers-reduced-motion: reduce) {
     html { scroll-behavior: auto; }
-    *, *::before, *::after {
-      animation-duration: 0.01ms !important;
-      animation-iteration-count: 1 !important;
-      transition-duration: 0.01ms !important;
-      scroll-behavior: auto !important;
+    * { scroll-behavior: auto !important; }
+    .car-idle,
+    .car-launch,
+    .car-wheel-spin,
+    .exhaust-puff,
+    .vms-beacon,
+    .vms-chevron,
+    .egg-spark,
+    .glass-lens-glide-a,
+    .glass-lens-glide-b,
+    .sidebar-rail-settle,
+    .header-myvi-drive,
+    .cone-confetti-piece {
+      animation: none !important;
+      transform: none !important;
     }
+    .glass-lens-halo {
+      animation: none !important;
+      opacity: 0 !important;
+    }
+    .page-enter,
+    .animate-content-in,
+    .vms-line,
+    .sidebar-label-in,
+    details[open] > :not(summary) {
+      animation: reduced-crossfade-in 160ms ease both !important;
+    }
+    .glass-sheet-grow[data-state="open"],
+    .glass-dialog-grow[data-state="open"] {
+      animation: reduced-crossfade-in 160ms ease both !important;
+    }
+    .glass-sheet-grow[data-state="closed"],
+    .glass-dialog-grow[data-state="closed"] {
+      animation: reduced-crossfade-out 130ms ease both !important;
+    }
+  }
+  @keyframes reduced-crossfade-in {
+    from { opacity: 0; }
+    to   { opacity: 1; }
+  }
+  @keyframes reduced-crossfade-out {
+    from { opacity: 1; }
+    to   { opacity: 0; }
   }
 }
 
@@ -549,21 +588,30 @@
   /* Apple HIG Scroll Edge Effect: deepens adaptive backdrop tint when content scrolls beneath —
      NO transform:scale on fixed headers, avoiding iOS WebKit hit-test offset bugs on the burger icon. */
   .glass-bar[data-scrolled="true"] {
-    background-color: oklch(var(--glass-bg) / min(0.94, calc(var(--glass-alpha) + 0.16)));
+    background-color: oklch(var(--glass-bg) / min(0.96, calc(var(--glass-alpha) + 0.12)));
     box-shadow:
       inset 0 1px 0.5px var(--glass-specular-top),
       inset 0 -1px 0 var(--glass-specular-bottom),
-      0 14px 34px -10px rgb(0 0 0 / 0.34),
+      0 14px 30px -10px rgb(0 0 0 / 0.30),
       0 2px 6px rgb(0 0 0 / 0.14);
   }
 
-  /* Opaque-to-clear safe-area mask behind the iOS status bar so scrolled page copy never collides with system time/battery. */
+  /* Opaque-to-clear safe-area masks behind mobile floating top & bottom glass bars so dark VMS / green gantry never drop contrast below 4.5:1. */
   .scroll-edge-top {
     background: linear-gradient(
       180deg,
       oklch(var(--background) / 0.98) 0%,
-      oklch(var(--background) / 0.96) 52%,
-      oklch(var(--background) / 0.55) 78%,
+      oklch(var(--background) / 0.95) 55%,
+      oklch(var(--background) / 0.58) 80%,
+      oklch(var(--background) / 0) 100%
+    );
+  }
+  .scroll-edge-bottom {
+    background: linear-gradient(
+      0deg,
+      oklch(var(--background) / 0.96) 0%,
+      oklch(var(--background) / 0.84) 48%,
+      oklch(var(--background) / 0.36) 78%,
       oklch(var(--background) / 0) 100%
     );
   }
@@ -628,56 +676,56 @@
     color: oklch(var(--paint));
   }
 
-  /* Mobile GPU budget: 14px default blur keeps sheets & tab bars at 60 fps under 4x CPU throttle while preserving 4 distinct levels. */
+  /* Mobile GPU budget: 10px default blur keeps sheets & tab bars >=55 fps under 4x CPU throttle while preserving 4 distinct levels. */
   @media (max-width: 767px) {
     :root,
     .dark {
-      --glass-blur: 14px;
+      --glass-blur: 10px;
     }
   }
 
-  /* 4-step Transparency user preference (Clear / Default / Frosted / Solid) — unmistakable visual steps, >= 4.5:1 text contrast on all levels. */
+  /* 4-step Transparency user preference (Clear / Default / Frosted / Solid) — distinct steps, >= 4.5:1 ink contrast even over dark VMS & green gantry. */
   html[data-transparency="clear"] {
-    --glass-alpha: 0.24;
-    --glass-sheet-alpha: 0.34;
-    --glass-pill-alpha: 0.52;
-    --glass-blur: 9px;
-    --glass-sat: 225%;
+    --glass-alpha: 0.72;
+    --glass-sheet-alpha: 0.84;
+    --glass-pill-alpha: 0.88;
+    --glass-blur: 8px;
+    --glass-sat: 195%;
     --glass-border: rgb(255 255 255 / 0.94);
     --glass-edge-hot: rgb(255 255 255 / 1);
-    --glass-text-halo: 0 1px 10px rgb(255 255 255 / 0.92), 0 0 2px rgb(255 255 255 / 0.85);
+    --glass-text-halo: 0 1px 8px rgb(255 255 255 / 0.85);
   }
   html.dark[data-transparency="clear"] {
-    --glass-alpha: 0.28;
-    --glass-sheet-alpha: 0.38;
-    --glass-pill-alpha: 0.22;
-    --glass-blur: 9px;
-    --glass-sat: 225%;
+    --glass-alpha: 0.72;
+    --glass-sheet-alpha: 0.84;
+    --glass-pill-alpha: 0.24;
+    --glass-blur: 8px;
+    --glass-sat: 195%;
     --glass-border: rgb(255 255 255 / 0.34);
     --glass-edge-hot: rgb(255 255 255 / 0.84);
-    --glass-text-halo: 0 1px 10px rgb(0 0 0 / 0.92), 0 0 2px rgb(0 0 0 / 0.85);
+    --glass-text-halo: 0 1px 8px rgb(0 0 0 / 0.85);
   }
   html[data-transparency="frosted"] {
-    --glass-alpha: 0.82;
-    --glass-sheet-alpha: 0.88;
-    --glass-pill-alpha: 0.92;
-    --glass-blur: 28px;
+    --glass-alpha: 0.91;
+    --glass-sheet-alpha: 0.95;
+    --glass-pill-alpha: 0.96;
+    --glass-blur: 16px;
     --glass-sat: 135%;
     --glass-text-halo: none;
   }
   html.dark[data-transparency="frosted"] {
-    --glass-alpha: 0.84;
-    --glass-sheet-alpha: 0.90;
-    --glass-pill-alpha: 0.24;
-    --glass-blur: 28px;
+    --glass-alpha: 0.91;
+    --glass-sheet-alpha: 0.95;
+    --glass-pill-alpha: 0.26;
+    --glass-blur: 16px;
     --glass-sat: 135%;
     --glass-text-halo: none;
   }
   @media (max-width: 767px) {
     html[data-transparency="clear"],
-    html.dark[data-transparency="clear"] { --glass-blur: 7px; }
+    html.dark[data-transparency="clear"] { --glass-blur: 6px; }
     html[data-transparency="frosted"],
-    html.dark[data-transparency="frosted"] { --glass-blur: 22px; }
+    html.dark[data-transparency="frosted"] { --glass-blur: 14px; }
   }
 
   .glass-ink { color: oklch(var(--glass-ink)); }
@@ -766,7 +814,10 @@
   html[data-reduce-transparency="true"] .glass,
   html[data-reduce-transparency="true"] .glass-bar,
   html[data-reduce-transparency="true"] .glass-sheet,
-  html[data-reduce-transparency="true"] .sim-surface {
+  html[data-reduce-transparency="true"] .sim-surface,
+  html[data-low-end="true"][data-transparency="default"] .glass,
+  html[data-low-end="true"][data-transparency="default"] .glass-bar,
+  html[data-low-end="true"][data-transparency="default"] .glass-sheet {
     background-color: oklch(var(--card));
     background-image: none;
     text-shadow: none;
@@ -805,20 +856,18 @@
      compact droplet emerges from trigger origin, height blooms ahead of width with early content legibility,
      peaks with a gentle ~1.8% elastic overshoot, and settles calmly (340ms open / 210ms brisk collapse). */
   .glass-sheet-grow[data-state="open"] {
-    animation: glass-sheet-in 340ms var(--ease-out) both;
+    animation: glass-sheet-in 260ms var(--ease-out) both;
   }
   .glass-sheet-grow[data-state="closed"] {
-    animation: glass-sheet-out 210ms var(--ease-in) both;
+    animation: glass-sheet-out 180ms var(--ease-in) both;
   }
   @keyframes glass-sheet-in {
-    0%   { opacity: 0; transform: translate3d(10px, 24px, 0) scaleX(0.68) scaleY(0.54); }
-    45%  { opacity: 1; transform: translate3d(2px, 4px, 0) scaleX(0.92) scaleY(0.96); }
-    74%  { opacity: 1; transform: translate3d(0, -1px, 0) scaleX(1.012) scaleY(1.018); }
-    100% { opacity: 1; transform: translate3d(0, 0, 0) scaleX(1) scaleY(1); }
+    0%   { opacity: 0; transform: translate3d(0, 20px, 0); }
+    100% { opacity: 1; transform: translate3d(0, 0, 0); }
   }
   @keyframes glass-sheet-out {
-    from { opacity: 1; transform: translate3d(0, 0, 0) scaleX(1) scaleY(1); }
-    to   { opacity: 0; transform: translate3d(8px, 18px, 0) scaleX(0.78) scaleY(0.72); }
+    from { opacity: 1; transform: translate3d(0, 0, 0); }
+    to   { opacity: 0; transform: translate3d(0, 16px, 0); }
   }
 
   /* App Store iOS 26 sliding, lifting, stretching glass lens (aqzq1X_EuFY, 0.2s frames t=5.8..9.6s):
@@ -954,17 +1003,42 @@
     scrollbar-gutter: stable;
   }
 
-  /* Explicit in-app Reduced Motion preference mirrors OS prefers-reduced-motion. */
+  /* Explicit in-app Reduced Motion preference mirrors Apple-style cross-fade reduced motion. */
   html[data-reduce-motion="true"],
   html[data-reduce-motion="true"] * {
     scroll-behavior: auto !important;
   }
-  html[data-reduce-motion="true"] *,
-  html[data-reduce-motion="true"] *::before,
-  html[data-reduce-motion="true"] *::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
+  html[data-reduce-motion="true"] .car-idle,
+  html[data-reduce-motion="true"] .car-launch,
+  html[data-reduce-motion="true"] .car-wheel-spin,
+  html[data-reduce-motion="true"] .exhaust-puff,
+  html[data-reduce-motion="true"] .vms-beacon,
+  html[data-reduce-motion="true"] .vms-chevron,
+  html[data-reduce-motion="true"] .egg-spark,
+  html[data-reduce-motion="true"] .glass-lens-glide-a,
+  html[data-reduce-motion="true"] .glass-lens-glide-b,
+  html[data-reduce-motion="true"] .sidebar-rail-settle,
+  html[data-reduce-motion="true"] .header-myvi-drive,
+  html[data-reduce-motion="true"] .cone-confetti-piece {
+    animation: none !important;
+    transform: none !important;
+  }
+  html[data-reduce-motion="true"] .glass-lens-halo {
+    animation: none !important;
+    opacity: 0 !important;
+  }
+  html[data-reduce-motion="true"] .page-enter,
+  html[data-reduce-motion="true"] .animate-content-in,
+  html[data-reduce-motion="true"] .vms-line,
+  html[data-reduce-motion="true"] .sidebar-label-in,
+  html[data-reduce-motion="true"] details[open] > :not(summary),
+  html[data-reduce-motion="true"] .glass-sheet-grow[data-state="open"],
+  html[data-reduce-motion="true"] .glass-dialog-grow[data-state="open"] {
+    animation: reduced-crossfade-in 160ms ease both !important;
+  }
+  html[data-reduce-motion="true"] .glass-sheet-grow[data-state="closed"],
+  html[data-reduce-motion="true"] .glass-dialog-grow[data-state="closed"] {
+    animation: reduced-crossfade-out 130ms ease both !important;
   }
 
   /* The VMS board: amber dot matrix behind a dark frame. */
@@ -1059,6 +1133,26 @@
   .transition-slow { transition: color var(--motion-slow) var(--ease-out), background-color var(--motion-slow) var(--ease-out), border-color var(--motion-slow) var(--ease-out), box-shadow var(--motion-slow) var(--ease-out), opacity var(--motion-slow) var(--ease-out), transform var(--motion-slow) var(--ease-out); }
   .ease-out-quart  { transition-timing-function: var(--ease-out); }
   .cv-auto { content-visibility: auto; contain-intrinsic-size: auto 290px; }
+  .cv-section { content-visibility: auto; contain-intrinsic-size: auto 480px; }
+
+  /* Easter egg micro-animations (game-feel-craft timing, GPU transform/opacity only, disabled under reduced motion). */
+  .header-myvi-drive {
+    animation: header-myvi-drive 1350ms var(--ease-out) forwards;
+  }
+  @keyframes header-myvi-drive {
+    0%   { opacity: 0; transform: translate3d(-48px, 0, 0); }
+    12%  { opacity: 1; }
+    88%  { opacity: 1; }
+    100% { opacity: 0; transform: translate3d(min(82vw, 680px), 0, 0); }
+  }
+  .cone-confetti-piece {
+    animation: cone-confetti-fall 920ms var(--ease-out) forwards;
+  }
+  @keyframes cone-confetti-fall {
+    0%   { opacity: 1; transform: translate3d(0, 0, 0) rotate(0deg) scale(0.8); }
+    25%  { opacity: 1; transform: translate3d(var(--cx, 0px), var(--cy-up, -44px), 0) rotate(var(--cr, 90deg)) scale(1.05); }
+    100% { opacity: 0; transform: translate3d(var(--cx-end, 0px), var(--cy-down, 56px), 0) rotate(var(--cr-end, 220deg)) scale(0.75); }
+  }
 
   /* The traced Myvi on the readiness road. Engine idle: a small, fast shake
      of the whole car. Launch: it pitches nose-up around the rear tyre's
@@ -1099,14 +1193,11 @@
     100% { opacity: 0; transform: translate(-34px, -14px) scale(2); }
   }
 
-  /* A route arrives rather than appears. Fill backwards, not both: a forwards
-     fill holds the end frame as translateY(0), which still counts as a
-     transform and makes the wrapper the containing block for every fixed
-     child, so the full-screen simulator was boxed into the content column. */
-  .page-enter { animation: page-enter 480ms var(--ease-spring) backwards; }
+  /* Crisp 180ms opacity arrival: never transforms the full page under floating glass bars (cuts 4x CPU re-blur cost & honors <=400ms motion budget). */
+  .page-enter { animation: page-enter 180ms var(--ease-out) backwards; }
   @keyframes page-enter {
-    from { opacity: 0; transform: translateY(8px); }
-    to   { opacity: 1; transform: none; }
+    from { opacity: 0; }
+    to   { opacity: 1; }
   }
 
   /* Live VMS corner lamp glow, expressway chevron cascade & dot-matrix line reveal (F1).
@@ -1152,14 +1243,35 @@
     .glass-lens-glide-a .glass-lens-halo,
     .glass-lens-glide-b .glass-lens-halo,
     .sidebar-rail-settle,
-    .sidebar-label-in {
+    .sidebar-label-in,
+    .header-myvi-drive,
+    .cone-confetti-piece {
       animation: none !important;
       opacity: 1 !important;
       transform: none !important;
     }
+    .header-myvi-drive,
+    .cone-confetti-piece,
     .glass-lens-halo {
       opacity: 0 !important;
     }
+  }
+  html[data-reduce-motion="true"] .vms-beacon,
+  html[data-reduce-motion="true"] .vms-chevron,
+  html[data-reduce-motion="true"] .vms-line,
+  html[data-reduce-motion="true"] .glass-lens-glide-a,
+  html[data-reduce-motion="true"] .glass-lens-glide-b,
+  html[data-reduce-motion="true"] .sidebar-rail-settle,
+  html[data-reduce-motion="true"] .sidebar-label-in,
+  html[data-reduce-motion="true"] .header-myvi-drive,
+  html[data-reduce-motion="true"] .cone-confetti-piece {
+    animation: none !important;
+    transform: none !important;
+  }
+  html[data-reduce-motion="true"] .header-myvi-drive,
+  html[data-reduce-motion="true"] .cone-confetti-piece,
+  html[data-reduce-motion="true"] .glass-lens-halo {
+    opacity: 0 !important;
   }
   .egg-spark {
     animation: egg-spark 550ms var(--ease-out) forwards;

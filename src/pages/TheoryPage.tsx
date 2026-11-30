@@ -34,7 +34,11 @@ import { SignColourBoard } from "@/components/theory/SignColourBoard";
 import { SignMiniQuizzes } from "@/components/theory/SignMiniQuizzes";
 import { LessonVisual } from "@/components/theory/LessonVisual";
 import { SignZoomDialog } from "@/components/theory/SignZoomDialog";
+import { SignImage } from "@/components/theory/SignImage";
+import { DrivingTipsSection } from "@/components/theory/DrivingTipsSection";
+import { RoadLawsSection } from "@/components/theory/RoadLawsSection";
 import { SafetyPage } from "@/pages/SafetyPage";
+import { recordEasterEgg } from "@/lib/easterEggs";
 import { categoryProgress } from "@/lib/signQuiz";
 import { searchRpk } from "@/lib/rpkSearch";
 import { learnedKeyFor, readLearned } from "@/lib/learnedSigns";
@@ -101,13 +105,14 @@ export function TheoryPage() {
   const progress = useTheoryProgressRows(user?.id ?? "");
   const reduceMotion = useReducedMotion();
 
-  // Navigation & filter states — honour ?tab=safety (used by /safety redirect)
+  // Navigation & filter states — honour ?tab=safety|tips|laws
   const rawTab = searchParams.get("tab");
-  const initialTab = rawTab === "rules" || rawTab === "safety" ? rawTab : "signs";
-  const [activeTab, setActiveTab] = useState<string>(initialTab);
+  const validTab = (v: string | null) =>
+    v === "rules" || v === "safety" || v === "tips" || v === "laws" ? v : "signs";
+  const [activeTab, setActiveTab] = useState<string>(() => validTab(rawTab));
   useEffect(() => {
     const next = searchParams.get("tab");
-    if (next === "signs" || next === "rules" || next === "safety") {
+    if (next === "signs" || next === "rules" || next === "safety" || next === "tips" || next === "laws") {
       setActiveTab(next);
     }
   }, [searchParams]);
@@ -236,46 +241,63 @@ export function TheoryPage() {
         ? "Tandakan belum dipelajari"
         : "Tandakan sudah dipelajari";
 
+  // Easter egg #6: typing "lane hog" or "lorong kanan" in Learn search reveals a Malaysian lane-hogging tip.
+  const laneHogEasterEgg = /\b(lane\s*hog|lorong\s*kanan)\b/i.test(search);
+  useEffect(() => {
+    if (laneHogEasterEgg) recordEasterEgg("learn-lane-hog");
+  }, [laneHogEasterEgg]);
+
   return (
     <Tabs value={activeTab} onValueChange={handleTabChange} className="max-w-6xl mx-auto pb-24 px-4 sm:px-6 lg:px-8">
-      {/* Compact sticky Learn toolbar (Apple HIG / Linear single-band pattern):
-          merges title, 3-topic segmented switcher & search on one slim row at lg+, saving ~80px of viewport height. */}
+      {/* Compact sticky Learn toolbar (xl:flex-row prevents 1024/1032 iPad Pro search clipping beside the desktop sidebar). */}
       <div className="panel mt-2.5 rounded-2xl px-3.5 py-2.5 md:sticky md:top-3 md:z-20 md:mt-3 md:glass-bar md:px-4 md:py-2.5">
-        <div className="flex flex-col gap-2.5 lg:flex-row lg:items-center lg:justify-between lg:gap-3">
-          <div className="flex items-center justify-between gap-3 lg:shrink-0">
+        <div className="flex flex-col gap-2.5 xl:flex-row xl:items-center xl:justify-between xl:gap-3">
+          <div className="flex items-center justify-between gap-3 xl:shrink-0">
             <h1 className="font-heading text-lg font-extrabold tracking-tight text-foreground sm:text-xl whitespace-nowrap">
               {lang === "en" ? "KPP01 theory" : "Teori KPP01"}
             </h1>
-            <span className="pill pill-neutral type-figure text-[0.72rem] font-bold lg:hidden">
+            <span className="pill pill-neutral type-figure text-[0.72rem] font-bold xl:hidden">
               {totalMasteredCount}/{roadSigns.length}
             </span>
           </div>
 
           <TabsList
             aria-label={lang === "en" ? "Theory topics" : "Topik teori"}
-            className="flex h-auto w-full flex-nowrap items-stretch gap-0.5 rounded-full border border-border/70 bg-muted/85 dark:bg-background/80 p-1 lg:w-auto lg:shrink-0"
+            className="flex h-auto w-full flex-wrap justify-start items-stretch gap-1 rounded-2xl border border-border/70 bg-muted/85 dark:bg-background/80 p-1 xl:w-auto xl:min-w-0 xl:flex-nowrap xl:rounded-full"
           >
             <TabsTrigger
               value="signs"
-              className="min-h-10 flex-1 whitespace-nowrap rounded-full border border-transparent px-2.5 text-[0.75rem] font-semibold transition-[background-color,color,box-shadow] duration-200 data-[state=active]:border-border/70 data-[state=active]:bg-card data-[state=active]:text-foreground data-[state=active]:shadow-xs dark:data-[state=active]:border-white/20 dark:data-[state=active]:bg-secondary lg:flex-none lg:px-3.5 lg:text-xs"
+              className="min-h-10 shrink-0 whitespace-nowrap rounded-full border border-transparent px-3 text-xs font-semibold transition-[background-color,color,box-shadow] duration-200 data-[state=active]:border-border/70 data-[state=active]:bg-card data-[state=active]:text-foreground data-[state=active]:shadow-xs dark:data-[state=active]:border-white/20 dark:data-[state=active]:bg-secondary"
             >
               {lang === "en" ? "Road signs" : "Papan tanda"}
             </TabsTrigger>
             <TabsTrigger
               value="rules"
-              className="min-h-10 flex-1 whitespace-nowrap rounded-full border border-transparent px-2.5 text-[0.75rem] font-semibold transition-[background-color,color,box-shadow] duration-200 data-[state=active]:border-border/70 data-[state=active]:bg-card data-[state=active]:text-foreground data-[state=active]:shadow-xs dark:data-[state=active]:border-white/20 dark:data-[state=active]:bg-secondary lg:flex-none lg:px-3.5 lg:text-xs"
+              className="min-h-10 shrink-0 whitespace-nowrap rounded-full border border-transparent px-3 text-xs font-semibold transition-[background-color,color,box-shadow] duration-200 data-[state=active]:border-border/70 data-[state=active]:bg-card data-[state=active]:text-foreground data-[state=active]:shadow-xs dark:data-[state=active]:border-white/20 dark:data-[state=active]:bg-secondary"
             >
-              {lang === "en" ? "Traffic rules" : "Undang-undang"}
+              {lang === "en" ? "Traffic rules" : "Peraturan"}
             </TabsTrigger>
             <TabsTrigger
               value="safety"
-              className="min-h-10 flex-[1.2] whitespace-nowrap rounded-full border border-transparent px-2.5 text-[0.75rem] font-semibold transition-[background-color,color,box-shadow] duration-200 data-[state=active]:border-border/70 data-[state=active]:bg-card data-[state=active]:text-foreground data-[state=active]:shadow-xs dark:data-[state=active]:border-white/20 dark:data-[state=active]:bg-secondary lg:flex-none lg:px-3.5 lg:text-xs"
+              className="min-h-10 shrink-0 whitespace-nowrap rounded-full border border-transparent px-3 text-xs font-semibold transition-[background-color,color,box-shadow] duration-200 data-[state=active]:border-border/70 data-[state=active]:bg-card data-[state=active]:text-foreground data-[state=active]:shadow-xs dark:data-[state=active]:border-white/20 dark:data-[state=active]:bg-secondary"
             >
-              {lang === "en" ? "Hazards and safety" : "Keselamatan"}
+              {lang === "en" ? "Hazards and safety" : "Bahaya dan keselamatan"}
+            </TabsTrigger>
+            <TabsTrigger
+              value="tips"
+              className="min-h-10 shrink-0 whitespace-nowrap rounded-full border border-transparent px-3 text-xs font-semibold transition-[background-color,color,box-shadow] duration-200 data-[state=active]:border-border/70 data-[state=active]:bg-card data-[state=active]:text-foreground data-[state=active]:shadow-xs dark:data-[state=active]:border-white/20 dark:data-[state=active]:bg-secondary"
+            >
+              {lang === "en" ? "Tips" : "Tip"}
+            </TabsTrigger>
+            <TabsTrigger
+              value="laws"
+              className="min-h-10 shrink-0 whitespace-nowrap rounded-full border border-transparent px-3 text-xs font-semibold transition-[background-color,color,box-shadow] duration-200 data-[state=active]:border-border/70 data-[state=active]:bg-card data-[state=active]:text-foreground data-[state=active]:shadow-xs dark:data-[state=active]:border-white/20 dark:data-[state=active]:bg-secondary"
+            >
+              {lang === "en" ? "Road laws" : "Undang-undang"}
             </TabsTrigger>
           </TabsList>
 
-          <div className="relative w-full lg:w-60 xl:w-64 lg:shrink-0">
+          <div className="relative w-full xl:w-56 xl:shrink-0">
             <Search
               size={15}
               className="pointer-events-none absolute left-3 top-1/2 z-10 -translate-y-1/2 text-muted-foreground"
@@ -285,10 +307,10 @@ export function TheoryPage() {
               type="text"
               placeholder={
                 lang === "en"
-                  ? "Search signs or rules"
-                  : "Cari tanda atau peraturan"
+                  ? "Search signs, tips or laws"
+                  : "Cari tanda, tip atau undang-undang"
               }
-              className="relative z-0 h-11 lg:h-10 w-full rounded-xl border border-input bg-card pl-9 pr-10 text-sm text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring transition-colors"
+              className="relative z-0 h-11 xl:h-10 w-full rounded-xl border border-input bg-card pl-9 pr-10 text-sm text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring transition-colors"
               aria-label={
                 lang === "en"
                   ? "Search learning topics"
@@ -301,7 +323,7 @@ export function TheoryPage() {
               <button
                 type="button"
                 onClick={() => setSearch("")}
-                className="absolute right-0 top-0 z-10 grid h-11 lg:h-10 w-10 place-items-center rounded-xl text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring cursor-pointer"
+                className="absolute right-0 top-0 z-10 grid h-11 xl:h-10 w-10 place-items-center rounded-xl text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring cursor-pointer"
                 aria-label={lang === "en" ? "Clear search" : "Kosongkan carian"}
               >
                 <X size={14} aria-hidden="true" />
@@ -310,6 +332,22 @@ export function TheoryPage() {
           </div>
         </div>
       </div>
+
+      {laneHogEasterEgg && (
+        <div
+          role="status"
+          className="panel mt-4 flex flex-wrap items-center justify-between gap-2 border-brand-ink/40 bg-brand/10 px-4 py-3 text-sm"
+        >
+          <p className="font-semibold text-foreground">
+            {lang === "en"
+              ? "MIROS reminder: The right lane is for overtaking, not cruising! Keep left once clear — lane hogging is an offence under the Road Traffic Rules."
+              : "Peringatan MIROS: Lorong kanan hanya untuk memotong, bukan santai! Kembali ke kiri selepas memotong — menyekat lorong kanan ialah satu kesalahan."}
+          </p>
+          <span className="pill pill-brand text-[11px]">
+            {lang === "en" ? "Bonus tip found" : "Tip bonus ditemui"}
+          </span>
+        </div>
+      )}
 
       <TabsContent value={activeTab} key={activeTab} className="mt-5 animate-content-in">
         {rpkHits.length > 0 && (
@@ -355,7 +393,9 @@ export function TheoryPage() {
           </Link>
         )}
 
-        {search && rpkHits.length === 0 &&
+        {search &&
+          (activeTab === "signs" || activeTab === "rules" || activeTab === "safety") &&
+          rpkHits.length === 0 &&
           !(activeTab === "signs"
             ? filteredSigns.length
             : activeTab === "rules"
@@ -524,35 +564,36 @@ export function TheoryPage() {
                             isFlipped ? "rotate-y-180" : ""
                           }`}
                         >
-                          {/* Front Face — single continuous 1px outline with no split seam (F21) + full-width sign display + zoom (F08) */}
+                          {/* Front Face — pointer-events-none when flipped prevents rotated sibling hit-stealing (Finding 8) */}
                           <div
                             inert={isFlipped}
                             aria-hidden={isFlipped}
-                            className="absolute inset-0 backface-hidden flex flex-col overflow-hidden rounded-2xl border border-border bg-card text-card-foreground shadow-xs hover:border-primary/50 transition-colors"
+                            className={`absolute inset-0 backface-hidden flex flex-col overflow-hidden rounded-2xl border border-border bg-card text-card-foreground shadow-xs hover:border-primary/50 transition-colors ${isFlipped ? "pointer-events-none" : ""}`}
                           >
-                            {/* Top-left tap-to-zoom button (F08, 44x44px) */}
+                            {/* Top-left tap-to-zoom button (44x44px) */}
                             <button
                               type="button"
                               onClick={(e) => {
                                 e.stopPropagation();
                                 setZoomSign(sign);
                               }}
-                              className="absolute top-1 left-1 z-10 grid h-11 w-11 place-items-center rounded-full bg-card/85 text-muted-foreground hover:bg-muted hover:text-foreground transition-colors active:scale-95 motion-reduce:active:scale-100 cursor-pointer"
+                              className="absolute top-1 left-1 z-20 grid h-11 w-11 place-items-center rounded-full bg-card/90 text-muted-foreground hover:bg-muted hover:text-foreground transition-colors active:scale-95 motion-reduce:active:scale-100 cursor-pointer"
                               aria-label={lang === "en" ? `Zoom ${sign.name}` : `Zum ${sign.nameMs}`}
                             >
                               <MagnifyingGlassPlus size={16} aria-hidden="true" />
                             </button>
 
-                            {/* Top-right star favorite toggle */}
+                            {/* Top-right star favorite toggle — identical position, size & state on front and back (Finding 8) */}
                             <button
                               type="button"
+                              aria-pressed={isLearned}
                               onClick={(e) => toggleLearned(e, sign.id)}
-                              className="absolute top-1 right-1 z-10 grid h-11 w-11 place-items-center rounded-full bg-card/85 hover:bg-muted transition-colors active:scale-95 motion-reduce:active:scale-100 cursor-pointer"
+                              className="absolute top-1 right-1 z-20 grid h-11 w-11 place-items-center rounded-full bg-card/90 hover:bg-muted transition-colors active:scale-95 motion-reduce:active:scale-100 cursor-pointer"
                               aria-label={learnedLabel(isLearned)}
                             >
                               <Star
-                                size={15}
-                                className={`transition-[color,background-color,border-color,box-shadow,opacity,transform] duration-200 ${
+                                size={16}
+                                className={`transition-transform duration-150 ${
                                   isLearned
                                     ? "fill-brand text-brand-foreground scale-110"
                                     : "text-muted-foreground hover:text-foreground"
@@ -561,17 +602,17 @@ export function TheoryPage() {
                               />
                             </button>
 
-                            {/* Sign Graphic Area — lets wide & detailed exit signs fill card width (F08) */}
+                            {/* Sign Graphic Area — shape-aware sizing (Finding 7), zero drop-shadow on scaled img (REPORT-round2) */}
                             <div className="flex w-full min-h-0 flex-1 items-center justify-center bg-muted/15 px-3 pt-11 pb-2.5 group-hover:bg-muted/25 transition-colors">
-                              <img
+                              <SignImage
                                 src={sign.img}
                                 alt={lang === "en" ? "Road sign" : "Papan tanda jalan"}
-                                className="max-h-[144px] sm:max-h-[172px] max-w-full w-auto h-auto object-contain drop-shadow-xs transition-transform duration-300 group-hover:scale-[1.03]"
-                                loading="lazy"
+                                variant="card"
+                                className="transition-transform duration-200 group-hover:scale-[1.03]"
                               />
                             </div>
 
-                            {/* Flip trigger footer — seamless inside outer rounded-2xl border (F21) */}
+                            {/* Flip trigger footer */}
                             <button
                               type="button"
                               data-flip
@@ -583,46 +624,47 @@ export function TheoryPage() {
                             </button>
                           </div>
 
-                          {/* Back Face — matching single continuous outline (F21) */}
+                          {/* Back Face — identical top-right star position & pointer-events-none while unflipped (Finding 8) */}
                           <div
                             inert={!isFlipped}
                             aria-hidden={!isFlipped}
-                            className="absolute inset-0 backface-hidden rotate-y-180 flex flex-col overflow-hidden rounded-2xl border border-border bg-card text-card-foreground shadow-sm"
+                            className={`absolute inset-0 backface-hidden rotate-y-180 flex flex-col overflow-hidden rounded-2xl border border-border bg-card text-card-foreground shadow-sm ${!isFlipped ? "pointer-events-none" : ""}`}
                           >
-                            <div className="flex min-h-0 flex-1 flex-col space-y-1 px-3 pt-2.5 pb-1 sm:px-4">
+                            {/* Exact same top-right star position as Front Face */}
+                            <button
+                              type="button"
+                              aria-pressed={isLearned}
+                              onClick={(e) => toggleLearned(e, sign.id)}
+                              className="absolute top-1 right-1 z-20 grid h-11 w-11 place-items-center rounded-full bg-card/90 hover:bg-muted transition-colors active:scale-95 motion-reduce:active:scale-100 cursor-pointer"
+                              aria-label={learnedLabel(isLearned)}
+                            >
+                              <Star
+                                size={16}
+                                className={`transition-transform duration-150 ${
+                                  isLearned
+                                    ? "fill-brand text-brand-foreground scale-110"
+                                    : "text-muted-foreground hover:text-foreground"
+                                }`}
+                                aria-hidden="true"
+                              />
+                            </button>
+
+                            <div className="flex min-h-0 flex-1 flex-col space-y-1 px-3 pt-2.5 pb-1 pr-11 sm:px-4 sm:pr-12">
                               <div className="flex items-center justify-between gap-1">
                                 <Badge variant="outline" className="text-[0.6875rem] font-semibold px-1.5 py-0">
                                   {sign.type}
                                 </Badge>
-                                <div className="flex items-center -mr-2 -my-1.5">
-                                  <button
-                                    type="button"
-                                    onClick={(e) => {
-                                      e.stopPropagation();
-                                      setZoomSign(sign);
-                                    }}
-                                    className="grid h-11 w-11 shrink-0 place-items-center rounded-full text-muted-foreground hover:bg-muted hover:text-foreground transition-colors cursor-pointer"
-                                    aria-label={lang === "en" ? `Zoom ${sign.name}` : `Zum ${sign.nameMs}`}
-                                  >
-                                    <MagnifyingGlassPlus size={15} aria-hidden="true" />
-                                  </button>
-                                  <button
-                                    type="button"
-                                    onClick={(e) => toggleLearned(e, sign.id)}
-                                    className="grid h-11 w-11 shrink-0 place-items-center rounded-full hover:bg-muted transition-colors active:scale-95 motion-reduce:active:scale-100 cursor-pointer"
-                                    aria-label={learnedLabel(isLearned)}
-                                  >
-                                    <Star
-                                      size={14}
-                                      className={
-                                        isLearned
-                                          ? "fill-brand text-brand-foreground"
-                                          : "text-muted-foreground"
-                                      }
-                                      aria-hidden="true"
-                                    />
-                                  </button>
-                                </div>
+                                <button
+                                  type="button"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    setZoomSign(sign);
+                                  }}
+                                  className="grid h-9 w-9 shrink-0 place-items-center rounded-full text-muted-foreground hover:bg-muted hover:text-foreground transition-colors cursor-pointer"
+                                  aria-label={lang === "en" ? `Zoom ${sign.name}` : `Zum ${sign.nameMs}`}
+                                >
+                                  <MagnifyingGlassPlus size={15} aria-hidden="true" />
+                                </button>
                               </div>
 
                               <h4 className="font-heading font-bold text-xs sm:text-sm text-foreground line-clamp-2 leading-snug">
@@ -883,26 +925,32 @@ export function TheoryPage() {
           </motion.div>
         )}
 
-        {/* Bottom Module Completion Panel (Road Signs finishes through its mini quizzes instead) */}
-        {activeTab !== "signs" && (
+        {/* TAB 4: TIPS NOT IN THE BOOK */}
+        {activeTab === "tips" && (
+          <DrivingTipsSection lang={language === "ms" ? "ms" : "en"} search={search} />
+        )}
+
+        {/* TAB 5: MALAYSIAN ROAD LAWS */}
+        {activeTab === "laws" && (
+          <RoadLawsSection lang={language === "ms" ? "ms" : "en"} search={search} />
+        )}
+
+        {/* Bottom Module Completion Panel (Road Signs finishes through its mini quizzes; Tips/Laws are reference decks) */}
+        {(activeTab === "rules" || activeTab === "safety") && (
         <div className="panel mt-8 p-5 space-y-3">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
               <h4 className="font-bold text-sm text-foreground">
                 {lang === "en"
                   ? `Completed review of module: ${
-                      activeTab === "signs"
-                        ? "Road signs"
-                        : activeTab === "rules"
-                          ? "Traffic rules"
-                          : "Hazards and safety"
+                      activeTab === "rules"
+                        ? "Traffic rules"
+                        : "Hazards and safety"
                     }`
                   : `Selesai mengulang kaji modul: ${
-                      activeTab === "signs"
-                        ? "Papan tanda"
-                        : activeTab === "rules"
-                          ? "Undang-undang"
-                          : "Bahaya dan keselamatan"
+                      activeTab === "rules"
+                        ? "Undang-undang"
+                        : "Bahaya dan keselamatan"
                     }`}
               </h4>
               <p className="text-xs text-muted-foreground mt-0.5">
@@ -957,6 +1005,7 @@ export function TheoryPage() {
         </div>
         )}
       </TabsContent>
+
       <SignZoomDialog sign={zoomSign} lang={lang} onClose={() => setZoomSign(null)} />
     </Tabs>
   );

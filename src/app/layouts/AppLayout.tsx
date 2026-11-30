@@ -1,6 +1,8 @@
-import { memo, useState, useRef, useId, isValidElement, cloneElement } from "react";
+import { memo, startTransition, useState, useRef, useId, useEffect, isValidElement, cloneElement } from "react";
+import { createPortal } from "react-dom";
 import { Outlet, NavLink, useNavigate, useLocation } from "react-router-dom";
 import { MotionConfig } from "motion/react";
+import { toast } from "sonner";
 import {
   Gear,
   SignOut,
@@ -12,6 +14,7 @@ import {
   Sun,
   Moon,
 } from "@/components/ui/icons";
+import myviBody from "@/assets/car/myvi-body.svg";
 import { UserAvatar } from "@/components/shared/UserAvatar";
 import { BrandMark } from "@/components/shared/BrandMark";
 import { LanguageToggle } from "@/components/shared/LanguageToggle";
@@ -20,17 +23,11 @@ import { ErrorBoundary } from "@/components/shared/ErrorBoundary";
 import { SwapIcon } from "@/components/ui/swap-icon";
 import { NAV_DESTINATIONS } from "@/app/navigation";
 import * as Dialog from "@radix-ui/react-dialog";
-import {
-  Drawer,
-  DrawerPopup,
-  DrawerTitle,
-  DrawerDescription,
-  DrawerClose,
-} from "@/components/ui/drawer";
 import { useLanguage } from "@/hooks/useLanguage";
 import { useTheme } from "@/hooks/useTheme";
 import { useAuthStore } from "@/stores/authStore";
 import { useUIStore } from "@/stores/uiStore";
+import { recordEasterEgg } from "@/lib/easterEggs";
 import { cn } from "@/lib/utils";
 import { ROUTES } from "@/lib/constants";
 import type { TranslationKey } from "@/lib/translations";
@@ -379,11 +376,36 @@ function MobileBottomNav() {
   const navigate = useNavigate();
   const reduceMotion = useUIStore((s) => s.reduceMotion);
   const [moreOpen, setMoreOpen] = useState(false);
-  const moreActive = MORE_ITEMS.some((item) => location.pathname.startsWith(item.href));
+  const [pendingNav, setPendingNav] = useState<{ from: string; to: string } | null>(null);
+  const pendingHref = pendingNav && pendingNav.from === location.pathname ? pendingNav.to : null;
+  const moreBtnRef = useRef<HTMLButtonElement | null>(null);
+  const moreSheetRef = useRef<HTMLDivElement | null>(null);
+  const moreTitleId = useId();
+
+  useEffect(() => {
+    if (!moreOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setMoreOpen(false);
+        moreBtnRef.current?.focus({ preventScroll: true });
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    const raf = requestAnimationFrame(() => {
+      moreSheetRef.current?.querySelector<HTMLElement>("button, [href]")?.focus({ preventScroll: true });
+    });
+    return () => {
+      window.removeEventListener("keydown", onKeyDown);
+      cancelAnimationFrame(raf);
+    };
+  }, [moreOpen]);
+
+  const effectivePath = pendingHref ?? location.pathname;
+  const moreActive = MORE_ITEMS.some((item) => effectivePath.startsWith(item.href));
   const activeTabIndex = moreActive
     ? MOBILE_TABS.length
     : MOBILE_TABS.findIndex((item) =>
-        item.end ? location.pathname === item.href : location.pathname.startsWith(item.href)
+        item.end ? effectivePath === item.href : effectivePath.startsWith(item.href)
       );
 
   // Track real tab transitions so initial mount sits calm while every tap triggers the App Store lift-stretch-settle lens.
@@ -555,10 +577,21 @@ function MobileBottomNav() {
           to={item.href}
           end={item.end}
           draggable={false}
-          className={({ isActive }) => tabClass(isScrubbing ? visualActiveIdx === idx : isActive)}
+          onClick={(e) => {
+            if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+            if (item.end ? location.pathname === item.href : location.pathname.startsWith(item.href)) return;
+            e.preventDefault();
+            setPendingNav({ from: location.pathname, to: item.href });
+            window.setTimeout(() => {
+              startTransition(() => {
+                navigate(item.href);
+              });
+            }, 0);
+          }}
+          className={({ isActive }) => tabClass(isScrubbing ? visualActiveIdx === idx : pendingHref ? pendingHref === item.href : isActive)}
         >
           {({ isActive }) => {
-            const highlighted = isScrubbing ? visualActiveIdx === idx : isActive;
+            const highlighted = isScrubbing ? visualActiveIdx === idx : pendingHref ? pendingHref === item.href : isActive;
             return (
               <>
                 <span
@@ -578,84 +611,125 @@ function MobileBottomNav() {
         </NavLink>
       ))}
 
-      <Drawer open={moreOpen} onOpenChange={setMoreOpen}>
-        <button
-          type="button"
-          onClick={() => setMoreOpen(true)}
-          aria-haspopup="dialog"
-          aria-expanded={moreOpen}
-          className={tabClass(isScrubbing ? visualActiveIdx === MOBILE_TABS.length : moreActive)}
+      <button
+        ref={moreBtnRef}
+        type="button"
+        onClick={() => setMoreOpen(true)}
+        aria-haspopup="dialog"
+        aria-expanded={moreOpen}
+        className={tabClass(isScrubbing ? visualActiveIdx === MOBILE_TABS.length : moreActive)}
+      >
+        <span
+          aria-hidden
+          className={cn(
+            "relative z-10 flex h-6 w-6 items-center justify-center",
+            (isScrubbing ? visualActiveIdx === MOBILE_TABS.length : moreActive)
+              ? "glass-accent-icon"
+              : "glass-muted"
+          )}
         >
-          <span
-            aria-hidden
-            className={cn(
-              "relative z-10 flex h-6 w-6 items-center justify-center",
-              (isScrubbing ? visualActiveIdx === MOBILE_TABS.length : moreActive)
-                ? "glass-accent-icon"
-                : "glass-muted"
-            )}
-          >
-            <SquaresFour
-              weight={(isScrubbing ? visualActiveIdx === MOBILE_TABS.length : moreActive) ? "bold" : "regular"}
-              className="h-5 w-5"
-            />
-          </span>
-          <span className="relative z-10 max-w-full truncate">{t("nav.more")}</span>
-          {moreActive && <span className="sr-only">{t("a11y.currentPage")}</span>}
-        </button>
+          <SquaresFour
+            weight={(isScrubbing ? visualActiveIdx === MOBILE_TABS.length : moreActive) ? "bold" : "regular"}
+            className="h-5 w-5"
+          />
+        </span>
+        <span className="relative z-10 max-w-full truncate">{t("nav.more")}</span>
+        {moreActive && <span className="sr-only">{t("a11y.currentPage")}</span>}
+      </button>
 
-        <DrawerPopup showBar className="origin-bottom-right">
-          <div className="flex items-center justify-between px-5 pt-3 pb-2">
-            <DrawerTitle>{t("nav.more")}</DrawerTitle>
-            <DrawerClose
-              aria-label={t("common.close")}
-              className={cn(
-                "glass-control glass-pill glass-ink",
-                "inline-flex h-11 w-11 items-center justify-center rounded-full",
-                "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-              )}
+      {/* Lightweight portal sheet mounted only while open: zero Radix hideOthers/remove-scroll reflow on 4x CPU mobile. */}
+      {moreOpen &&
+        typeof document !== "undefined" &&
+        createPortal(
+          <div className="fixed inset-0 z-50 md:hidden">
+            <div
+              aria-hidden="true"
+              onClick={() => {
+                setMoreOpen(false);
+                moreBtnRef.current?.focus({ preventScroll: true });
+              }}
+              className="fixed inset-0 bg-black/55"
+            />
+            <div
+              ref={moreSheetRef}
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby={moreTitleId}
+              data-state="open"
+              className="glass-sheet glass-sheet-grow fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-10 flex max-h-[85dvh] origin-bottom-right flex-col rounded-3xl outline-none will-change-transform [contain:layout_style]"
             >
-              <X size={18} weight="bold" aria-hidden />
-            </DrawerClose>
-          </div>
-          <DrawerDescription className="sr-only">{t("nav.more")}</DrawerDescription>
-          <ul className="divide-y divide-foreground/10 dark:divide-white/10 px-3">
-            {MORE_ITEMS.map((item) => (
-              <li key={item.href}>
-                <NavLink
-                  to={item.href}
-                  onClick={() => setMoreOpen(false)}
-                  className={({ isActive }) =>
-                    cn(
-                      "glass-control glass-ink flex min-h-[52px] items-center gap-3.5 rounded-xl px-2 text-[15px] font-bold no-underline",
-                      "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                      isActive && "font-extrabold"
-                    )
-                  }
-                >
-                  {({ isActive }) => (
-                    <>
-                      <span
-                        aria-hidden
-                        className={cn("shrink-0", isActive ? "glass-accent-icon" : "glass-muted")}
-                      >
-                        {withWeight(item.icon, isActive ? "bold" : "regular")}
-                      </span>
-                      <span className="min-w-0 flex-1 truncate">{t(item.labelKey)}</span>
-                      {isActive && (
-                        <>
-                          <span aria-hidden className="h-2 w-2 shrink-0 rounded-full bg-brand" />
-                          <span className="sr-only">{t("a11y.currentPage")}</span>
-                        </>
-                      )}
-                    </>
+              <div
+                aria-hidden="true"
+                className="mx-auto mt-3 h-1.5 w-11 shrink-0 rounded-full bg-foreground/25 dark:bg-white/30"
+              />
+              <div className="flex items-center justify-between px-5 pt-3 pb-2">
+                <h2 id={moreTitleId} className="glass-ink font-heading text-lg font-extrabold leading-none tracking-tight">
+                  {t("nav.more")}
+                </h2>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMoreOpen(false);
+                    moreBtnRef.current?.focus({ preventScroll: true });
+                  }}
+                  aria-label={t("common.close")}
+                  className={cn(
+                    "glass-control glass-pill glass-ink cursor-pointer",
+                    "inline-flex h-11 w-11 items-center justify-center rounded-full",
+                    "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                   )}
-                </NavLink>
-              </li>
-            ))}
-          </ul>
-        </DrawerPopup>
-      </Drawer>
+                >
+                  <X size={18} weight="bold" aria-hidden />
+                </button>
+              </div>
+              <div className="overflow-y-auto pb-[max(1rem,env(safe-area-inset-bottom))]">
+                <ul className="divide-y divide-foreground/10 dark:divide-white/10 px-3">
+                  {MORE_ITEMS.map((item) => (
+                    <li key={item.href}>
+                      <NavLink
+                        to={item.href}
+                        onClick={(e) => {
+                          if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+                          e.preventDefault();
+                          setMoreOpen(false);
+                          startTransition(() => {
+                            navigate(item.href);
+                          });
+                        }}
+                        className={({ isActive }) =>
+                          cn(
+                            "glass-control glass-ink flex min-h-[52px] items-center gap-3.5 rounded-xl px-2 text-[15px] font-bold no-underline",
+                            "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                            isActive && "font-extrabold"
+                          )
+                        }
+                      >
+                        {({ isActive }) => (
+                          <>
+                            <span
+                              aria-hidden
+                              className={cn("shrink-0", isActive ? "glass-accent-icon" : "glass-muted")}
+                            >
+                              {withWeight(item.icon, isActive ? "bold" : "regular")}
+                            </span>
+                            <span className="min-w-0 flex-1 truncate">{t(item.labelKey)}</span>
+                            {isActive && (
+                              <>
+                                <span aria-hidden className="h-2 w-2 shrink-0 rounded-full bg-brand" />
+                                <span className="sr-only">{t("a11y.currentPage")}</span>
+                              </>
+                            )}
+                          </>
+                        )}
+                      </NavLink>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            </div>
+          </div>,
+          document.body
+        )}
     </nav>
   );
 }
@@ -673,16 +747,81 @@ interface AppLayoutProps {
  * left while a floating glass tab bar keeps the main destinations a thumb away.
  * The simulator draws over all of it.
  */
+const KONAMI_SEQ = [
+  "ArrowUp",
+  "ArrowUp",
+  "ArrowDown",
+  "ArrowDown",
+  "ArrowLeft",
+  "ArrowRight",
+  "ArrowLeft",
+  "ArrowRight",
+  "b",
+  "a",
+] as const;
+
 export function AppLayout({ showSidebar: showSidebarProp = true }: AppLayoutProps) {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [headerScrolled, setHeaderScrolled] = useState(false);
+  const [myviRunKey, setMyviRunKey] = useState(0);
+  const logoTapsRef = useRef<{ count: number; last: number }>({ count: 0, last: 0 });
   const mobileMenuId = useId();
   const sidebarCollapsed = useUIStore((s) => s.sidebarCollapsed);
   const toggleSidebar = useUIStore((s) => s.toggleSidebar);
   const examMode = useUIStore((s) => s.examMode);
   const reduceMotion = useUIStore((s) => s.reduceMotion);
   const location = useLocation();
+
+  // Easter egg #1: tapping the DriveMy logo 7 times sends a tiny Myvi zipping across the header.
+  const handleLogoTap = () => {
+    if (examMode) return;
+    const now = Date.now();
+    const prev = logoTapsRef.current;
+    const count = now - prev.last < 1500 ? prev.count + 1 : 1;
+    logoTapsRef.current = { count, last: now };
+    if (count >= 7) {
+      logoTapsRef.current = { count: 0, last: 0 };
+      recordEasterEgg("header-myvi");
+      setMyviRunKey((k) => k + 1);
+      toast(
+        language === "ms"
+          ? "Vroom! Myvi melintas laluan header."
+          : "Vroom! King of the road spotted in the header.",
+        { duration: 2200 },
+      );
+    }
+  };
+
+  // Easter egg #7: Konami code outside exams unlocks a subtle Sepang Night Rally salute.
+  useEffect(() => {
+    if (examMode) return;
+    let idx = 0;
+    const onKeyDown = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (target && (target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.isContentEditable)) {
+        return;
+      }
+      const key = e.key.length === 1 ? e.key.toLowerCase() : e.key;
+      if (key === KONAMI_SEQ[idx]) {
+        idx += 1;
+        if (idx === KONAMI_SEQ.length) {
+          idx = 0;
+          recordEasterEgg("konami-night-rally");
+          toast.success(
+            language === "ms"
+              ? "Mod Litar Sepang dibuka — pandu cermat, lulus bergaya!"
+              : "Sepang Night Rally unlocked — steady hands, smooth lines!",
+            { duration: 2800 },
+          );
+        }
+      } else {
+        idx = key === KONAMI_SEQ[0] ? 1 : 0;
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [examMode, language]);
 
   // An exam in progress gets the screen to itself. The nav is removed rather
   // than hidden, so it is also out of the tab order and the accessibility tree
@@ -709,17 +848,24 @@ export function AppLayout({ showSidebar: showSidebarProp = true }: AppLayoutProp
         {showSidebar && (
           <aside
             className={cn(
-              "hidden md:flex flex-col flex-shrink-0 p-3 z-30 overflow-visible",
+              "hidden md:flex flex-col flex-shrink-0 p-3 z-30 overflow-visible [contain:layout_style]",
               sidebarCollapsed ? "w-[5.75rem]" : "w-[17.5rem]"
             )}
             aria-label="Main navigation"
             inert={behindSimulator}
           >
-            <Sidebar collapsed={sidebarCollapsed} onToggleCollapse={toggleSidebar} />
+            <Sidebar
+              collapsed={sidebarCollapsed}
+              onToggleCollapse={() => {
+                window.setTimeout(() => {
+                  startTransition(() => toggleSidebar());
+                }, 0);
+              }}
+            />
           </aside>
         )}
 
-        {showSidebar && (
+        {showSidebar && mobileOpen && (
           <Dialog.Root open={mobileOpen} onOpenChange={setMobileOpen}>
             <Dialog.Portal>
               <Dialog.Overlay className="fixed inset-0 z-40 bg-overlay/50 md:hidden" />
@@ -745,10 +891,14 @@ export function AppLayout({ showSidebar: showSidebarProp = true }: AppLayoutProp
         <div className="flex min-h-0 flex-1 flex-col overflow-clip min-w-0 relative">
           {showSidebar && (
             <>
-              {/* Safe-area scroll edge mask keeps scrolled page content clear of the iOS status bar (F15b/F19) */}
+              {/* Safe-area scroll edge masks keep scrolled dark/bright content clear of mobile floating glass bars (G01) */}
               <div
                 aria-hidden="true"
-                className="scroll-edge-top pointer-events-none fixed inset-x-0 top-0 z-20 h-[calc(env(safe-area-inset-top)+2rem)] md:hidden"
+                className="scroll-edge-top pointer-events-none fixed inset-x-0 top-0 z-20 h-[calc(env(safe-area-inset-top)+4.5rem)] md:hidden"
+              />
+              <div
+                aria-hidden="true"
+                className="scroll-edge-bottom pointer-events-none fixed inset-x-0 bottom-0 z-20 h-[calc(env(safe-area-inset-bottom)+5.25rem)] md:hidden"
               />
               <header
                 data-scrolled={headerScrolled ? "true" : undefined}
@@ -756,6 +906,15 @@ export function AppLayout({ showSidebar: showSidebarProp = true }: AppLayoutProp
                 role="banner"
                 inert={behindSimulator}
               >
+                {myviRunKey > 0 && (
+                  <img
+                    key={myviRunKey}
+                    src={myviBody}
+                    alt=""
+                    aria-hidden="true"
+                    className="header-myvi-drive pointer-events-none absolute top-1/2 left-0 z-30 h-5 w-auto -translate-y-1/2 select-none"
+                  />
+                )}
                 <div className="flex min-w-0 items-center gap-1">
                   <button
                     type="button"
@@ -768,7 +927,9 @@ export function AppLayout({ showSidebar: showSidebarProp = true }: AppLayoutProp
                     <List className="h-5 w-5 pointer-events-none" aria-hidden />
                   </button>
 
-                  <BrandMark className="glass-ink select-none truncate [&_i]:h-5 [&_i]:w-2 [&_span]:text-[1.125rem] sm:[&_i]:h-6 sm:[&_i]:w-2.5 sm:[&_span]:text-[1.3rem]" />
+                  <span onClick={handleLogoTap} className="min-w-0 cursor-pointer">
+                    <BrandMark className="glass-ink select-none truncate [&_i]:h-5 [&_i]:w-2 [&_span]:text-[1.125rem] sm:[&_i]:h-6 sm:[&_i]:w-2.5 sm:[&_span]:text-[1.3rem]" />
+                  </span>
                 </div>
 
                 <div className="flex shrink-0 items-center gap-0.5">

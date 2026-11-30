@@ -7,7 +7,7 @@ import { useLanguage } from "@/hooks/useLanguage";
 import { useAuthStore } from "@/stores/authStore";
 import { LEGACY_MOCK_TIME_LIMIT, LEGACY_MOCK_TOTAL, MOCK_TIME_LIMIT, QUESTIONS_BY_SET } from "@/lib/constants";
 import { fetchMockQuestionsBySet, fetchMockAnswerKey } from "@/services/questions.service";
-import { applyAnswerKey, hasCompleteAnswerKey } from "@/lib/exam/scoring";
+import { applyAnswerKey, hasCompleteAnswerKey, shuffleQuestionOrder } from "@/lib/exam/scoring";
 import { PROGRESS_SCOPES } from "@/lib/testProgress";
 import { OFFLINE_QUEUED_ID, saveMockResult } from "@/services/results.service";
 import { useSaveResultMutation } from "@/hooks/useResults";
@@ -28,6 +28,7 @@ export function MockTestPage() {
   const [phase, setPhase] = useState<Phase>("launch");
   const [examLang, setExamLang] = useState<"en" | "ms">(globalLang);
   const [selectedSet, setSelectedSet] = useState("mock-da-combined-1");
+  const [shuffledQuestions, setShuffledQuestions] = useState<Awaited<ReturnType<typeof fetchMockQuestionsBySet>>>([]);
   const [submissionStatus, setSubmissionStatus] = useState<"queued" | "failed" | null>(null);
   const [result, setResult] = useState<ExamResult | null>(null);
 
@@ -54,6 +55,7 @@ export function MockTestPage() {
       });
       if (data && data.length > 0) {
         if (data[0].set_id === "mock-1") toast.info(t("mock.legacyFormat"));
+        setShuffledQuestions(shuffleQuestionOrder(data));
         setPhase("testing");
       } else {
         toast.error(t("quiz.noQuestions"));
@@ -185,20 +187,23 @@ export function MockTestPage() {
         </div>
       )}
 
-      {phase === "testing" && questions.length > 0 && (
-        <ExamShell
-          questions={questions}
-          language={examLang}
-          timeLimit={questions.length === LEGACY_MOCK_TOTAL ? LEGACY_MOCK_TIME_LIMIT : MOCK_TIME_LIMIT}
-          mode="mock"
-          t={t}
-          onComplete={handleComplete}
-          onWarning={handleWarning}
-          onTimeUp={handleTimeUp}
-          persistScope={PROGRESS_SCOPES.mock(selectedSet)}
-          userId={user?.id}
-        />
-      )}
+      {phase === "testing" && (shuffledQuestions.length > 0 || questions.length > 0) && (() => {
+        const activeQuestions = shuffledQuestions.length > 0 ? shuffledQuestions : questions;
+        return (
+          <ExamShell
+            questions={activeQuestions}
+            language={examLang}
+            timeLimit={activeQuestions.length === LEGACY_MOCK_TOTAL ? LEGACY_MOCK_TIME_LIMIT : MOCK_TIME_LIMIT}
+            mode="mock"
+            t={t}
+            onComplete={handleComplete}
+            onWarning={handleWarning}
+            onTimeUp={handleTimeUp}
+            persistScope={PROGRESS_SCOPES.mock(selectedSet)}
+            userId={user?.id}
+          />
+        );
+      })()}
 
       {/* Without this, a failed or emptied question fetch left the user staring
           at a blank page with no explanation and no way forward. */}

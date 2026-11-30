@@ -10,7 +10,8 @@ import { useLanguage } from "@/hooks/useLanguage";
 import { useMockStats } from "@/hooks/useProgressStats";
 import { useAuthStore } from "@/stores/authStore";
 import { clearProgress, loadProgress, PROGRESS_SCOPES } from "@/lib/testProgress";
-import { MOCK_PASS_MARK, MOCK_TIME_LIMIT, MOCK_TOTAL_QUESTIONS } from "@/lib/constants";
+import { MOCK_COMBINED_SET_COUNT, MOCK_PASS_MARK, MOCK_TIME_LIMIT, MOCK_TOTAL_QUESTIONS } from "@/lib/constants";
+import { randomMockSetId } from "@/lib/exam/scoring";
 import type { TranslationKey } from "@/lib/translations";
 import type { LicenseTrack, MockTestResult } from "@/types/database";
 
@@ -86,12 +87,12 @@ export function TestLaunchPanel({ mode, t, onStart }: TestLaunchPanelProps) {
   // immediately active without forcing two extra clicks (Hick's Law).
   const [selectedPart, setSelectedPart] = useState<string | null>(mode === "quiz" ? "A" : null);
   const [selectedPracticeNum, setSelectedPracticeNum] = useState<number>(1);
-  const [selectedMockNum, setSelectedMockNum] = useState<number | null>(null);
+  const [selectedMockNum, setSelectedMockNum] = useState<number | "random" | null>(mode === "mock" ? "random" : null);
 
   const { register, handleSubmit, watch, setValue } = useForm<LaunchForm>({
     resolver: zodResolver(launchSchema),
     defaultValues: {
-      setId: mode === "quiz" ? buildQuizSetId("A", 1, initialTrack) : undefined,
+      setId: mode === "quiz" ? buildQuizSetId("A", 1, initialTrack) : "random",
       rulesAccepted: false,
     },
   });
@@ -106,14 +107,13 @@ export function TestLaunchPanel({ mode, t, onStart }: TestLaunchPanelProps) {
     [mode, mockStats, track]
   );
 
-  // Once the history is in, and again on a class change, suggest the next set.
-  // The learner can still switch.
+  // Keep "random" (1..MOCK_COMBINED_SET_COUNT) as default unless the learner explicitly picked a fixed set.
   useEffect(() => {
-    if (!lastAttempts) return;
+    if (!lastAttempts || selectedMockNum === "random") return;
     const num = nextMockSet(lastAttempts);
     setSelectedMockNum(num);
     setValue("setId", buildMockSetId(num, track));
-  }, [lastAttempts]);
+  }, [lastAttempts, selectedMockNum, setValue, track]);
 
   const handleTrackChange = (nextTrack: LicenseTrack) => {
     setTrack(nextTrack);
@@ -125,7 +125,7 @@ export function TestLaunchPanel({ mode, t, onStart }: TestLaunchPanelProps) {
     if (mode === "quiz" && selectedPart) {
       setValue("setId", buildQuizSetId(selectedPart, selectedPracticeNum, nextTrack));
     } else if (mode === "mock" && selectedMockNum !== null) {
-      setValue("setId", buildMockSetId(selectedMockNum, nextTrack));
+      setValue("setId", selectedMockNum === "random" ? "random" : buildMockSetId(selectedMockNum, nextTrack));
     }
   };
 
@@ -141,15 +141,19 @@ export function TestLaunchPanel({ mode, t, onStart }: TestLaunchPanelProps) {
     setValue("setId", buildQuizSetId(activePart, num, track));
   };
 
-  const handleSelectMockNum = (num: number) => {
+  const handleSelectMockNum = (num: number | "random") => {
     setSelectedMockNum(num);
-    setValue("setId", buildMockSetId(num, track));
+    setValue("setId", num === "random" ? "random" : buildMockSetId(num, track));
   };
 
   const onSubmit = (data: LaunchForm) => {
+    if (mode === "mock" && (selectedMockNum === "random" || data.setId === "random")) {
+      onStart({ language, setId: randomMockSetId(track, MOCK_COMBINED_SET_COUNT) });
+      return;
+    }
     const fallbackSet = mode === "quiz"
       ? buildQuizSetId(selectedPart || "A", selectedPracticeNum, track)
-      : buildMockSetId(selectedMockNum || 1, track);
+      : buildMockSetId(typeof selectedMockNum === "number" ? selectedMockNum : 1, track);
     onStart({ language, setId: data.setId || fallbackSet });
   };
 
@@ -324,7 +328,36 @@ export function TestLaunchPanel({ mode, t, onStart }: TestLaunchPanelProps) {
             <legend className="mb-2 font-heading text-sm font-bold tracking-tight text-foreground sm:text-base">
               {t("launch.chooseMock")}
             </legend>
-            <div className="grid grid-cols-2 gap-2.5">
+            <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
+              <button
+                type="button"
+                onClick={() => handleSelectMockNum("random")}
+                aria-pressed={selectedMockNum === "random"}
+                className={cn(
+                  "tile flex min-h-[5.5rem] w-full min-w-0 flex-col items-start gap-2 p-3.5 text-left",
+                  selectedMockNum === "random" ? "tile-selected" : "tile-open"
+                )}
+              >
+                <span
+                  aria-hidden
+                  className={cn(
+                    "type-figure grid h-9 w-9 shrink-0 place-items-center rounded-lg text-sm transition-colors duration-150",
+                    selectedMockNum === "random" ? "bg-brand text-brand-foreground" : "bg-muted text-muted-foreground"
+                  )}
+                >
+                  ?
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block text-sm font-semibold leading-snug sm:text-base">
+                    {language === "ms" ? "Set rawak (1–8)" : "Random set (1–8)"}
+                  </span>
+                  <span className="mt-0.5 block text-xs leading-snug text-muted-foreground sm:text-sm">
+                    {language === "ms"
+                      ? "Pilih 1 daripada 8 set gabungan & susun soalan secara rawak"
+                      : "Draws 1 of 8 combined sets in shuffled order like KPP01"}
+                  </span>
+                </span>
+              </button>
               {MOCK_NUMBERS.map((sec) => {
                 const isSelected = selectedMockNum === sec.num;
                 const last = lastAttempts?.get(sec.num);
