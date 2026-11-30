@@ -1,4 +1,5 @@
 import { useState, useMemo, useEffect } from "react";
+import { useProgressiveList } from "@/hooks/useProgressiveList";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { motion, useReducedMotion } from "motion/react";
 import { Card, CardContent } from "@/components/ui/card";
@@ -203,6 +204,8 @@ export function TheoryPage() {
     });
     return orderSignsWithPairs(matched);
   }, [search, selectedCategory, showOnlyLearned, learned]);
+  // 244 cards mounted at once forced a 1 s style pass on phones; the grid fills in over a few idle frames.
+  const visibleSigns = useProgressiveList(filteredSigns);
 
   // Mastered counts per category
   const categoryMastery = useMemo(() => {
@@ -493,7 +496,7 @@ export function TheoryPage() {
                 </div>
               ) : (
                 <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4">
-                  {filteredSigns.map((sign) => {
+                  {visibleSigns.map((sign) => {
                     const isFlipped = !!flipped[sign.id];
                     const isLearned = !!learned[sign.id];
                     const credit = creditForImg(sign.img);
