@@ -42,14 +42,14 @@ export const ZOOM_MAX = 8;
 export const ZOOM_STEP = 1.5;   // one press of a zoom button or key
 
 export const useDriver = create<DriverState>((set, get) => ({
-  throttle: 0, brake: 0, handbrake: false, gear: 'D', wheel: 0,
+  throttle: 0, brake: 0, handbrake: true, gear: 'P', wheel: 0,
   paused: false, topDown: false, indicator: 0, headlights: false, chase: false, horn: 0, rainbow: false, starting: null, zoom: 1, speedKmh: 0, notice: null, hinted: false,
   set: (p) => set(p),
   toggleIndicator: (side) => set({ indicator: get().indicator === side ? 0 : side }),
   zoomBy: (f) => set({ zoom: Math.min(ZOOM_MAX, Math.max(1, get().zoom * f)) }),
   toggleGear: () => {
     if (Math.abs(get().speedKmh) >= STOPPED_KMH) set({ notice: { key: 'stopFirst', at: performance.now() } });
-    else set({ gear: get().gear === 'D' ? 'R' : 'D' });
+    else set({ gear: get().gear === 'D' ? 'R' : 'D' });   // P goes to D first; then D and R in turn
   },
   toggleHandbrake: () => set({ handbrake: !get().handbrake }),
   release: () => set({ throttle: 0, brake: 0, wheel: 0, paused: true }),

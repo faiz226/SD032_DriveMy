@@ -2,7 +2,7 @@
 // one station at a time, restarted at will and never saved; free drive (the owner, 20 Oct) is the yard for fun,
 // among the traffic, which the rules never see: nothing marked, nothing saved. Picking or restarting a station
 // moves the car; nothing reloads. The verdict comes from the rules session alone: no button can pass a run.
-import { spawnLookYaw } from '../guidance';
+import { levelFor, levelLoops, spawnLookYaw } from '../guidance';
 import { Canvas } from '@react-three/fiber';
 import { Physics } from '@react-three/rapier';
 import { useQueryClient } from '@tanstack/react-query';
@@ -191,25 +191,33 @@ function SimulatorScene() {
     if (now.state.verdict && !before.state.verdict) say(now.state.verdict.pass ? 'sim.voice.pass' : 'sim.voice.fail', language);
   }), [language]);
 
-  const go = useCallback((next: Phase) => { phaseRef.current = next; setPhase(next); }, []);
+  const go = useCallback((next: Phase) => {
+    phaseRef.current = next;
+    // back at the menu, or looking round the yard, no level is on: its walls come down (a start puts the right ones up)
+    if (next === 'choose' || next === 'explore') useLevel.getState().set(null);
+    setPhase(next);
+  }, []);
   const toChoose = useCallback(() => go('choose'), [go]);
 
   const begin = useCallback((m: PanelMode, d: StationId) => {
     unlockSound();
     performance.mark('sim:start');
-    traffic.current = new Traffic(circuit, swift);
+    const level = levelFor(m, d);
+    // only the traffic that never drives through this level's walls
+    traffic.current = new Traffic({ ...circuit, traffic: { ...circuit.traffic!, loops: levelLoops(circuit, level) } }, swift);
     free.current = m === 'free';
     eggs.current = m === 'free' ? new Eggs() : null;
     auto.current = autopilotOn && m !== 'free' ? new Autopilot(autopilotMode === 'faults', getTraffic) : null;
     const pose = m === 'free' ? spawnPose() : useRun.getState().begin(m, d);
-    useLevel.getState().set(m === 'free' ? null : m === 'practice' ? { mode: 'practice', station: d } : { mode: 'assessment' });   // the level's walls; none in free drive
+    useLevel.getState().set(level);   // the level's walls; none in free drive
     car.current?.teleport(pose.at, pose.heading);
     // head turned towards a first move that is out of view at the start (a turn), settling back after a moment
     const look = spawnLookYaw(circuit, pose);
     useHead.getState().set({ yaw: look, pitch: 0 });
     if (look) window.setTimeout(() => { if (useHead.getState().yaw === look) useHead.getState().set({ yaw: 0, pitch: 0 }); }, 3500);
     useDriver.getState().set({
-      throttle: 0, brake: 0, wheel: 0, gear: 'D', handbrake: m === 'assessment' && circuit.spawn.handbrake, paused: false, indicator: 0,
+      // every start, restart and respawn (they all come here) is in P with the handbrake on, as the RSM teaches (the owner, 1 Dec)
+      throttle: 0, brake: 0, wheel: 0, gear: 'P', handbrake: true, paused: false, indicator: 0,
       ...(m !== 'free' && { rainbow: false }),   // the marked modes drive the plain red Swift
     });
     useDriver.setState({ notice: null });

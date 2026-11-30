@@ -155,7 +155,7 @@ export function Hud({ touch, free = false, onRestart, onNext, onStations, onExit
 
       <Readouts bottom={touch ? 72 : 12} />
 
-      {station && mode === 'practice' && !done && <Guide key={`${runId}-${station.id}`} id={station.id} />}
+      {station && mode === 'practice' && !done && <Guide key={`${runId}-${station.id}`} id={station.id} bottom={(touch ? 72 : 12) + 52} />}
 
       {done && <DrillDone station={done} onRestart={onRestart} onNext={onNext} onStations={onStations} />}
       <SettingsDialog settings={settings} />
@@ -380,13 +380,20 @@ function WayArrow({ id, progress }: { id: StationId; progress: number }) {
 }
 
 /**
- * Practice: the station's steps, one at a time, in the middle of the screen, moving on as the learner does each one
- * (guide.ts reads the car and the rules). "Next step" is always there, so a step the car cannot see never holds anyone.
+ * Practice: the station's steps, one at a time, in a band just above the dashboard readout (the owner, 1 Dec: never in
+ * the middle of the view). It shrinks to a slim "Step n of N" bar while the car moves or when the learner folds it,
+ * and closes itself a few seconds after the last step comes up. "Next step" is always there while it is open, so a step
+ * the car cannot see never holds anyone. guide.ts reads the car and the rules to move it on.
  */
-function Guide({ id }: { id: StationId }) {
+const MOVING_KMH = 3;
+const LAST_STEP_S = 6;
+
+function Guide({ id, bottom }: { id: StationId; bottom: number }) {
   const { t } = useLanguage();
   const lines = useStepLines(id);
   const [done, setDone] = useState(0);
+  const [folded, setFolded] = useState(false);
+  const [closed, setClosed] = useState(false);
   const moved = useRef(false);
   const speed = useDriver((s) => s.speedKmh);
   const gear = useDriver((s) => s.gear);
@@ -402,19 +409,42 @@ function Guide({ id }: { id: StationId }) {
     const along = gates > 0 ? Number(d.gate ?? 0) / gates : (progress - geo.s_from) / Math.max(1, geo.s_to - geo.s_from);
     setDone((n) => advance(id, lines.length, n, { speed, gear, handbrake, wheel, moved: moved.current, detail: d, along: Math.min(1, Math.max(0, along)) }));
   }, [id, lines.length, speed, gear, handbrake, wheel, detail, progress]);
+  const last = done >= lines.length - 1;
+  useEffect(() => {
+    if (!last) return;
+    const timer = window.setTimeout(() => setClosed(true), LAST_STEP_S * 1000);
+    return () => window.clearTimeout(timer);
+  }, [last]);
+  if (closed) return null;
+  const slim = folded || Math.abs(speed) > MOVING_KMH;
   return (
-    <div className="pointer-events-none absolute inset-x-0 top-[34%] flex justify-center px-4">
-      <div className={cn(HUD_PLATE, 'pointer-events-auto w-[min(92vw,26rem)] space-y-2.5 rounded-2xl px-4 py-3.5 text-center')} role="status" aria-live="polite">
-        <p className="type-label text-xs uppercase tracking-wide text-white/75">{t('sim.guide.step', { n: done + 1, total: lines.length })}</p>
-        <p className="type-label-strong text-lg leading-snug text-white">{lines[done]}</p>
-        {done < lines.length - 1 && (
+    <div className="pointer-events-none absolute inset-x-0 flex justify-center px-4" style={{ bottom }}>
+      <div className={cn(HUD_PLATE, 'pointer-events-auto w-[min(92vw,30rem)] rounded-2xl px-3.5 py-2 transition-[padding] duration-200 ease-out', !slim && 'py-3')} role="status" aria-live="polite">
+        <div className="flex items-center gap-2">
+          <p className="type-label flex-1 text-xs uppercase tracking-wide text-white/75">{t('sim.guide.step', { n: done + 1, total: lines.length })}</p>
           <button
             type="button"
-            onClick={() => setDone((n) => Math.min(lines.length - 1, n + 1))}
-            className="min-h-11 inline-flex items-center justify-center rounded-full border border-white/40 bg-white/15 px-5 text-sm font-semibold text-white transition-[background-color,transform] duration-150 ease-spring hover:bg-white/25 active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-1 focus-visible:ring-offset-[oklch(var(--road))]"
+            onClick={() => setFolded((f) => !f)}
+            aria-expanded={!slim}
+            aria-label={t(folded ? 'sim.guide.show' : 'sim.guide.hide')}
+            className="min-h-9 min-w-9 inline-flex items-center justify-center rounded-full text-white/85 hover:bg-white/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
           >
-            {t('sim.guide.next')}
+            <span aria-hidden className={cn('inline-block transition-transform duration-200', folded ? 'rotate-180' : '')}>⌄</span>
           </button>
+        </div>
+        {!slim && (
+          <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-2">
+            <p className="type-label-strong min-w-0 flex-1 text-base leading-snug text-white">{lines[done]}</p>
+            {!last && (
+              <button
+                type="button"
+                onClick={() => setDone((n) => Math.min(lines.length - 1, n + 1))}
+                className="min-h-10 inline-flex items-center justify-center rounded-full border border-white/40 bg-white/15 px-4 text-sm font-semibold text-white transition-[background-color,transform] duration-150 ease-spring hover:bg-white/25 active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-1 focus-visible:ring-offset-[oklch(var(--road))]"
+              >
+                {t('sim.guide.next')}
+              </button>
+            )}
+          </div>
         )}
       </div>
     </div>

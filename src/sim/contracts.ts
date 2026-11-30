@@ -103,6 +103,9 @@ export interface CircuitData {
   parameters: Record<string, { value: unknown; source: string; note: string }>;
 }
 
+/** The automatic's selector: Park (every start, as the RSM teaches), Drive or Reverse. */
+export type Gear = 'P' | 'D' | 'R';
+
 export interface Zebra { centre: Vec2; heading_deg: number; length: number; width: number; stripe: number; gap: number; note?: string }
 
 export type SignalGroup = 'ew' | 'ns';
@@ -162,7 +165,7 @@ export interface VehicleSample {
   x: number; y: number; z: number;   // rear-axle centre
   heading: number;           // radians, CCW from +x
   speedKmh: number;          // horizontal speed only, signed: + forward, - backward
-  gear: 'D' | 'R';
+  gear: Gear;
   handbrake: boolean;
   brake: number;             // 0..1
   steer: number;             // road-wheel angle, radians, + = left

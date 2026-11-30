@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { circuit } from './data';
 import { onPavement, rad } from './geom';
-import { firstMove, guideSpot, planChevrons, routeIndex, spawnLookYaw, startPoses } from './guidance';
+import { entryOf, firstMove, guideSpot, markerClear, planChevrons, routeIndex, spawnLookYaw, startPoses } from './guidance';
 import { getWorld } from './world/build';
 import { rightOf } from './world/cues';
 
@@ -111,5 +111,16 @@ describe('the floating direction guide', () => {
     // given where it was, progress runs on along this pass rather than jumping to a nearer one
     const j = 400;
     expect(routeIndex(circuit, [S[j][1], S[j][2]], j - 5)).toBeGreaterThanOrEqual(j - 2);
+  });
+});
+
+describe('the guide and the station marker never overlap (the owner, 1 Dec)', () => {
+  it('fades the chevrons out near the next station\'s marker, and leaves them alone far from it', () => {
+    for (const st of circuit.stations) {
+      const e = entryOf(circuit, st.id)!;
+      expect(markerClear(circuit, e, st.id)).toBe(0);
+      expect(markerClear(circuit, [e[0] + 5, e[1]], st.id)).toBe(0);
+      expect(markerClear(circuit, [e[0] + 20, e[1]], st.id)).toBe(1);
+    }
   });
 });

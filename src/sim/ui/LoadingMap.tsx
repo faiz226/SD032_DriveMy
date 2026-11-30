@@ -1,6 +1,7 @@
 // While the circuit loads: the yard's own map, its route painting itself as the files arrive, a car riding the
 // front of the paint, each station's number lighting as it is reached, a progress road bar, station preview strip,
-// and a rotating driving tip so the loading screen feels purposeful and complete (F10).
+// and a rotating driving tip so the loading screen feels purposeful and complete (F10). Every part has a fixed
+// height (the owner, 1 Dec: it jumped up and down as the station text and the tip changed length).
 import { useProgress } from '@react-three/drei';
 import { useEffect, useRef, useState } from 'react';
 import { useLanguage } from '@/hooks/useLanguage';
@@ -159,7 +160,7 @@ export function LoadingMap({ ready }: { ready: boolean }) {
 
         {/* Bottom 2-card info strip: active station brief + 7-station preview & rotating driving tip (F10) */}
         <div className="grid gap-3 sm:grid-cols-[1.15fr_1fr]">
-          <div className="min-h-[6rem] space-y-1.5 rounded-2xl border border-white/12 bg-white/[0.04] p-4 text-[oklch(var(--paint))]" aria-live="off">
+          <div className="h-[8.5rem] space-y-1.5 overflow-hidden rounded-2xl border border-white/12 bg-white/[0.04] p-4 text-[oklch(var(--paint))] [mask-image:linear-gradient(to_bottom,black_82%,transparent)] sm:h-[15.5rem]" aria-live="off">
             {next && (
               <>
                 <p className="text-xs font-bold uppercase tracking-wider text-brand">
@@ -168,13 +169,13 @@ export function LoadingMap({ ready }: { ready: boolean }) {
                 <p className="font-heading text-base font-extrabold leading-snug">
                   {stationName(t, next.id)}
                 </p>
-                <p className="text-xs leading-relaxed opacity-85 line-clamp-3 sm:line-clamp-none">{t(`sim.tips.${next.id}` as TranslationKey)}</p>
+                <p className="text-xs leading-relaxed opacity-85 line-clamp-2">{t(`sim.tips.${next.id}` as TranslationKey)}</p>
                 <Steps id={next.id} className="hidden text-xs opacity-80 sm:block" />
               </>
             )}
           </div>
 
-          <div className="flex flex-col justify-between gap-3 rounded-2xl border border-white/12 bg-white/[0.04] p-4 text-[oklch(var(--paint))]">
+          <div className="flex h-[12rem] flex-col justify-between gap-3 overflow-hidden rounded-2xl border border-white/12 bg-white/[0.04] p-4 text-[oklch(var(--paint))] sm:h-[15.5rem]">
             <div className="space-y-1.5">
               <p className="text-xs font-bold uppercase tracking-wider text-white/65">
                 {language === 'ms' ? 'Stesen litar' : 'Circuit stations'}
@@ -202,7 +203,7 @@ export function LoadingMap({ ready }: { ready: boolean }) {
                 })}
               </div>
             </div>
-            <p className="border-t border-white/10 pt-2.5 text-xs leading-snug text-white/80">
+            <p className="h-[3.6rem] shrink-0 overflow-hidden border-t border-white/10 pt-2.5 text-xs leading-snug text-white/80 line-clamp-3">
               <span className="font-bold text-brand">{t('dashboard.tip.title')}: </span>
               {tips[tipIndex]}
             </p>

@@ -1,5 +1,6 @@
 // The Swift's drive layer: pure functions from the driver's inputs to wheel forces, brakes and
 // steering. The app and the tests use exactly these.
+import type { Gear } from '../contracts';
 
 export interface DriveParams {
   mass: number; L: number; W: number; H: number; wheelbase: number; track: number;
@@ -29,7 +30,7 @@ export const SWIFT_DRIVE: DriveParams = {
 export const G = 9.81;
 
 export interface DriveInput {
-  gear: 'D' | 'R';
+  gear: Gear;
   throttle: number;    // 0..1
   brake: number;       // 0..1; never selects reverse
   handbrake: boolean;
@@ -38,7 +39,7 @@ export interface DriveInput {
 
 /** Engine force per front wheel, N, signed for the gear. `vf` is the speed along the car's axis, m/s. */
 export function engineForce(p: DriveParams, input: DriveInput, vf: number): number {
-  if (input.brake > 0) return 0;              // Rapier ignores a wheel's brake while it has engine force
+  if (input.brake > 0 || input.gear === 'P') return 0;   // Rapier ignores a wheel's brake while it has engine force; P drives nothing
   const dir = input.gear === 'R' ? -1 : 1;
   const s = dir * vf;
   let f = Math.max(-p.engineBrake, Math.min(p.creepCap, p.creepKp * (p.vCreep - s)));
@@ -55,11 +56,12 @@ export function ackermann(p: DriveParams, steer: number): [number, number] {
   return steer > 0 ? [inner, outer] : [-outer, -inner];
 }
 
-/** Brake impulse per wheel [FL, FR, RL, RR]: the pedal on all four, the handbrake on the rear pair. */
+/** Brake impulse per wheel [FL, FR, RL, RR]: the pedal on all four, the handbrake on the rear pair, P locks the driven front pair. */
 export function brakes(p: DriveParams, input: DriveInput): [number, number, number, number] {
   const pedal = input.brake > 0 ? input.brake * p.brakeMax : 0;
   const hand = input.handbrake ? p.handbrake : 0;
-  return [pedal, pedal, Math.max(pedal, hand), Math.max(pedal, hand)];
+  const park = input.gear === 'P' ? p.handbrake : 0;
+  return [Math.max(pedal, park), Math.max(pedal, park), Math.max(pedal, hand), Math.max(pedal, hand)];
 }
 
 /**
