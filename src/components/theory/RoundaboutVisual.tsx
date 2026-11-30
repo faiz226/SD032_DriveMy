@@ -179,17 +179,43 @@ export function RoundaboutVisual({ lang, solved, onSolved }: RoundaboutVisualPro
             </marker>
           </defs>
 
-          {/* The route to the chosen exit, lit as a moving arrow */}
-          {shown && (
-            <path d={shown} fill="none" stroke="#eab308" strokeWidth="4" strokeLinecap="round" strokeDasharray="7 5" markerEnd="url(#rb-arrow)" opacity={lane ? 0.35 : 1}>
+          {/* Show routes ONLY after the learner commits with "Test my route" (H02: never leak the answer early) */}
+          {checked && shown && (
+            <path
+              data-route="correct"
+              d={shown}
+              fill="none"
+              stroke={right ? "#22c55e" : "#eab308"}
+              strokeWidth="4"
+              strokeLinecap="round"
+              strokeDasharray="7 5"
+              markerEnd="url(#rb-arrow)"
+              opacity={laneOk ? 1 : 0.72}
+            >
               {!reduce && <animate attributeName="stroke-dashoffset" from="24" to="0" dur="0.9s" repeatCount="indefinite" />}
             </path>
           )}
-          {/* The route the car really drives, in the lane picked */}
-          {driven && <path ref={pathRef} d={driven} fill="none" stroke="#f8fafc" strokeWidth="1" opacity={run ? 0.6 : 0} />}
+          {/* The route the car really drives, in the lane picked (only drawn after commit) */}
+          {driven && (
+            <path
+              ref={pathRef}
+              data-route={checked ? "driven" : undefined}
+              d={driven}
+              fill="none"
+              stroke={laneOk ? "#f8fafc" : "#ef4444"}
+              strokeWidth={checked && !laneOk ? "2.5" : "1.5"}
+              strokeDasharray={checked && !laneOk ? "4 3" : undefined}
+              opacity={checked && run ? 0.9 : 0}
+            />
+          )}
 
-          {/* Top-view car with blinking corner indicators (F16) */}
-          {carVisible && (
+          {/* Neutral parked car at entry before commit; animated car after commit */}
+          {(!checked || !carVisible) && (
+            <g transform="translate(110 186) rotate(-90) scale(0.95)">
+              <TopViewCar indicatorSide={null} lampOn={false} bodyFill="#F3B81D" />
+            </g>
+          )}
+          {checked && carVisible && (
             <g ref={carGroupRef} transform="translate(110 186) rotate(-90) scale(0.95)">
               <TopViewCar indicatorSide={side} lampOn={lampOn} bodyFill="#F3B81D" />
             </g>
@@ -250,7 +276,8 @@ export function RoundaboutVisual({ lang, solved, onSolved }: RoundaboutVisualPro
                 onClick={() => {
                   setLane(item.id);
                   setChecked(false);
-                  start();
+                  setRun(0);
+                  setCarVisible(false);
                 }}
                 className={`tile min-h-11 cursor-pointer px-3.5 py-2.5 text-left text-sm font-bold ${lane === item.id ? "tile-selected" : ""}`}
               >
@@ -267,7 +294,8 @@ export function RoundaboutVisual({ lang, solved, onSolved }: RoundaboutVisualPro
                 onClick={() => {
                   setSignal(item.id);
                   setChecked(false);
-                  if (lane) start();
+                  setRun(0);
+                  setCarVisible(false);
                 }}
                 className={`tile min-h-11 cursor-pointer px-3.5 py-2.5 text-left text-sm font-bold ${signal === item.id ? "tile-selected" : ""}`}
               >

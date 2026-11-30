@@ -211,9 +211,9 @@ export function RpkRsmPage() {
 
                 {/* Wide screens (lg+): dynamic sticky `top` aligns photo beside the pinned step while
                     CSS position:sticky inside the stretched column strictly clamps photoBottom <= listBottom
-                    and photoTop >= listTop (F3). Phones (< lg): inline directly under the tapped step. */}
+                    and photoTop >= listTop (F3). Phones (< lg): compact sticky docked photo above steps (H06). */}
                 <div className="mt-4 grid gap-5 lg:grid-cols-[minmax(0,1.08fr)_minmax(0,1fr)] lg:items-stretch lg:gap-7">
-                  <div className={cn(pinnedStep !== null ? "hidden lg:block" : "block")}>
+                  <div className="sticky top-[calc(env(safe-area-inset-top)+4rem)] z-10 -mx-1 bg-card/95 px-1 pb-2 pt-0.5 backdrop-blur-sm lg:static lg:mx-0 lg:bg-transparent lg:p-0 lg:backdrop-blur-none">
                     <div
                       ref={photoWrapRef}
                       data-rpk-photo
@@ -225,6 +225,7 @@ export function RpkRsmPage() {
                         label={t(`rpk.art.${current.id}` as TranslationKey)}
                         stepCount={steps.length}
                         active={lit}
+                        activeLabel={lit !== null ? steps[lit]?.split(":")[0]?.trim() ?? null : null}
                         stepName={i => t("rpk.hotspot", { n: i + 1, total: steps.length })}
                         onSelect={selectStep}
                         onHover={i => setHovered(i === null ? null : { id: current.id, step: i })}
@@ -239,11 +240,10 @@ export function RpkRsmPage() {
                       {steps.map((step, i) => {
                         const on = isDone || ticks.includes(i);
                         const notInPhoto = currentSpots[i] === null;
-                        const showInlineMobilePhoto = pinnedStep === i;
                         return (
-                          <li key={step} id={`rpk-step-${i}`} className="scroll-mt-24">
+                          <li key={step} id={`rpk-step-${i}`} className="scroll-mt-[18rem] scroll-mb-28 lg:scroll-mt-24 lg:scroll-mb-8">
                             <label
-                              onClick={() => setPinned({ id: current.id, step: i })}
+                              onClick={() => selectStep(i)}
                               onMouseEnter={() => setHovered({ id: current.id, step: i })}
                               onMouseLeave={() => setHovered(null)}
                               onFocus={() => setHovered({ id: current.id, step: i })}
@@ -295,19 +295,6 @@ export function RpkRsmPage() {
                                 )}
                               </span>
                             </label>
-                            {showInlineMobilePhoto && (
-                              <div data-rpk-mobile-inline-photo className="mt-2.5 lg:hidden">
-                                <PartPicture
-                                  topicId={current.id}
-                                  label={t(`rpk.art.${current.id}` as TranslationKey)}
-                                  stepCount={steps.length}
-                                  active={lit}
-                                  stepName={idx => t("rpk.hotspot", { n: idx + 1, total: steps.length })}
-                                  onSelect={selectStep}
-                                  onHover={idx => setHovered(idx === null ? null : { id: current.id, step: idx })}
-                                />
-                              </div>
-                            )}
                           </li>
                         );
                       })}

@@ -565,9 +565,7 @@ function MobileBottomNav() {
               "glass-pill glass-lens block h-full w-full rounded-full transition-transform [transition-duration:240ms] [transition-timing-function:var(--ease-spring-lens)] will-change-transform motion-reduce:transition-none",
               !isScrubbing && glideTick > 0 && (glideTick % 2 === 0 ? "glass-lens-glide-a" : "glass-lens-glide-b")
             )}
-          >
-            <span aria-hidden="true" className="glass-lens-halo" />
-          </span>
+          />
         </span>
       )}
 

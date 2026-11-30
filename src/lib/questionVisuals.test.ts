@@ -31,6 +31,22 @@ describe("resolveQuestionVisual", () => {
     expect(res?.src).toBe("/rpk/mirrors-1200.webp");
   });
 
+  it("matches top-view diagram for overtaking on the left and automatic accelerator questions (H04)", () => {
+    const overtake = resolveQuestionVisual({
+      image_url: null,
+      question_en: "When may you overtake on the left?",
+    });
+    expect(overtake?.kind).toBe("diagram");
+    expect(overtake?.diagramId).toBe("overtake-left");
+
+    const autoAccel = resolveQuestionVisual({
+      image_url: null,
+      question_en: "During the pre-drive routine, how should you use the accelerator when starting an automatic car?",
+    });
+    expect(autoAccel?.kind).toBe("diagram");
+    expect(autoAccel?.diagramId).toBe("pedals-auto");
+  });
+
   it("returns null for abstract rule questions with no direct sign or car part", () => {
     expect(
       resolveQuestionVisual({

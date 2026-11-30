@@ -7,6 +7,9 @@ import { useLanguage } from "@/hooks/useLanguage";
 import { fetchDailyQuestions, fetchStreak, recordDailyPractice } from "@/services/daily.service";
 import type { Streak } from "@/lib/exam/daily";
 import { recordEasterEgg } from "@/lib/easterEggs";
+import { resolveQuestionVisual } from "@/lib/questionVisuals";
+import { QuestionDiagram } from "@/components/shared/QuestionDiagram";
+import { SignImage } from "@/components/theory/SignImage";
 import type { KppQuestion } from "@/types/database";
 import { cn } from "@/lib/utils";
 
@@ -230,18 +233,36 @@ export function DailyFiveCard() {
                   </div>
                 ) : q ? (
                   <>
+                    {(() => {
+                      if (q.image_url) {
+                        return (
+                          <div className="overflow-hidden rounded-xl border border-border bg-muted/30 p-3">
+                            <SignImage src={q.image_url} alt="" variant="quiz" className="mx-auto max-h-40" />
+                          </div>
+                        );
+                      }
+                      const visual = resolveQuestionVisual(q);
+                      if (!visual) return null;
+                      if (visual.kind === "diagram" && visual.diagramId) {
+                        return <QuestionDiagram id={visual.diagramId} lang={isMs ? "ms" : "en"} />;
+                      }
+                      if (!visual.src) return null;
+                      return (
+                        <div className="overflow-hidden rounded-xl border border-border bg-muted/30 p-2.5">
+                          <img
+                            src={visual.src}
+                            alt={isMs ? visual.altMs : visual.altEn}
+                            className={cn(
+                              "mx-auto w-auto object-contain",
+                              visual.kind === "sign" ? "max-h-32" : "max-h-36 w-full rounded-lg object-cover",
+                            )}
+                          />
+                        </div>
+                      );
+                    })()}
                     <p className="font-heading text-base font-bold leading-snug text-foreground sm:text-lg">
                       {isMs ? q.question_ms || q.question_en : q.question_en || q.question_ms}
                     </p>
-                    {q.image_url && (
-                      <div className="overflow-hidden rounded-xl border border-border bg-muted/30 p-3">
-                        <img
-                          src={q.image_url}
-                          alt=""
-                          className="mx-auto max-h-40 w-auto max-w-full object-contain"
-                        />
-                      </div>
-                    )}
                     <div className="space-y-2.5" role="radiogroup">
                       {options.map((opt, i) => {
                         const isPicked = selected === i;

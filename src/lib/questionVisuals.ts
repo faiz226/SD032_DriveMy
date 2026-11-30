@@ -1,13 +1,15 @@
 import { roadSigns } from "@/content/theory";
 import { PART_PHOTOS } from "@/components/rpk/photos";
+import type { QuestionDiagramId } from "@/components/shared/QuestionDiagram";
 
 export interface QuestionVisual {
-  src: string;
+  src?: string;
+  diagramId?: QuestionDiagramId;
   altEn: string;
   altMs: string;
   captionEn: string;
   captionMs: string;
-  kind: "sign" | "photo";
+  kind: "sign" | "photo" | "diagram";
 }
 
 interface SignRule {
@@ -138,11 +140,79 @@ const PHOTO_RULES: PhotoRule[] = [
   },
 ];
 
+interface DiagramRule {
+  pattern: RegExp;
+  diagramId: QuestionDiagramId;
+  captionEn: string;
+  captionMs: string;
+  /** True when the specific mechanical diagram should win over generic cabin photo matches. */
+  priority?: "beforePhoto";
+}
+
+const DIAGRAM_RULES: DiagramRule[] = [
+  {
+    pattern: /\b(accelerator|brake pedal|clutch pedal|starting an automatic|kereta automatik|pedal pemecut|pedal brek|pedal cekam)\b/i,
+    diagramId: "pedals-auto",
+    captionEn: "Automatic footwell: brake & accelerator",
+    captionMs: "Ruang kaki automatik: brek & pemecut",
+    priority: "beforePhoto",
+  },
+  {
+    pattern: /\b(manual car|gear lever|bitting point|biting point|kereta manual|titik pergerakan)\b/i,
+    diagramId: "pedals-manual",
+    captionEn: "Manual footwell: clutch, brake & accelerator",
+    captionMs: "Ruang kaki manual: cekam, brek & pemecut",
+    priority: "beforePhoto",
+  },
+  {
+    pattern: /\b(overtake on the left|memotong di sebelah kiri|pass on the left)\b/i,
+    diagramId: "overtake-left",
+    captionEn: "Two-lane Malaysian road (left-hand traffic)",
+    captionMs: "Jalan dua lorong Malaysia",
+  },
+  {
+    pattern: /\b(double line|continuous white line|broken line|overtak|memotong|garisan putih|garisan berkembar)\b/i,
+    diagramId: "overtake-lines",
+    captionEn: "Road centre-line markings",
+    captionMs: "Garisan tengah jalan",
+  },
+  {
+    pattern: /\b(yellow box|petak kuning)\b/i,
+    diagramId: "yellow-box",
+    captionEn: "Yellow box junction",
+    captionMs: "Petak kuning bersilang",
+  },
+  {
+    pattern: /\b(following distance|2-?second|4-?second|two-second|four-second|jarak mengekori|2 saat|4 saat)\b/i,
+    diagramId: "following-gap",
+    captionEn: "Safe following gap",
+    captionMs: "Jarak mengekori selamat",
+  },
+  {
+    pattern: /\b(give way|right of way|priority|junction|persimpangan|keutamaan)\b/i,
+    diagramId: "junction-priority",
+    captionEn: "Junction priority layout",
+    captionMs: "Susun atur keutamaan persimpangan",
+  },
+  {
+    pattern: /\b(headlight|high beam|glare|dazzle|night driving|lampu tinggi|silau|waktu malam)\b/i,
+    diagramId: "night-glare",
+    captionEn: "Night headlamps & oncoming traffic",
+    captionMs: "Lampu hadapan & trafik bertentangan",
+  },
+  {
+    pattern: /\b(emergency lane|emergency shoulder|lorong kecemasan|bahu jalan)\b/i,
+    diagramId: "emergency-shoulder",
+    captionEn: "Expressway emergency shoulder",
+    captionMs: "Lorong kecemasan lebuh raya",
+  },
+];
+
 /**
  * Pure UI visual resolver for KPP01 quiz/mock questions that do not yet carry
- * their own `image_url` in the database (F17). Uses ONLY existing official road
- * sign assets (`roadSigns`) or real RPK/RSM car photos (`PART_PHOTOS`) — never
- * draws a road sign and never fires when the question already has `image_url`.
+ * their own `image_url` in the database (F17 / H04). Uses ONLY existing official road
+ * sign assets (`roadSigns`), real RPK/RSM car photos (`PART_PHOTOS`), or clean neutral
+ * situational diagrams (`QuestionDiagram`) — never draws a road sign.
  */
 export function resolveQuestionVisual(question: {
   image_url?: string | null;
@@ -169,6 +239,19 @@ export function resolveQuestionVisual(question: {
     }
   }
 
+  for (const rule of DIAGRAM_RULES) {
+    if (rule.priority === "beforePhoto" && rule.pattern.test(text)) {
+      return {
+        diagramId: rule.diagramId,
+        altEn: rule.captionEn,
+        altMs: rule.captionMs,
+        captionEn: rule.captionEn,
+        captionMs: rule.captionMs,
+        kind: "diagram",
+      };
+    }
+  }
+
   for (const rule of PHOTO_RULES) {
     if (rule.pattern.test(text)) {
       const photo = PART_PHOTOS[rule.topicId];
@@ -182,6 +265,19 @@ export function resolveQuestionVisual(question: {
           kind: "photo",
         };
       }
+    }
+  }
+
+  for (const rule of DIAGRAM_RULES) {
+    if (!rule.priority && rule.pattern.test(text)) {
+      return {
+        diagramId: rule.diagramId,
+        altEn: rule.captionEn,
+        altMs: rule.captionMs,
+        captionEn: rule.captionEn,
+        captionMs: rule.captionMs,
+        kind: "diagram",
+      };
     }
   }
 

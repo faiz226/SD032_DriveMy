@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { RoundaboutVisual } from "./RoundaboutVisual";
 import type { RoundaboutExit } from "./roundabout";
+import { QuestionDiagram, type QuestionDiagramId } from "@/components/shared/QuestionDiagram";
 import { motion, useReducedMotion } from "motion/react";
 import { Button } from "@/components/ui/button";
 import {
@@ -29,11 +30,14 @@ interface RuleScenario {
   badgeMs: string;
   refEn: string;
   refMs: string;
+  diagramId?: QuestionDiagramId;
   promptEn: string;
   promptMs: string;
   optionsEn: string[];
   optionsMs: string[];
   correctIndex: number;
+  /** Display order of options so the correct answer is not always at slot A (H02). */
+  displayOrder: [number, number, number];
   explanationEn: string;
   explanationMs: string;
 }
@@ -59,6 +63,7 @@ const RULE_SCENARIOS: RuleScenario[] = [
       "Hanya motosikal Kelas B2 bawah 250 cc; Kelas D/DA memerlukan umur 18 tahun",
     ],
     correctIndex: 0,
+    displayOrder: [1, 0, 2],
     explanationEn:
       "The handbook gives minimum ages of 16 for motorcycles, 17 for motorcars, and 21 for heavy motor vehicles.",
     explanationMs:
@@ -75,6 +80,7 @@ const RULE_SCENARIOS: RuleScenario[] = [
     optionsEn: ["Up to one year", "Up to six months", "Up to two years"],
     optionsMs: ["Sehingga setahun", "Sehingga enam bulan", "Sehingga dua tahun"],
     correctIndex: 0,
+    displayOrder: [1, 0, 2],
     explanationEn:
       "The probationary period lasts two years. Apply for a competent licence no later than one year after the probationary licence expires.",
     explanationMs:
@@ -86,6 +92,7 @@ const RULE_SCENARIOS: RuleScenario[] = [
     badgeMs: "Petak Kuning",
     refEn: "Yellow box junction",
     refMs: "Petak Kuning Bersilang",
+    diagramId: "yellow-box",
     promptEn: "Your traffic light turns green at a yellow criss-cross box junction, but traffic ahead in your exit lane is stationary. What is the legal action?",
     promptMs: "Lampu isyarat anda bertukar hijau di petak kuning bersilang, tetapi trafik di lorong keluar anda sedang berhenti. Apakah tindakan yang sah?",
     optionsEn: [
@@ -99,6 +106,7 @@ const RULE_SCENARIOS: RuleScenario[] = [
       "Masuk ke petak kuning dan bunyikan hon secara berterusan untuk mengosongkan lorong di hadapan",
     ],
     correctIndex: 0,
+    displayOrder: [1, 0, 2],
     explanationEn:
       "Stopping on a yellow box junction obstructs cross-traffic and is a traffic offence. Wait outside until there is room to clear the box.",
     explanationMs:
@@ -110,6 +118,7 @@ const RULE_SCENARIOS: RuleScenario[] = [
     badgeMs: "Garisan Jalan",
     refEn: "Road centre line",
     refMs: "Garisan Tengah Jalan",
+    diagramId: "overtake-lines",
     promptEn: "The centre of a two-way road has a continuous white line on your side paired with a broken white line on the opposite side. Can you overtake?",
     promptMs: "Bahagian tengah jalan dua hala mempunyai garisan putih bersambung di sebelah lorong anda dan garisan putih putus-putus di sebelah bertentangan. Bolehkah anda memotong?",
     optionsEn: [
@@ -123,6 +132,7 @@ const RULE_SCENARIOS: RuleScenario[] = [
       "Boleh, dengan syarat anda memasang lampu kecemasan sebelum melintasi garisan bersambung tersebut",
     ],
     correctIndex: 0,
+    displayOrder: [1, 0, 2],
     explanationEn:
       "With combination centre lines, drivers must obey the line closest to their own lane. A solid line on your side prohibits overtaking; only traffic on the side with the broken line may cross when safe.",
     explanationMs:
@@ -142,7 +152,8 @@ export function TrafficRulesLab({ lang, onScenarioSolved }: TrafficRulesLabProps
   // Lab 3: Transmission (DA vs D) state
   const [transTrack, setTransTrack] = useState<"DA" | "D">("DA");
 
-  // Lab 4: Scenarios state
+  // Lab 4: Scenarios state (select-then-confirm prevents single-tap reveal & option-A bias, H02)
+  const [scenarioPending, setScenarioPending] = useState<Record<string, number>>({});
   const [scenarioAnswers, setScenarioAnswers] = useState<Record<string, number>>({});
 
   const handleExitSolved = (exit: RoundaboutExit) => {
@@ -231,8 +242,8 @@ export function TrafficRulesLab({ lang, onScenarioSolved }: TrafficRulesLabProps
             </h3>
             <p className="text-sm text-muted-foreground">
               {lang === "en"
-                ? "Choose how many times the driver has reached the 20-point threshold."
-                : "Pilih bilangan kali pemandu mencapai ambang 20 mata."}
+                ? "Times reaching 20 demerit points:"
+                : "Bilangan kali mencapai 20 mata demerit:"}
             </p>
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
               {KEJARA_ACTIONS.map((action, index) => (
@@ -256,6 +267,7 @@ export function TrafficRulesLab({ lang, onScenarioSolved }: TrafficRulesLabProps
         {/* KPP Automatic, viewer pages 210–211, 215, 232–233. KPP Manual, viewer pages 213 and 215–216. */}
         {activeLab === "transmission" && (
           <div className="mt-4 rounded-2xl border border-border bg-muted/35 space-y-4 p-4 sm:p-5">
+            <QuestionDiagram id="gear-selector" lang={lang === "bm" ? "ms" : "en"} className="max-w-md" />
             <div className="flex flex-wrap gap-2">
               {(["DA", "D"] as const).map((track) => (
                 <Button
@@ -308,41 +320,69 @@ export function TrafficRulesLab({ lang, onScenarioSolved }: TrafficRulesLabProps
                       <span className="pill pill-info">{lang === "en" ? scen.badge : scen.badgeMs}</span>
                       <span className="text-[0.8125rem] text-muted-foreground">{lang === "en" ? scen.refEn : scen.refMs}</span>
                     </div>
+                    {scen.diagramId && <QuestionDiagram id={scen.diagramId} lang={lang === "bm" ? "ms" : "en"} />}
                     <p className="text-sm font-semibold text-foreground leading-snug">
                       {lang === "en" ? scen.promptEn : scen.promptMs}
                     </p>
                   </div>
 
-                  <div className="space-y-1.5">
-                    {options.map((opt, idx) => {
-                      const selected = picked === idx;
+                  <div className="space-y-1.5" role="radiogroup" aria-label={lang === "en" ? scen.badge : scen.badgeMs}>
+                    {scen.displayOrder.map((origIdx, slot) => {
+                      const opt = options[origIdx];
+                      const pending = scenarioPending[scen.id] === origIdx;
+                      const selected = picked === origIdx;
                       let stateClass = "";
                       if (answered) {
-                        if (idx === scen.correctIndex) stateClass = "tile-done";
+                        if (origIdx === scen.correctIndex) stateClass = "tile-done";
                         else if (selected) stateClass = "tile-fail";
-                      } else if (selected) {
-                        stateClass = "tile-selected";
+                        else stateClass = "opacity-60";
+                      } else if (pending) {
+                        stateClass = "tile-selected ring-2 ring-brand/40";
                       }
 
                       return (
                         <button
-                          key={idx}
+                          key={origIdx}
                           type="button"
-                          onClick={() => {
-                            setScenarioAnswers((prev) => ({ ...prev, [scen.id]: idx }));
-                            if (idx === scen.correctIndex) {
-                              onScenarioSolved?.(scen.id);
-                            }
-                          }}
-                          className={`tile w-full min-h-11 px-3.5 py-2.5 text-left text-xs leading-relaxed cursor-pointer ${stateClass}`}
+                          role="radio"
+                          aria-checked={answered ? selected : pending}
+                          disabled={answered}
+                          onClick={() => setScenarioPending((prev) => ({ ...prev, [scen.id]: origIdx }))}
+                          className={`tile flex w-full min-h-11 items-start gap-2.5 px-3.5 py-2.5 text-left text-xs leading-relaxed cursor-pointer disabled:cursor-default ${stateClass}`}
                         >
-                          {opt}
+                          <span
+                            aria-hidden="true"
+                            className={`type-figure mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded border text-[10px] font-bold ${
+                              !answered && pending
+                                ? "border-brand-ink bg-brand text-brand-foreground"
+                                : "border-border bg-muted text-muted-foreground"
+                            }`}
+                          >
+                            {String.fromCharCode(65 + slot)}
+                          </span>
+                          <span className="min-w-0 flex-1">{opt}</span>
                         </button>
                       );
                     })}
                   </div>
 
-                  {answered && (
+                  {!answered ? (
+                    <button
+                      type="button"
+                      disabled={scenarioPending[scen.id] === undefined}
+                      onClick={() => {
+                        const chosen = scenarioPending[scen.id];
+                        if (chosen === undefined) return;
+                        setScenarioAnswers((prev) => ({ ...prev, [scen.id]: chosen }));
+                        if (chosen === scen.correctIndex) {
+                          onScenarioSolved?.(scen.id);
+                        }
+                      }}
+                      className="min-h-10 w-full rounded-xl bg-brand px-3.5 py-2 text-xs font-bold text-brand-foreground transition-opacity hover:opacity-95 disabled:cursor-not-allowed disabled:bg-muted disabled:text-muted-foreground cursor-pointer"
+                    >
+                      {lang === "en" ? "Check answer" : "Semak jawapan"}
+                    </button>
+                  ) : (
                     <div
                       role="status"
                       className={`p-3 rounded-lg text-xs leading-relaxed border ${

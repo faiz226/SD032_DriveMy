@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { StartOverDialog } from "@/components/exam/StartOverDialog";
 import { Panel, Pill, type PillTone } from "@/components/ui/surface";
-import { ArrowClockwise, ArrowCounterClockwise, ArrowLeft, ArrowRight, CheckCircle, Info, Warning } from "@/components/ui/icons";
+import { ArrowClockwise, ArrowCounterClockwise, ArrowLeft, ArrowRight, CheckCircle, Clock, Eye, Info, Sun, Warning } from "@/components/ui/icons";
 import { PLATES, plateImage, scoreTest, type Plate, type Reading } from "@/content/color-vision";
 import { saveProgress, loadProgress, clearProgress, PROGRESS_SCOPES } from "@/lib/testProgress";
 import { saveColourResult } from "@/lib/colourResult";
@@ -138,43 +138,33 @@ export function ColorVisionPage() {
           <p className="page-lead">{t("color.lead")}</p>
         </header>
 
-        <div className="flex max-w-readable items-start gap-2.5 rounded-xl border border-border bg-card px-4 py-3 text-sm text-muted-foreground">
-          <Info size={18} className="mt-0.5 shrink-0 text-foreground/70" aria-hidden="true" />
-          <p className="leading-relaxed">{t("color.jpjSeparateNote")}</p>
-        </div>
-
-        <Panel className="grid items-center gap-6 p-5 sm:p-8 md:grid-cols-[minmax(0,1fr)_auto]">
-          <div className="min-w-0 max-w-readable space-y-6">
-            <section aria-labelledby="color-how">
-              <h2 id="color-how" className="text-xl">{t("color.how.title")}</h2>
-              <ul className="mt-3 space-y-2 text-muted-foreground">
-                <li>{t("color.how.plates")}</li>
-                <li>{t("color.how.answer")}</li>
-                <li>{t("color.how.first")}</li>
-              </ul>
-            </section>
-            <section aria-labelledby="color-setup">
-              <h2 id="color-setup" className="text-xl">{t("color.setup.title")}</h2>
-              <ul className="mt-3 space-y-2">
-                {(["color.setup.brightness", "color.setup.filters", "color.setup.glasses"] as const).map(key => (
-                  <li key={key} className="flex gap-2.5">
-                    <CheckCircle size={20} className="mt-0.5 shrink-0 text-success" aria-hidden="true" />
-                    <span>{t(key)}</span>
-                  </li>
-                ))}
-              </ul>
-            </section>
-            <Button variant="brand" size="lg" onClick={start}>
+        <Panel className="grid items-center gap-5 p-5 sm:p-7 md:grid-cols-[minmax(0,1fr)_auto]">
+          <PlateImage plate={PLATES[0]} className="order-first mx-auto w-36 sm:w-48 md:order-last" />
+          <div className="min-w-0 max-w-readable space-y-4">
+            <ul className="space-y-2.5 text-sm text-foreground">
+              <li className="flex items-center gap-2.5">
+                <Clock size={18} className="shrink-0 text-brand-ink dark:text-brand" aria-hidden="true" />
+                <span>{t("color.how.plates")} {t("color.how.first")}</span>
+              </li>
+              <li className="flex items-center gap-2.5">
+                <Sun size={18} className="shrink-0 text-brand-ink dark:text-brand" aria-hidden="true" />
+                <span>{t("color.setup.brightness")} {t("color.setup.filters")}</span>
+              </li>
+              <li className="flex items-center gap-2.5">
+                <Eye size={18} className="shrink-0 text-brand-ink dark:text-brand" aria-hidden="true" />
+                <span>{t("color.note")}</span>
+              </li>
+            </ul>
+            <Button variant="brand" size="lg" onClick={start} className="w-full sm:w-auto">
               {t("color.start")}
               <ArrowRight aria-hidden="true" />
             </Button>
           </div>
-          <PlateImage plate={PLATES[0]} className="mx-auto w-48 sm:w-60" />
         </Panel>
 
-        <p className="flex max-w-readable items-start gap-2 text-sm text-muted-foreground">
-          <Info size={18} className="mt-0.5 shrink-0 text-muted-foreground" aria-hidden="true" />
-          {t("color.note")}
+        <p className="flex max-w-readable items-start gap-2 text-xs text-muted-foreground">
+          <Info size={16} className="mt-0.5 shrink-0 text-muted-foreground" aria-hidden="true" />
+          <span>{t("color.jpjSeparateNote")}</span>
         </p>
       </div>
     );

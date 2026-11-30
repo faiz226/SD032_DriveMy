@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { CheckCircle, Info } from "@/components/ui/icons";
+import { Eye, Info } from "@/components/ui/icons";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -406,7 +406,7 @@ export function TestLaunchPanel({ mode, t, onStart }: TestLaunchPanelProps) {
 
         {/* The rules gate the button, so they come before it. */}
         {mode === "mock" && (
-          <section className="panel p-4 sm:p-5 space-y-3.5">
+          <section className="panel p-4 sm:p-5 space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h2 className="font-heading text-sm font-bold tracking-tight text-foreground sm:text-base">
                 {t("launch.examRules")}
@@ -420,25 +420,16 @@ export function TestLaunchPanel({ mode, t, onStart }: TestLaunchPanelProps) {
               </span>
             </div>
 
-            {/* Honest differences between DriveMy practice and the real JPJ KPP01 computer exam (F16) */}
-            <div className="rounded-xl border border-border/80 bg-muted/35 p-3.5 space-y-2">
-              <p className="flex items-center gap-1.5 text-xs font-bold text-foreground">
-                <Info size={15} className="shrink-0 text-brand-ink dark:text-brand" aria-hidden />
-                {t("launch.mockDiffTitle")}
-              </p>
-              <ul className="space-y-1.5 text-xs leading-relaxed text-muted-foreground list-disc pl-4">
-                <li>{t("launch.mockDiffCount", { total: MOCK_TOTAL_QUESTIONS, pass: MOCK_PASS_MARK })}</li>
-                <li>{t("launch.mockDiffColor")}</li>
-                <li>{t("launch.mockDiffOrder")}</li>
-              </ul>
+            <div className="grid gap-2 text-xs text-muted-foreground sm:grid-cols-2">
+              <div className="flex items-center gap-2 rounded-lg border border-border/70 bg-muted/30 px-3 py-2">
+                <Eye size={16} className="shrink-0 text-brand-ink dark:text-brand" aria-hidden />
+                <span>{t("launch.mockDiffColor")}</span>
+              </div>
+              <div className="flex items-center gap-2 rounded-lg border border-border/70 bg-muted/30 px-3 py-2">
+                <Info size={16} className="shrink-0 text-brand-ink dark:text-brand" aria-hidden />
+                <span>{t("launch.mockDiffOrder")}</span>
+              </div>
             </div>
-
-            <ul className="space-y-1.5 text-sm text-muted-foreground">
-              <li className="flex gap-2.5">
-                <CheckCircle size={18} weight="duotone" className="mt-px shrink-0 text-brand-ink" aria-hidden />
-                <span>{t("launch.rule3")}</span>
-              </li>
-            </ul>
             <div className="flex min-h-11 items-center gap-3 border-t border-border pt-2">
               <Checkbox
                 id="rulesAccepted"

@@ -35,6 +35,22 @@ describe("RoundaboutVisual", () => {
     expect(screen.getByRole("button", { name: /Left lane/ })).toBeInTheDocument();
   });
 
+  it("hides every route answer cue until Test my route is clicked (H02)", () => {
+    const { container } = render(<RoundaboutVisual lang="en" solved={{}} onSolved={vi.fn()} />);
+    fireEvent.click(screen.getByRole("button", { name: /Exit 1:/ }));
+    expect(container.querySelector('[data-route="correct"]')).toBeNull();
+    expect(container.querySelector('[data-route="driven"]')).toBeNull();
+
+    fireEvent.click(screen.getByRole("button", { name: /Right lane/ }));
+    fireEvent.click(screen.getByRole("button", { name: /Left on entry/ }));
+    expect(container.querySelector('[data-route="correct"]')).toBeNull();
+    expect(container.querySelector('[data-route="driven"]')).toBeNull();
+
+    fireEvent.click(screen.getByRole("button", { name: "Test my route" }));
+    expect(container.querySelector('[data-route="correct"]')).not.toBeNull();
+    expect(container.querySelector('[data-route="driven"]')).not.toBeNull();
+  });
+
   it("says on the picture when the lane is wrong, and does not count it", () => {
     const onSolved = setup();
     fireEvent.click(screen.getByRole("button", { name: /Exit 1:/ }));

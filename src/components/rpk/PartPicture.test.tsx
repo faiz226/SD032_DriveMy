@@ -39,8 +39,8 @@ describe("part pictures", () => {
     expect(screen.getByRole("button", { name: "Zoom photo" })).toBeInTheDocument();
     const step2Btn = screen.getByRole("button", { name: "Step 2" });
     expect(step2Btn).toHaveAttribute("aria-pressed", "true");
-    // Numbered pins sit on perimeter rails outside the photo, never covering the part.
-    expect(step2Btn.closest("[data-rpk-rail]")).not.toBeNull();
+    // Numbered pins sit inside the photo frame as interactive hotspot targets (H06).
+    expect(step2Btn).toHaveAttribute("data-rpk-target", "1");
     expect(container.querySelectorAll("[data-rpk-target]")).toHaveLength(
       PART_PHOTOS[topic.id]?.spots.filter(Boolean).length ?? 7,
     );
