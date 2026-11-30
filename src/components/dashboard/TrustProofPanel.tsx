@@ -1,6 +1,6 @@
 import { Link } from "react-router-dom";
 import { BookOpen, CheckCircle, Info, ShieldCheck } from "@/components/ui/icons";
-import { roadSigns } from "@/content/theory";
+import { ROAD_SIGN_COUNT } from "@/content/signCount";
 import { RPK_TOPICS } from "@/content/rpk-rsm";
 import { MOCK_TOTAL_QUESTIONS, ROUTES } from "@/lib/constants";
 import { useLanguage } from "@/hooks/useLanguage";
@@ -21,7 +21,7 @@ const LAST_UPDATED_MS = "Dikemas kini Nov 2026";
 export function TrustProofPanel() {
   const { language, t } = useLanguage();
   const ms = language === "ms";
-  const signCount = roadSigns.length;
+  const signCount = ROAD_SIGN_COUNT;
   const rpkCount = RPK_TOPICS.length;
 
   const stats = [

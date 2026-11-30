@@ -25,7 +25,9 @@ const LazyMockTestPage    = lazy(() => import("@/pages/MockTestPage").then(m => 
 const LazyColorVisionPage = lazy(() => import("@/pages/ColorVisionPage").then(m => ({ default: m.ColorVisionPage })));
 const LazySimulationsPage = lazy(() => import("@/pages/SimulationsPage").then(m => ({ default: m.SimulationsPage })));
 // The simulator: its car and textures start downloading the moment the route opens, alongside its code.
-const LazySimulation3DView = lazy(() => { preloadSimAssets(currentTier()); return import("@/pages/Simulation3DView").then(m => ({ default: m.Simulation3DView })); });
+// The simulator's asset preloader and quality tier load with the simulator, not with every page (they pull its input stores in).
+const preloadSim = () => { void Promise.all([import("@/sim/assets"), import("@/sim/quality")]).then(([assets, quality]) => assets.preloadSimAssets(quality.currentTier())); };
+const LazySimulation3DView = lazy(() => { preloadSim(); return import("@/pages/Simulation3DView").then(m => ({ default: m.Simulation3DView })); });
 const LazyProgressPage    = lazy(() => import("@/pages/ProgressPage").then(m => ({ default: m.ProgressPage })));
 const LazySignCreditsPage = lazy(() => import("@/pages/SignCreditsPage").then(m => ({ default: m.SignCreditsPage })));
 const LazySettingsPage    = lazy(() => import("@/pages/SettingsPage").then(m => ({ default: m.SettingsPage })));
@@ -37,12 +39,10 @@ const LazyResetPasswordPage  = lazy(() => import("@/pages/auth/ResetPasswordPage
 // (/dev/sim/:id, nothing saved; also in performance builds, VITE_SIM_PERF=1, for scripts/sim-perf.mjs).
 // Absent from production builds.
 const LazySimPreview = import.meta.env.DEV ? lazy(() => import("@/sim/dev/SimPreview").then(m => ({ default: m.SimPreview }))) : null;
-const LazySimPageDev = import.meta.env.DEV || import.meta.env.VITE_SIM_PERF === "1" ? lazy(() => { preloadSimAssets(currentTier()); return import("@/sim/ui/SimulatorPage").then(m => ({ default: m.SimulatorPage })); }) : null;
+const LazySimPageDev = import.meta.env.DEV || import.meta.env.VITE_SIM_PERF === "1" ? lazy(() => { preloadSim(); return import("@/sim/ui/SimulatorPage").then(m => ({ default: m.SimulatorPage })); }) : null;
 
 
 // Stores & services
-import { preloadSimAssets } from "@/sim/assets";
-import { currentTier } from "@/sim/quality";
 import { ROUTES }        from "@/lib/constants";
 import { usePageTitle }   from "@/hooks/usePageTitle";
 import { useTheme }      from "@/hooks/useTheme";
