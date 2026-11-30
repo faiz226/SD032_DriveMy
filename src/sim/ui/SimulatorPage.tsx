@@ -30,6 +30,7 @@ import { TouchControls } from './TouchControls';
 import { Daylight, TopDownCamera, World } from '../world/World';
 import { DirectionGuide } from '../world/DirectionGuide';
 import { useLevel } from '../world/walls';
+import { HazardTest } from '../hazard/HazardTest';
 import { Scenery } from '../world/Scenery';
 import { Hud, HUD_PLATE } from './Hud';
 import type { SettingsProps } from './Settings';
@@ -87,7 +88,8 @@ export function SimulatorPage() {
     window.addEventListener('webglcontextlost', onLost, true);   // the event does not bubble: listen while it travels down
     return () => window.removeEventListener('webglcontextlost', onLost, true);
   }, []);
-  if (supported && !lost) return <SimulatorScene />;
+  const { id } = useParams<{ id: string }>();
+  if (supported && !lost) return id === 'hazard' ? <HazardTest /> : <SimulatorScene />;
   return (
     <div role="alert" className="fixed inset-0 z-[70] flex flex-col items-center justify-center gap-4 bg-background p-6 text-center">
       <p className="max-w-sm text-lg font-semibold">{t(supported ? 'sim.webglLost' : 'sim.noWebgl')}</p>
@@ -340,6 +342,7 @@ function SimulatorScene() {
           onStart={() => begin(mode, drill)}
           onExplore={() => go('explore')}
           onExit={exit}
+          onHazard={() => navigate(`${ROUTES.SIMULATIONS}/hazard`)}
         />
       )}
       {phase === 'explore' && <ExploreHud touch={touch} onBack={toChoose} />}
