@@ -812,6 +812,7 @@ export function TheoryPage() {
               <a href="#safety-lessons" className="inline-flex min-h-11 items-center rounded-full border border-border bg-card px-3.5 text-xs font-semibold text-foreground hover:bg-muted/60">
                 {lang === "en" ? `Lessons (${safetyPrinciples.length})` : `Pelajaran (${safetyPrinciples.length})`}
               </a>
+              <Link to="/simulations/hazard" className="inline-flex min-h-11 items-center rounded-full border border-border bg-card px-3.5 text-xs font-semibold text-foreground hover:bg-muted/60">{lang === "en" ? "Hazard perception test" : "Ujian persepsi bahaya"}</Link>
             </nav>
 
             {/* Interactive Safety Lab First (stopping-distance scene, hazard pictures, flip cards) */}
