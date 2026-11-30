@@ -2,10 +2,12 @@
 // hardcodes "en-US", so a Malay reader saw English dates on every chart. These
 // keep the upstream `.format(value)` shape but follow <html lang>, which the
 // app sets from the learner's language. Re-apply after updating bklit.
+import { dateFormat, numberFormat } from "@/lib/intl";
+
 const pageLocale = () => (typeof document !== "undefined" && document.documentElement.lang === "ms" ? "ms-MY" : "en-MY");
 
 const dateFormatter = (options: Intl.DateTimeFormatOptions) => ({
-  format: (value: Date | number) => new Intl.DateTimeFormat(pageLocale(), options).format(value),
+  format: (value: Date | number) => dateFormat(pageLocale(), options).format(value),
 });
 
 export const shortDateFmt = dateFormatter({
@@ -26,4 +28,4 @@ export const hmsTimeFmt = dateFormatter({
   hour12: false,
 });
 
-export const intFmt = (value: number) => new Intl.NumberFormat(pageLocale()).format(value);
+export const intFmt = (value: number) => numberFormat(pageLocale()).format(value);

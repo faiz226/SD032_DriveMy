@@ -177,7 +177,7 @@ export default defineConfig({
           {
             name: "Mock Test",
             short_name: "Mock",
-            description: "Sit a full 50-question JPJ mock exam",
+            description: "Sit a full 70-question JPJ mock exam",
             url: "/mock-test",
             icons: [{ src: "pwa-192x192.png", sizes: "192x192" }],
           },
