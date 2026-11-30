@@ -1,10 +1,11 @@
 import { mockPassMark } from "@/lib/constants";
 import { SpeechControl } from "@/components/shared/SpeechControl";
 
-import { useState, useMemo } from "react";
+import { useEffect, useState, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
 import { XCircle, CheckCircle, CaretDown, ArrowCounterClockwise, Download, House, FunnelSimple, Clock } from "@/components/ui/icons";
 import { Button } from "@/components/ui/button";
+import { recordEasterEgg } from "@/lib/easterEggs";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
   Select,
@@ -85,6 +86,15 @@ export function TestResultsView({
   const [showWrongOnly, setShowWrongOnly] = useState(wrongIds.length > 0);
   const [categoryFilter, setCategoryFilter] = useState("all");
   const [expandedQuestions, setExpandedQuestions] = useState<Set<string>>(new Set());
+  const perfectQuiz = mode === "quiz" && result.total > 0 && result.score === result.total;
+  const [showCones, setShowCones] = useState(perfectQuiz);
+
+  useEffect(() => {
+    if (!perfectQuiz) return;
+    recordEasterEgg("quiz-cone-confetti");
+    const timer = window.setTimeout(() => setShowCones(false), 1100);
+    return () => window.clearTimeout(timer);
+  }, [perfectQuiz]);
 
   const passMark = mockPassMark(result.total);
   const reviewAvailable = result.questions.length > 0;
@@ -157,7 +167,28 @@ export function TestResultsView({
 
   return (
     <div className="mx-auto max-w-3xl space-y-[var(--panel-gap)]">
-      <div className="panel overflow-hidden">
+      <div className="panel relative overflow-hidden">
+        {showCones && (
+          <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-6 z-10 flex justify-center">
+            {[-120, -96, -72, -48, -24, -8, 8, 24, 48, 72, 96, 120].map((dx, idx) => (
+              <span
+                key={idx}
+                className="cone-confetti-piece absolute h-3 w-2.5 rounded-t-full bg-brand shadow-xs"
+                style={
+                  {
+                    "--cx": `${Math.round(dx * 0.6)}px`,
+                    "--cx-end": `${dx}px`,
+                    "--cy-up": `${-32 - (idx % 3) * 14}px`,
+                    "--cy-down": `${48 + (idx % 4) * 12}px`,
+                    "--cr": `${(idx % 2 === 0 ? 1 : -1) * 75}deg`,
+                    "--cr-end": `${(idx % 2 === 0 ? 1 : -1) * 210}deg`,
+                    animationDelay: `${(idx % 4) * 35}ms`,
+                  } as React.CSSProperties
+                }
+              />
+            ))}
+          </div>
+        )}
         {/* The mark is the headline, stated in marks against the line: 42 of
             50 either happened or it did not. */}
         <div className="p-6 sm:p-8">

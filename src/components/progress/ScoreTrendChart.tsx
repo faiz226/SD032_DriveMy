@@ -6,6 +6,7 @@ import { XAxis } from "@/components/charts/x-axis";
 import { YAxis } from "@/components/charts/y-axis";
 import { ChartTooltip } from "@/components/charts/tooltip";
 import { useLanguage } from "@/hooks/useLanguage";
+import { dateFormat } from "@/lib/intl";
 import { ChartFigure } from "./ChartFigure";
 
 interface ScoreTrendChartProps {
@@ -29,11 +30,11 @@ export function ScoreTrendChart({ data, label, limit, passMark }: ScoreTrendChar
   }));
   const latest = points[points.length - 1];
   const dateLabel = (date: Date) =>
-    date.toLocaleDateString(language === "ms" ? "ms-MY" : "en-MY", {
+    dateFormat(language === "ms" ? "ms-MY" : "en-MY", {
       day: "numeric",
       month: "short",
       year: "numeric",
-    });
+    }).format(date);
 
   return (
     <ChartFigure

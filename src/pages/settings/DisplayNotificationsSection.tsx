@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Sun, Moon, Monitor } from "@/components/ui/icons";
 import { useLanguage } from "@/hooks/useLanguage";
+import { useOsReducedMotion } from "@/hooks/useTheme";
 import { LanguageToggle } from "@/components/shared/LanguageToggle";
 import { useThemeStore } from "@/stores/themeStore";
 import { useUIStore, type TransparencyLevel } from "@/stores/uiStore";
@@ -21,12 +22,14 @@ function readNotificationsPref(): boolean {
 const TRANSPARENCY_OPTIONS: TransparencyLevel[] = ["clear", "default", "frosted", "solid"];
 
 export function DisplayNotificationsSection() {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   const { theme, setTheme } = useThemeStore();
   const transparency = useUIStore((s) => s.transparency);
   const setTransparency = useUIStore((s) => s.setTransparency);
   const reduceMotion = useUIStore((s) => s.reduceMotion);
   const setReduceMotion = useUIStore((s) => s.setReduceMotion);
+  const osReducedMotion = useOsReducedMotion();
+  const effectiveReduceMotion = reduceMotion || osReducedMotion;
 
   const [notificationsOn, setNotificationsOn] = useState<boolean>(() => readNotificationsPref());
   const handleNotificationsToggle = (next: boolean) => {
@@ -110,13 +113,27 @@ export function DisplayNotificationsSection() {
         </SettingsRow>
 
         <div className="flex items-center justify-between gap-4 px-4 py-3.5 sm:px-5">
-          <div className="min-w-0 space-y-0.5">
-            <p className="text-sm font-medium text-foreground">{t("settings.reduceMotion")}</p>
-            <p className="text-xs leading-relaxed text-muted-foreground">{t("settings.reduceMotionDesc")}</p>
+          <div className="min-w-0 space-y-1">
+            <div className="flex flex-wrap items-center gap-2">
+              <p className="text-sm font-medium text-foreground">{t("settings.reduceMotion")}</p>
+              {osReducedMotion && (
+                <span className="pill pill-warning text-[11px]">
+                  {language === "ms" ? "Dipaksa oleh sistem" : "Forced by OS"}
+                </span>
+              )}
+            </div>
+            <p className="text-xs leading-relaxed text-muted-foreground">
+              {osReducedMotion
+                ? language === "ms"
+                  ? "Peranti anda mengaktifkan Kurangkan Gerakan (cth. Kesan animasi Windows dimatikan). DriveMy mengekalkan pudar silang ringkas."
+                  : "Your device's Reduce Motion (e.g. Windows Animation effects off) is active. DriveMy keeps short calm cross-fades."
+                : t("settings.reduceMotionDesc")}
+            </p>
           </div>
           <div className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-end">
             <Switch
-              checked={reduceMotion}
+              checked={effectiveReduceMotion}
+              disabled={osReducedMotion}
               onCheckedChange={setReduceMotion}
               aria-label={t("settings.reduceMotion")}
             />

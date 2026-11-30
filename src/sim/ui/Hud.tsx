@@ -6,6 +6,7 @@ import { type ReactNode, useEffect, useRef, useState, useSyncExternalStore } fro
 import { Button } from '@/components/ui/button';
 import { Figure } from '@/components/ui/surface';
 import { useLanguage } from '@/hooks/useLanguage';
+import { DRIVING_TIPS } from '@/content/driving-tips';
 import type { TranslationKey } from '@/lib/translations';
 import { cn } from '@/lib/utils';
 import type { Fault, StationId, StationProgress } from '../contracts';
@@ -237,18 +238,30 @@ function HudButton({ label, pressed, onClick, children }: { label: string; press
   );
 }
 
-/** The station's number and title; its tip for the first 6 s after it arms, then just the title. */
+/** The station's number and title; its tip + matching real-world driving tip for the first 6 s after it arms, then just the title. */
 function StationPanel({ station, now, tips }: { station: StationProgress; now: number; tips: boolean }) {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
+  const lang = language === 'ms' ? 'ms' : 'en';
   const n = circuit.stations.find((s) => s.id === station.id)?.order ?? 0;
   const armed = station.status === 'armed';
   const tip = tips && armed && now - (station.startedAt ?? now) < TIP_S;   // practice shows the steps instead
+  const extraTip = tip ? DRIVING_TIPS.find((d) => d.simStation === station.id) : undefined;
   return (
     <div className={cn(HUD_PLATE, 'px-3 py-2')} role="status">
       <p className="type-label-strong">
         {armed ? '' : `${t('sim.hud.next')}: `}{n} · {stationName(t, station.id)}
       </p>
       {tip && <p className="type-label mt-1 text-sm">{t(`sim.tips.${station.id}` as TranslationKey)}</p>}
+      {extraTip && (
+        <p className="mt-1.5 border-t border-white/15 pt-1.5 text-xs leading-snug text-white/90">
+          {extraTip.confidence === 'low' && (
+            <span className="mr-1.5 inline-block rounded bg-brand/25 px-1.5 py-0.5 text-[10px] font-bold text-brand">
+              {lang === 'ms' ? 'Rujukan biasa' : 'Ref point'}
+            </span>
+          )}
+          {extraTip.text[lang]}
+        </p>
+      )}
     </div>
   );
 }

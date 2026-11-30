@@ -1,4 +1,4 @@
-import NumberFlow from "@number-flow/react";
+import { StaticFirstNumberFlow } from "@/components/shared/StaticFirstNumberFlow";
 import { useLanguage } from "@/hooks/useLanguage";
 import { cn } from "@/lib/utils";
 
@@ -43,7 +43,7 @@ export function GantrySign({ score, theory, practical, bestMock, passMark, mockT
           <p className="sr-only">{left} {t("dashboard.gantry.marksLeft")}</p>
           <div aria-hidden="true" className="mt-2 flex flex-wrap items-baseline gap-x-3 gap-y-1">
             <span className="font-sign text-[clamp(3.75rem,11vw,7.25rem)] font-black leading-[0.88] tracking-[-0.022em] tabular-nums">
-              <NumberFlow value={left} />
+              <StaticFirstNumberFlow value={left} />
             </span>
             <span className="whitespace-nowrap text-[1.125rem] font-extrabold leading-none sm:text-[1.25rem]">{t("dashboard.gantry.marksLeft")}</span>
           </div>

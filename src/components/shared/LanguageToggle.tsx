@@ -1,7 +1,4 @@
-import { useId } from "react";
-import { motion } from "motion/react";
 import { useLanguage } from "@/hooks/useLanguage";
-import { SPRING_SNAPPY } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 import type { Language } from "@/lib/constants";
 import { Translate } from "@/components/ui/icons";
@@ -18,7 +15,6 @@ const LANGUAGES: { code: Language; shortLabel: string; nativeLabel: string }[] =
 
 export function LanguageToggle({ variant = "pill", className }: LanguageToggleProps) {
   const { language, setLanguage, t } = useLanguage();
-  const thumbId = `lang-toggle-thumb-${useId()}`;
 
   if (variant === "text") {
     const other = LANGUAGES.find((l) => l.code !== language);
@@ -62,16 +58,27 @@ export function LanguageToggle({ variant = "pill", className }: LanguageTogglePr
     );
   }
 
+  const activeIdx = language === "ms" ? 1 : 0;
+
   return (
     <div
       role="group"
       aria-label={t("a11y.toggleLanguage")}
       className={cn(
-        "glass-pill relative inline-flex h-11 select-none items-center rounded-full",
+        "glass-pill relative inline-grid h-11 grid-cols-2 select-none items-center rounded-full",
         "bg-foreground/[0.06] dark:bg-white/[0.08]",
         className
       )}
     >
+      {/* Pure CSS GPU sliding thumb (zero motion layoutId projection cost). */}
+      <span
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-y-1 left-1 w-[calc(50%-0.25rem)] transition-transform [transition-duration:220ms] ease-spring will-change-transform motion-reduce:transition-none"
+        style={{ transform: `translate3d(${activeIdx * 100}%, 0, 0)` }}
+      >
+        <span className="glass-pill glass-pill-lens block h-full w-full rounded-full" />
+      </span>
+
       {LANGUAGES.map((lang) => {
         const active = language === lang.code;
         return (
@@ -84,21 +91,13 @@ export function LanguageToggle({ variant = "pill", className }: LanguageTogglePr
             aria-pressed={active}
             lang={lang.code === "ms" ? "ms-MY" : "en-MY"}
             className={cn(
-              "relative inline-flex h-11 min-w-11 items-center justify-center rounded-full px-3 text-xs font-bold tracking-wide",
-              "transition-colors duration-200 active:scale-[0.97] motion-reduce:active:scale-100",
+              "relative z-10 inline-flex h-11 min-w-11 items-center justify-center rounded-full px-3 text-xs font-bold tracking-wide",
+              "transition-colors duration-150 active:scale-[0.97] motion-reduce:active:scale-100",
               "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
               active ? "glass-ink" : "glass-muted hover:text-foreground"
             )}
           >
-            {active && (
-              <motion.span
-                layoutId={thumbId}
-                transition={SPRING_SNAPPY}
-                aria-hidden="true"
-                className="glass-pill glass-pill-lens pointer-events-none absolute inset-1 rounded-full"
-              />
-            )}
-            <span className="relative z-10">{lang.shortLabel}</span>
+            <span>{lang.shortLabel}</span>
           </button>
         );
       })}
