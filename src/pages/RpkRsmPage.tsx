@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { ArrowRight, Check, CheckCircle, Info } from "@/components/ui/icons";
 import { RPK_TOPICS, type Topic } from "@/content/rpk-rsm";
@@ -38,11 +38,13 @@ export function RpkRsmPage() {
   // Phone docked sticky photo defaults to compact so photo + tickable steps stay on screen together (F02).
   const [phoneCompact, setPhoneCompact] = useState(true);
   const panel = useRef<HTMLDivElement>(null);
+  const photoWrapRef = useRef<HTMLDivElement>(null);
+  // Dynamic sticky top offset on lg+ so the photo sits beside the active step AND CSS position:sticky
+  // physically clamps photoBottom <= listBottom and photoTop >= listTop (F3).
+  const [stickyTop, setStickyTop] = useState(24);
   // A step lit from its picture (tapped, stays) or by pointer or focus (while it lasts). Each is tied to its part.
   const [pinned, setPinned] = useState<{ id: string; step: number } | null>(linkedTopic && Number.isInteger(linkedStep) && linkedStep >= 1 ? { id: linkedTopic, step: linkedStep - 1 } : null);
   const [hovered, setHovered] = useState<{ id: string; step: number } | null>(null);
-
-  if (progress.isError) return <div className="page-shell"><LoadError onRetry={() => { void progress.refetch(); }} /></div>;
 
   const done = new Set([...(progress.data ?? []).filter(row => row.completed).map(row => row.module_id), ...localDone]);
   const doneCount = RPK_TOPICS.filter(topic => done.has(topic.id)).length;
@@ -56,6 +58,49 @@ export function RpkRsmPage() {
   const pinnedStep = pinned?.id === current.id ? pinned.step : null;
   const nextTopic = RPK_TOPICS.find(topic => !done.has(topic.id) && topic.id !== current.id);
   const currentSpots = PART_PHOTOS[current.id]?.spots ?? [];
+
+  // Keep desktop (lg+) sticky photo vertically aligned beside the pinned step while CSS sticky
+  // guarantees it never crosses below the last step or leaves a top void on Step 1.
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    let rafId = 0;
+
+    const updateStickyTop = () => {
+      rafId = 0;
+      if (typeof window.matchMedia !== "function" || !window.matchMedia("(min-width: 1024px)").matches || pinnedStep === null || pinnedStep === 0) {
+        setStickyTop(24);
+        return;
+      }
+      const stepEl = document.getElementById(`rpk-step-${pinnedStep}`);
+      const photoEl = photoWrapRef.current;
+      if (!stepEl || !photoEl) {
+        setStickyTop(24);
+        return;
+      }
+      const stepRect = stepEl.getBoundingClientRect();
+      const photoHeight = photoEl.getBoundingClientRect().height || 340;
+      const maxTop = Math.max(24, window.innerHeight - photoHeight - 24);
+      const stepCenter = (stepRect.top + stepRect.bottom) / 2;
+      const desired = Math.round(Math.max(24, Math.min(maxTop, stepCenter - photoHeight / 2)));
+      setStickyTop((prev) => (Math.abs(prev - desired) > 2 ? desired : prev));
+    };
+
+    const schedule = () => {
+      if (!rafId) rafId = window.requestAnimationFrame(updateStickyTop);
+    };
+
+    updateStickyTop();
+    const scroller = document.getElementById("main-content");
+    scroller?.addEventListener("scroll", schedule, { passive: true });
+    window.addEventListener("resize", schedule, { passive: true });
+    return () => {
+      if (rafId) window.cancelAnimationFrame(rafId);
+      scroller?.removeEventListener("scroll", schedule);
+      window.removeEventListener("resize", schedule);
+    };
+  }, [pinnedStep, current.id]);
+
+  if (progress.isError) return <div className="page-shell"><LoadError onRetry={() => { void progress.refetch(); }} /></div>;
 
   const open = (topic: Topic) => {
     setSelected(topic.id);
@@ -164,12 +209,17 @@ export function RpkRsmPage() {
                 </div>
                 {current.intro && <p className="mt-2 max-w-readable text-sm sm:text-base text-muted-foreground">{current.intro[language]}</p>}
 
-                {/* Wide screens (lg+): plain position:sticky inside a stretched column matching the step list's exact height
-                    so the photo follows scroll naturally, never leaves an artificial gap above, and clamps strictly to the last step.
-                    Phones (< lg): photo shows inline directly under the tapped step (unchanged). */}
+                {/* Wide screens (lg+): dynamic sticky `top` aligns photo beside the pinned step while
+                    CSS position:sticky inside the stretched column strictly clamps photoBottom <= listBottom
+                    and photoTop >= listTop (F3). Phones (< lg): inline directly under the tapped step. */}
                 <div className="mt-4 grid gap-5 lg:grid-cols-[minmax(0,1.08fr)_minmax(0,1fr)] lg:items-stretch lg:gap-7">
                   <div className={cn(pinnedStep !== null ? "hidden lg:block" : "block")}>
-                    <div data-rpk-photo className="lg:sticky lg:top-6">
+                    <div
+                      ref={photoWrapRef}
+                      data-rpk-photo
+                      className="lg:sticky"
+                      style={{ top: `${stickyTop}px` }}
+                    >
                       <PartPicture
                         topicId={current.id}
                         label={t(`rpk.art.${current.id}` as TranslationKey)}

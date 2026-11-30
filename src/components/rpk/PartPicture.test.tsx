@@ -34,8 +34,9 @@ describe("part pictures", () => {
         onHover={onHover}
       />,
     );
-    // Every step now has a button: perimeter pins for visible parts plus an edge "Not in photo" chip for off-camera steps (F01).
-    expect(screen.getAllByRole("button")).toHaveLength(topic.steps.en.length);
+    // Every step has a perimeter or off-camera button, plus zoom controls for inspecting the photo (F01/F6).
+    expect(screen.getAllByRole("button", { name: /^Step / })).toHaveLength(topic.steps.en.length);
+    expect(screen.getByRole("button", { name: "Zoom photo" })).toBeInTheDocument();
     const step2Btn = screen.getByRole("button", { name: "Step 2" });
     expect(step2Btn).toHaveAttribute("aria-pressed", "true");
     // Numbered pins sit on perimeter rails outside the photo, never covering the part.

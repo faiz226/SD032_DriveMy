@@ -26,6 +26,7 @@ import {
   ArrowUp01Icon,
   ArrowUp02Icon,
   ArrowUpToLineIcon,
+  AutomotiveBattery01Icon,
   Book01Icon,
   Bookmark01Icon,
   BookOpen01Icon,
@@ -36,7 +37,9 @@ import {
   Cancel01Icon,
   CancelCircleIcon,
   Car01Icon,
+  CarAlertIcon,
   CarParking01Icon,
+  CarParking02Icon,
   ChampionIcon,
   CheckmarkCircle02Icon,
   CircleArrowLeft01Icon,
@@ -50,10 +53,12 @@ import {
   DashboardSquare01Icon,
   DiscIcon,
   Download01Icon,
+  DropletIcon,
   FilterIcon,
   Flag02Icon,
   FlashIcon,
   FlashlightIcon,
+  FuelStationIcon,
   GitMergeIcon,
   GridViewIcon,
   Home01Icon,
@@ -64,9 +69,11 @@ import {
   Logout01Icon,
   Mail01Icon,
   MapIcon,
+  MaximizeScreenIcon,
   Menu01Icon,
   Moon02Icon,
   MountainIcon,
+  OilBarrelIcon,
   PauseIcon,
   PlayIcon,
   QrCodeIcon,
@@ -86,6 +93,7 @@ import {
   Target02Icon,
   Task01Icon,
   Tick02Icon,
+  TireIcon,
   UndoIcon,
   UserGroupIcon,
   UserIcon,
@@ -149,6 +157,7 @@ export const ArrowRight = icon(ArrowRight02Icon, "ArrowRight");
 export const ArrowsClockwise = icon(Refresh01Icon, "ArrowsClockwise");
 export const ArrowsLeftRight = icon(ArrowDataTransferHorizontalIcon, "ArrowsLeftRight");
 export const ArrowUp = icon(ArrowUp02Icon, "ArrowUp");
+export const AutomotiveBattery = icon(AutomotiveBattery01Icon, "AutomotiveBattery");
 export const Bell = icon(Alert02Icon, "Bell");
 export const Book = icon(Book01Icon, "Book");
 export const BookmarkSimple = icon(Bookmark01Icon, "BookmarkSimple");
@@ -157,6 +166,7 @@ export const Brain = icon(Brain01Icon, "Brain");
 export const Calendar = icon(Calendar03Icon, "Calendar");
 export const Camera = icon(Camera01Icon, "Camera");
 export const Car = icon(Car01Icon, "Car");
+export const CarAlert = icon(CarAlertIcon, "CarAlert");
 export const CaretDown = icon(ArrowDown01Icon, "CaretDown");
 export const CaretLeft = icon(ArrowLeft01Icon, "CaretLeft");
 export const CaretRight = icon(ArrowRight01Icon, "CaretRight");
@@ -171,10 +181,12 @@ export const Clock = icon(Clock01Icon, "Clock");
 export const Compass = icon(CompassIcon, "Compass");
 export const Disc = icon(DiscIcon, "Disc");
 export const Download = icon(Download01Icon, "Download");
+export const Droplet = icon(DropletIcon, "Droplet");
 export const Envelope = icon(Mail01Icon, "Envelope");
 export const Eye = icon(ViewIcon, "Eye");
 export const EyeSlash = icon(ViewOffSlashIcon, "EyeSlash");
 export const Flag = icon(Flag02Icon, "Flag");
+export const FuelStation = icon(FuelStationIcon, "FuelStation");
 export const FunnelSimple = icon(FilterIcon, "FunnelSimple");
 export const Gauge = icon(DashboardSpeed02Icon, "Gauge");
 export const Gear = icon(Settings01Icon, "Gear");
@@ -192,10 +204,13 @@ export const MagnifyingGlass = icon(Search01Icon, "MagnifyingGlass");
 export const MagnifyingGlassMinus = icon(SearchMinusIcon, "MagnifyingGlassMinus");
 export const MagnifyingGlassPlus = icon(SearchAddIcon, "MagnifyingGlassPlus");
 export const MapTrifold = icon(MapIcon, "MapTrifold");
+export const MaximizeScreen = icon(MaximizeScreenIcon, "MaximizeScreen");
 export const Monitor = icon(ComputerIcon, "Monitor");
 export const Moon = icon(Moon02Icon, "Moon");
 export const Mountains = icon(MountainIcon, "Mountains");
+export const OilBarrel = icon(OilBarrelIcon, "OilBarrel");
 export const Parking = icon(CarParking01Icon, "Parking");
+export const ParkingParallel = icon(CarParking02Icon, "ParkingParallel");
 export const Path = icon(Route01Icon, "Path");
 export const Pause = icon(PauseIcon, "Pause");
 export const Play = icon(PlayIcon, "Play");
@@ -211,6 +226,7 @@ export const Star = icon(StarIcon, "Star");
 export const Stop = icon(StopIcon, "Stop");
 export const Sun = icon(Sun03Icon, "Sun");
 export const Target = icon(Target02Icon, "Target");
+export const Tire = icon(TireIcon, "Tire");
 export const Translate = icon(LanguageCircleIcon, "Translate");
 export const TrendUp = icon(AnalyticsUpIcon, "TrendUp");
 export const Trophy = icon(ChampionIcon, "Trophy");

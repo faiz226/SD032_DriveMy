@@ -232,14 +232,16 @@ export function SafetyPrinciplesLab({ lang, onScenarioSolved }: SafetyPrinciples
   const [selectedSpeedIdx, setSelectedSpeedIdx] = useState(6); // 90 km/h default
   const [wetRoad, setWetRoad] = useState<boolean>(false);
 
-  // Lab 2: Hazards
+  // Lab 2: Hazards (select-then-confirm prevents accidental single-tap lock, F8)
+  const [drillPending, setDrillPending] = useState<Record<string, number>>({});
   const [drillAnswers, setDrillAnswers] = useState<Record<string, number>>({});
 
   // Lab 3: RPK & RSM Diagnostic Bay
   const [selectedTyre, setSelectedTyre] = useState<"normal" | "over" | "under">("normal");
   const [ignitionStep, setIgnitionStep] = useState<"LOCK" | "ACC" | "ON" | "START">("LOCK");
 
-  // Lab 4: CRS & Headrest
+  // Lab 4: CRS & Headrest (select-then-confirm prevents accidental single-tap flip, F8)
+  const [crsPending, setCrsPending] = useState<Record<string, number>>({});
   const [crsAnswers, setCrsAnswers] = useState<Record<string, number>>({});
   const [crsFlipped, setCrsFlipped] = useState<Record<string, boolean>>({});
 
@@ -296,7 +298,7 @@ export function SafetyPrinciplesLab({ lang, onScenarioSolved }: SafetyPrinciples
     <div className="space-y-6">
       {/* Lab Switcher Bar */}
       <div className="panel p-4 sm:p-5">
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 pb-4 border-b border-border">
+        <div className="flex flex-col gap-3 pb-4 border-b border-border">
           <div>
             <h2 className="text-lg font-bold font-heading">
               {lang === "en"
@@ -305,31 +307,35 @@ export function SafetyPrinciplesLab({ lang, onScenarioSolved }: SafetyPrinciples
             </h2>
           </div>
 
-          <div className="flex flex-wrap gap-1.5" role="group" aria-label={lang === "en" ? "Safety labs" : "Makmal keselamatan"}>
+          <div
+            className="flex flex-nowrap items-center gap-1 overflow-x-auto hide-scrollbar rounded-xl border border-border/80 bg-muted/40 p-1"
+            role="group"
+            aria-label={lang === "en" ? "Safety labs" : "Makmal keselamatan"}
+          >
             {[
               {
                 id: "stopping" as const,
                 icon: Gauge,
-                labelEn: "Stopping distance and glare",
-                labelMs: "Jarak berhenti dan silau",
+                labelEn: "Stopping & glare",
+                labelMs: "Jarak & silau",
               },
               {
                 id: "hazards" as const,
                 icon: ShieldWarning,
-                labelEn: "CITO and road hazards",
-                labelMs: "CITO dan bahaya jalan raya",
+                labelEn: "CITO & hazards",
+                labelMs: "CITO & bahaya",
               },
               {
                 id: "rpk" as const,
                 icon: Wrench,
-                labelEn: "Tyres and ignition",
-                labelMs: "Tayar dan suis pencucuhan",
+                labelEn: "Tyres & ignition",
+                labelMs: "Tayar & suis",
               },
               {
                 id: "crs" as const,
                 icon: Users,
-                labelEn: "Child seats and head restraints",
-                labelMs: "Kerusi kanak-kanak dan penyandar kepala",
+                labelEn: "Child seats & headrest",
+                labelMs: "Kerusi & penyandar",
               },
             ].map((item) => {
               const IconComp = item.icon;
@@ -340,13 +346,13 @@ export function SafetyPrinciplesLab({ lang, onScenarioSolved }: SafetyPrinciples
                   type="button"
                   onClick={() => setActiveLab(item.id)}
                   aria-pressed={isActive}
-                  className={`tap-sm inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold border transition-[color,background-color,border-color,transform] duration-200 active:scale-[0.98] motion-reduce:active:scale-100 cursor-pointer ${
+                  className={`inline-flex min-h-10 shrink-0 whitespace-nowrap flex-1 items-center justify-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold border transition-[color,background-color,border-color,transform] duration-200 active:scale-[0.98] motion-reduce:active:scale-100 cursor-pointer ${
                     isActive
-                      ? "bg-primary text-primary-foreground border-primary"
-                      : "bg-background text-foreground border-border hover:border-foreground/40"
+                      ? "bg-primary text-primary-foreground border-primary shadow-xs"
+                      : "bg-transparent text-foreground border-transparent hover:bg-card/80 hover:border-border/70"
                   }`}
                 >
-                  <IconComp size={15} aria-hidden="true" />
+                  <IconComp size={15} className="shrink-0" aria-hidden="true" />
                   <span>{lang === "en" ? item.labelEn : item.labelMs}</span>
                 </button>
               );
@@ -540,33 +546,61 @@ export function SafetyPrinciplesLab({ lang, onScenarioSolved }: SafetyPrinciples
 
                   <HazardVisual id={drill.id} lang={lang} />
 
-                  <div className="space-y-1.5">
+                  <div className="space-y-2" role="radiogroup" aria-label={lang === "en" ? drill.titleEn : drill.titleMs}>
                     {opts.map((opt, idx) => {
+                      const pending = drillPending[drill.id] === idx;
                       const selected = picked === idx;
                       let stateClass = "";
                       if (answered) {
                         if (idx === drill.correctIdx) stateClass = "tile-done";
                         else if (selected) stateClass = "tile-fail";
+                        else stateClass = "opacity-60";
+                      } else if (pending) {
+                        stateClass = "tile-selected ring-2 ring-brand/40";
                       }
                       return (
                         <button
                           key={idx}
                           type="button"
-                          onClick={() => {
-                            setDrillAnswers((prev) => ({ ...prev, [drill.id]: idx }));
-                            if (idx === drill.correctIdx) {
-                              onScenarioSolved?.(drill.id);
-                            }
-                          }}
-                          className={`tile w-full min-h-11 px-3.5 py-2.5 text-left text-xs leading-relaxed cursor-pointer ${stateClass}`}
+                          role="radio"
+                          aria-checked={answered ? selected : pending}
+                          disabled={answered}
+                          onClick={() => setDrillPending((prev) => ({ ...prev, [drill.id]: idx }))}
+                          className={`tile flex w-full min-h-11 items-start gap-2.5 px-3.5 py-2.5 text-left text-xs leading-relaxed cursor-pointer disabled:cursor-default ${stateClass}`}
                         >
-                          {opt}
+                          <span
+                            aria-hidden="true"
+                            className={`type-figure mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded border text-[10px] font-bold ${
+                              !answered && pending
+                                ? "border-brand-ink bg-brand text-brand-foreground"
+                                : "border-border bg-muted text-muted-foreground"
+                            }`}
+                          >
+                            {String.fromCharCode(65 + idx)}
+                          </span>
+                          <span className="min-w-0 flex-1">{opt}</span>
                         </button>
                       );
                     })}
                   </div>
 
-                  {answered && (
+                  {!answered ? (
+                    <button
+                      type="button"
+                      disabled={drillPending[drill.id] === undefined}
+                      onClick={() => {
+                        const chosen = drillPending[drill.id];
+                        if (chosen === undefined) return;
+                        setDrillAnswers((prev) => ({ ...prev, [drill.id]: chosen }));
+                        if (chosen === drill.correctIdx) {
+                          onScenarioSolved?.(drill.id);
+                        }
+                      }}
+                      className="min-h-10 w-full rounded-xl bg-brand px-3.5 py-2 text-xs font-bold text-brand-foreground transition-opacity hover:opacity-95 disabled:cursor-not-allowed disabled:bg-muted disabled:text-muted-foreground cursor-pointer"
+                    >
+                      {lang === "en" ? "Check answer" : "Semak jawapan"}
+                    </button>
+                  ) : (
                     <div
                       role="status"
                       className={`p-3 rounded-lg text-xs leading-relaxed border ${
@@ -759,28 +793,60 @@ export function SafetyPrinciplesLab({ lang, onScenarioSolved }: SafetyPrinciples
                         <span className="pill pill-info">{lang === "en" ? item.profileEn : item.profileMs}</span>
                         <p className="mt-1 text-xs text-muted-foreground">{lang === "en" ? item.specsEn : item.specsMs}</p>
                       </div>
-                      <div className="space-y-1.5">
-                        {opts.map((opt, idx) => (
-                          <button
-                            key={idx}
-                            type="button"
-                            onClick={() => {
-                              setCrsAnswers((prev) => ({ ...prev, [item.id]: idx }));
-                              if (idx === item.correctOptionIndex) onScenarioSolved?.(item.id);
-                              setFlip(true);
-                            }}
-                            className="tile w-full min-h-11 cursor-pointer px-3.5 py-2.5 text-left text-xs leading-relaxed"
-                          >
-                            {opt}
-                          </button>
-                        ))}
+                      <div className="space-y-2" role="radiogroup" aria-label={lang === "en" ? item.profileEn : item.profileMs}>
+                        {opts.map((opt, idx) => {
+                          const isPending = crsPending[item.id] === idx;
+                          return (
+                            <button
+                              key={idx}
+                              type="button"
+                              role="radio"
+                              aria-checked={isPending}
+                              onClick={() => setCrsPending((prev) => ({ ...prev, [item.id]: idx }))}
+                              className={`tile flex w-full min-h-11 items-start gap-2.5 cursor-pointer px-3.5 py-2.5 text-left text-xs leading-relaxed ${
+                                isPending ? "tile-selected ring-2 ring-brand/40" : ""
+                              }`}
+                            >
+                              <span
+                                aria-hidden="true"
+                                className={`type-figure mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded border text-[10px] font-bold ${
+                                  isPending
+                                    ? "border-brand-ink bg-brand text-brand-foreground"
+                                    : "border-border bg-muted text-muted-foreground"
+                                }`}
+                              >
+                                {String.fromCharCode(65 + idx)}
+                              </span>
+                              <span className="min-w-0 flex-1">{opt}</span>
+                            </button>
+                          );
+                        })}
                       </div>
                       <button
                         type="button"
-                        onClick={() => setFlip(true)}
-                        className="mt-auto -mx-4 -mb-4 min-h-11 px-4 flex items-center justify-center gap-1.5 border-t border-border text-xs font-semibold text-primary hover:bg-muted/40 transition-colors cursor-pointer"
+                        onClick={() => {
+                          const chosen = crsPending[item.id];
+                          if (chosen !== undefined) {
+                            setCrsAnswers((prev) => ({ ...prev, [item.id]: chosen }));
+                            if (chosen === item.correctOptionIndex) onScenarioSolved?.(item.id);
+                          }
+                          setFlip(true);
+                        }}
+                        className={`mt-auto -mx-4 -mb-4 min-h-11 px-4 flex items-center justify-center gap-1.5 border-t border-border text-xs font-bold transition-colors cursor-pointer ${
+                          crsPending[item.id] !== undefined
+                            ? "bg-brand text-brand-foreground hover:opacity-95"
+                            : "text-primary hover:bg-muted/40"
+                        }`}
                       >
-                        <span>{lang === "en" ? "Show the answer" : "Tunjuk jawapan"}</span>
+                        <span>
+                          {crsPending[item.id] !== undefined
+                            ? lang === "en"
+                              ? "Check answer"
+                              : "Semak jawapan"
+                            : lang === "en"
+                              ? "Show the answer"
+                              : "Tunjuk jawapan"}
+                        </span>
                         <Repeat size={13} aria-hidden="true" />
                       </button>
                     </>

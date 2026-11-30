@@ -1,9 +1,7 @@
 /**
  * Real photos for the part pictures. Until a photo is added here (and the file put in public/rpk/), a part shows
- * its drawing. A photo carries its own hotspot positions, as PERCENTAGES of the photo (x across, y down), so the
- * numbers line up at any size. To add one: save the file as public/rpk/<name>.jpg, then add
- *   "rpk-engine": { src: "/rpk/engine-bay.jpg", spots: [[x, y], ...] }  // one [x%, y%] per step, in step order
- * Every part has a photo of the driving-school car (badges and plates removed); a part's drawing is the fallback. A photo that fails to load falls back to the drawing.
+ * its drawing. A photo carries its own hotspot positions, as PERCENTAGES of the photo (x across, y down), placed on
+ * the outer edge/bezel of each part so pinpoint dots never obscure mirrors, caps, or labels (F6).
  */
 export interface PartPhoto {
   src: string;
@@ -14,41 +12,46 @@ export interface PartPhoto {
 }
 
 export const PART_PHOTOS: Record<string, PartPhoto> = {
-  // Steps in order: oil dipstick, brake fluid, power steering (electric: the steering unit), gear oil (sealed CVT: the
-  // gearbox housing), water (radiator cap), belts, fan, connections (battery terminals).
+  // Steps in order: oil dipstick (top edge of yellow ring), brake fluid (cap rim), power steering unit (upper edge),
+  // gearbox housing (lower edge), radiator cap (top bezel), belts (edge), fan shroud (lower edge), battery terminal (top edge).
   "rpk-engine": {
     src: "/rpk/engine-bay-1200.webp",
     srcSet: "/rpk/engine-bay-1200.webp 1200w, /rpk/engine-bay-2000.webp 2000w",
-    spots: [[29, 29], [33, 17], [18, 29], [28, 48], [61, 47], [39, 42], [47, 59], [72, 24]],
+    spots: [[29.2, 26], [30.5, 16], [17.5, 23], [28, 50], [60.8, 44.5], [39, 44], [47, 56], [72, 21.5]],
   },
-  // Steps: tyre, tread (rear tyre), lights, wipers, body (side mirror), windscreen, under the car (not visible: unmarked).
+  // Steps: front tyre (lower rim edge), rear tyre (lower rim edge), headlight (outer lower corner),
+  // wipers (upper blade tip), side mirror (outer housing tip), windscreen (upper edge), under car (not visible).
   "rpk-exterior": {
     src: "/rpk/exterior-1200.webp",
     srcSet: "/rpk/exterior-1200.webp 1200w, /rpk/exterior-2000.webp 2000w",
-    spots: [[24, 82], [80, 82], [14, 65], [25, 44], [37, 70], [34, 39], null],
+    spots: [[24, 86], [80, 86], [12, 69], [24, 33], [38.5, 74.5], [35, 22], null],
   },
-  // Steps: triangle, first-aid kit, torch, extinguisher, jack, cables and rope, toolkit, water (not in the picture: unmarked).
+  // Steps: triangle (top apex), first-aid kit (bottom edge below "+"), torch (lens rim),
+  // extinguisher (top shoulder above label), jack (bottom frame edge), cables (top edge), toolkit (bottom edge), water (unmarked).
   "rpk-boot": {
     src: "/rpk/boot-1200.webp",
     srcSet: "/rpk/boot-1200.webp 1200w, /rpk/boot-2000.webp 2000w",
-    spots: [[27, 44], [25, 59], [35, 61], [40, 47], [53, 50], [70, 47], [72, 64], null],
+    spots: [[27.5, 35.5], [25, 64.5], [34, 65.5], [40, 34], [53, 55.5], [70, 42.5], [72, 68.5], null],
   },
-  // Steps: handbrake (lever between seat & console), pedals, seat slide lever, wheel, gear lever, head restraint.
+  // Steps: handbrake (handle tip), pedals (bottom edge of brake pedal), seat slide lever (outer edge),
+  // steering wheel (top rim edge), gear lever (knob top edge), head restraint (top crest).
   "rsm-position": {
     src: "/rpk/position-1200.webp",
     srcSet: "/rpk/position-1200.webp 1200w, /rpk/position-2000.webp 2000w",
-    spots: [[44, 58], [83, 72], [33, 84], [62, 37], [56, 52], [18, 15]],
+    spots: [[46.5, 54.5], [83.5, 74.5], [33, 86.5], [66.5, 22.5], [55.5, 48], [19, 4.5]],
   },
-  // Steps: rear-view mirror, side mirror, pull the belt (not visible: unmarked), belt buckle.
+  // Steps: rear-view mirror (top bezel edge — mirror glass unobstructed), side mirror (top housing edge — glass unobstructed),
+  // pull belt (unmarked), belt buckle (top-left edge).
   "rsm-mirrors": {
     src: "/rpk/mirrors-1200.webp",
     srcSet: "/rpk/mirrors-1200.webp 1200w, /rpk/mirrors-2000.webp 2000w",
-    spots: [[50, 14], [92, 33], null, [59, 94]],
+    spots: [[50, 9.5], [92, 27.5], null, [58.5, 91.5]],
   },
-  // Steps: instrument panel, gear lever, accelerator pedal, hazard and A/C switches.
+  // Steps: instrument panel (top hood edge), gear lever (knob left edge), accelerator pedal (bottom edge),
+  // hazard & A/C switches (top edge above red hazard triangle).
   "rsm-controls": {
     src: "/rpk/controls-1200.webp",
     srcSet: "/rpk/controls-1200.webp 1200w, /rpk/controls-2000.webp 2000w",
-    spots: [[75, 11], [37, 50], [81, 67], [38, 31]],
+    spots: [[76.5, 4.5], [33.5, 46], [81, 69.5], [37.5, 12.5]],
   },
 };

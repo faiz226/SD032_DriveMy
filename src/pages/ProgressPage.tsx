@@ -51,6 +51,7 @@ interface StandRow {
   value: string;
   note: string;
   done: boolean;
+  started: boolean;
   to: string;
 }
 
@@ -111,6 +112,7 @@ export function ProgressPage() {
       value: bestMock ? `${bestMock.score} / ${bestMock.total_questions}` : "-",
       note: bestMock ? t("progress.stand.mockNote", { pass: bestPassMark, total: bestMock.total_questions, count: mock.count }) : t("progress.stand.mockNone"),
       done: !!bestMock && bestMock.score >= bestPassMark,
+      started: !!bestMock,
       to: ROUTES.MOCK_TEST,
     },
     {
@@ -118,6 +120,7 @@ export function ProgressPage() {
       value: quiz.count ? `${Math.round(quiz.average)}%` : "-",
       note: weakest ? t("progress.stand.quizNote", { count: quiz.count, topic: categoryName(weakest.category), score: weakest.averageScore }) : t("progress.stand.quizNone"),
       done: quiz.count > 0 && quiz.average >= PASS_PERCENT,
+      started: quiz.count > 0,
       to: ROUTES.QUIZ,
     },
     {
@@ -125,6 +128,7 @@ export function ProgressPage() {
       value: `${theory.completedModules} / ${theory.totalModules}`,
       note: t("progress.stand.learnNote"),
       done: theory.completedModules === theory.totalModules,
+      started: theory.completedModules > 0,
       to: ROUTES.THEORY,
     },
     {
@@ -132,6 +136,7 @@ export function ProgressPage() {
       value: `${rpkDone} / ${RPK_TOPICS.length}`,
       note: t("progress.stand.rpkNote"),
       done: rpkDone === RPK_TOPICS.length,
+      started: rpkDone > 0,
       to: ROUTES.RPK_RSM,
     },
     {
@@ -139,6 +144,7 @@ export function ProgressPage() {
       value: `${sim.cleared} / ${TOTAL_SIMULATION_MANEUVERS}`,
       note: t("progress.stand.simNote"),
       done: sim.cleared === TOTAL_SIMULATION_MANEUVERS,
+      started: sim.cleared > 0,
       to: ROUTES.SIMULATIONS,
     },
     {
@@ -146,6 +152,7 @@ export function ProgressPage() {
       value: colorBest === null || colorBest === undefined ? t("progress.stand.colorNone") : t("progress.stand.colorDone"),
       note: t("progress.stand.colorNote"),
       done: colorBest !== null && colorBest !== undefined,
+      started: colorBest !== null && colorBest !== undefined,
       to: ROUTES.COLOR_VISION,
     },
   ];
@@ -199,20 +206,52 @@ export function ProgressPage() {
         </Panel>
 
         <Panel className="p-5 sm:p-6">
-          <h2 className="text-xl">{t("progress.stand.title")}</h2>
-          <ul className="mt-3 divide-y divide-border">
-            {stand.map(row => (
+          <div className="flex items-baseline justify-between gap-2">
+            <h2 className="text-xl">{t("progress.stand.title")}</h2>
+            <span className="type-figure text-xs font-semibold text-muted-foreground tabular-nums">
+              {stand.filter((r) => r.done).length} / {stand.length}
+            </span>
+          </div>
+          <ul className="mt-3 divide-y divide-border/70">
+            {stand.map((row) => (
               <li key={row.label}>
-                <Link to={row.to} className="group -mx-2 flex min-h-16 items-center gap-3 rounded-lg px-2 py-3 text-foreground no-underline transition-base hover:bg-muted/60">
-                  <span className={cn("grid h-8 w-8 shrink-0 place-items-center rounded-full", row.done ? "bg-success/15 text-success" : "bg-muted text-muted-foreground")}>
-                    {row.done ? <CheckCircle size={18} aria-label={t("progress.completed")} /> : <span aria-hidden="true" className="h-4 w-4 rounded-full border-2 border-current opacity-60" />}
+                <Link
+                  to={row.to}
+                  className="group -mx-2.5 flex min-h-16 items-center gap-3.5 rounded-xl px-2.5 py-3 text-foreground no-underline transition-colors hover:bg-muted/55"
+                >
+                  <span
+                    className={cn(
+                      "grid h-8 w-8 shrink-0 place-items-center rounded-full border",
+                      row.done
+                        ? "border-success/35 bg-success/15 text-success"
+                        : row.started
+                          ? "border-brand/40 bg-brand/15 text-brand-ink dark:text-brand"
+                          : "border-border bg-muted/60 text-muted-foreground",
+                    )}
+                  >
+                    {row.done ? (
+                      <CheckCircle size={17} aria-label={t("progress.completed")} />
+                    ) : (
+                      <span aria-hidden="true" className={cn("h-2.5 w-2.5 rounded-full", row.started ? "bg-brand" : "border-2 border-current opacity-55")} />
+                    )}
                   </span>
                   <span className="min-w-0 flex-1">
-                    <span className="block font-semibold">{row.label}</span>
-                    <span className="block text-sm text-muted-foreground">{row.note}</span>
+                    <span className="block text-[0.9375rem] font-semibold leading-snug">{row.label}</span>
+                    <span className="mt-0.5 block text-xs leading-relaxed text-muted-foreground sm:text-[0.8125rem]">{row.note}</span>
                   </span>
-                  <span className="type-figure shrink-0 text-lg">{row.value}</span>
-                  <CaretRight size={16} className="shrink-0 opacity-40 transition-base group-hover:translate-x-0.5 group-hover:opacity-80" aria-hidden="true" />
+                  <span
+                    className={cn(
+                      "type-figure shrink-0 tabular-nums",
+                      row.done
+                        ? "text-base font-extrabold text-success sm:text-lg"
+                        : row.started
+                          ? "text-base font-extrabold text-foreground sm:text-lg"
+                          : "text-sm font-semibold text-muted-foreground",
+                    )}
+                  >
+                    {row.value}
+                  </span>
+                  <CaretRight size={16} className="shrink-0 opacity-35 transition-transform duration-150 group-hover:translate-x-0.5 group-hover:opacity-80" aria-hidden="true" />
                 </Link>
               </li>
             ))}
@@ -221,15 +260,17 @@ export function ProgressPage() {
       </div>
 
       <section aria-labelledby="progress-history" className="space-y-4">
-        <h2 id="progress-history" className="text-xl sm:text-2xl">{t("progress.history.title")}</h2>
-        <Tabs defaultValue="mocks">
-          <TabsList className="w-full sm:w-auto">
-            <TabsTrigger value="mocks" className="min-h-11 flex-1 sm:flex-none">{t("progress.tab.mocks")}</TabsTrigger>
-            <TabsTrigger value="quizzes" className="min-h-11 flex-1 sm:flex-none">{t("progress.tab.quizzes")}</TabsTrigger>
-            <TabsTrigger value="sim" className="min-h-11 flex-1 sm:flex-none">{t("progress.tab.simulations")}</TabsTrigger>
-          </TabsList>
+        <Tabs defaultValue="mocks" className="space-y-4">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <h2 id="progress-history" className="text-xl sm:text-2xl">{t("progress.history.title")}</h2>
+            <TabsList className="w-full sm:w-auto">
+              <TabsTrigger value="mocks" className="min-h-10 flex-1 sm:flex-none">{t("progress.tab.mocks")}</TabsTrigger>
+              <TabsTrigger value="quizzes" className="min-h-10 flex-1 sm:flex-none">{t("progress.tab.quizzes")}</TabsTrigger>
+              <TabsTrigger value="sim" className="min-h-10 flex-1 sm:flex-none">{t("progress.tab.simulations")}</TabsTrigger>
+            </TabsList>
+          </div>
 
-          <TabsContent value="mocks">
+          <TabsContent value="mocks" className="animate-content-in">
             <Panel className="space-y-6 p-5 sm:p-6">
               {mock.trend.length >= 2 && (
                 <ScoreTrendChart data={mock.trend} label={t("progress.chart.mockTrend")} limit={10} passMark={PASS_PERCENT} />
@@ -242,16 +283,16 @@ export function ProgressPage() {
             </Panel>
           </TabsContent>
 
-          <TabsContent value="quizzes">
+          <TabsContent value="quizzes" className="animate-content-in">
             <Panel className="space-y-6 p-5 sm:p-6">
               {quiz.count > 0 && (
                 <div>
-                  <h3 className="mb-3 text-lg">{t("progress.categoryPerformance")}</h3>
+                  <h3 className="mb-3 text-base font-bold font-heading">{t("progress.categoryPerformance")}</h3>
                   <CategoryBreakdownBar data={quizTopics} />
                 </div>
               )}
               {quiz.trend.length >= 2 && (
-                <ScoreTrendChart data={quiz.trend.map(point => ({ ...point, title: point.title ? categoryName(point.title) : undefined }))} label={t("progress.chart.quizTrend")} limit={20} />
+                <ScoreTrendChart data={quiz.trend.map((point) => ({ ...point, title: point.title ? categoryName(point.title) : undefined }))} label={t("progress.chart.quizTrend")} limit={20} />
               )}
               <AttemptList
                 items={quizAttempts}
@@ -261,11 +302,11 @@ export function ProgressPage() {
             </Panel>
           </TabsContent>
 
-          <TabsContent value="sim">
+          <TabsContent value="sim" className="animate-content-in">
             <Panel className="space-y-6 p-5 sm:p-6">
               {sim.byManeuver.length > 0 && (
                 <div>
-                  <h3 className="mb-3 text-lg">{t("progress.bestScoresByManeuver")}</h3>
+                  <h3 className="mb-3 text-base font-bold font-heading">{t("progress.bestScoresByManeuver")}</h3>
                   <ManeuverScoresBar data={sim.byManeuver} />
                 </div>
               )}
