@@ -279,3 +279,18 @@ describe("shuffleQuestionOptions — resuming an interrupted attempt", () => {
     }
   });
 });
+
+describe("mock realism helpers", () => {
+  it("shuffleQuestionOrder keeps every question and changes the order", async () => {
+    const { shuffleQuestionOrder } = await import("./scoring");
+    const xs = Array.from({ length: 70 }, (_, i) => i);
+    const out = shuffleQuestionOrder(xs);
+    expect([...out].sort((a, b) => a - b)).toEqual(xs);
+    expect(out).not.toEqual(xs);
+  });
+  it("randomMockSetId stays within the class's sets", async () => {
+    const { randomMockSetId } = await import("./scoring");
+    expect(randomMockSetId("DA", 8, () => 0)).toBe("mock-da-combined-1");
+    expect(randomMockSetId("D", 8, () => 0.999)).toBe("mock-d-combined-8");
+  });
+});

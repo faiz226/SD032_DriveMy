@@ -50,6 +50,11 @@ export const MOCK_TOTAL_QUESTIONS = 70;
 export const LEGACY_MOCK_TOTAL = 50;
 export const LEGACY_MOCK_PASS_MARK = 42;
 export const LEGACY_MOCK_TIME_LIMIT = 45 * 60;
+/**
+ * Combined (70-question) mock sets per licence class: mock-{da,d}-combined-1..8. Sets 3..8 (question bank v2) each
+ * draw a different, uneven topic mix in random order, like the real KPP01 Gabungan computer test.
+ */
+export const MOCK_COMBINED_SET_COUNT = 8;
 
 export function mockPassMark(total: number): number {
   return total === LEGACY_MOCK_TOTAL ? LEGACY_MOCK_PASS_MARK : MOCK_PASS_MARK;

@@ -112,6 +112,26 @@ export function shuffleQuestionOptions(
 }
 
 /**
+ * Shuffle the QUESTION order for one attempt, so a mock never runs topic by topic (road signs, then rules, ...).
+ * The real KPP01 draws questions in no fixed order. Grading is unaffected: answers are keyed by question id.
+ * `random` is injectable for tests.
+ */
+export function shuffleQuestionOrder<T>(questions: T[], random: () => number = Math.random): T[] {
+  const out = [...questions];
+  for (let i = out.length - 1; i > 0; i--) {
+    const j = Math.floor(random() * (i + 1));
+    [out[i], out[j]] = [out[j], out[i]];
+  }
+  return out;
+}
+
+/** A random combined mock set for a licence class: mock-{da,d}-combined-1..count. */
+export function randomMockSetId(track: "D" | "DA", count: number, random: () => number = Math.random): string {
+  const n = 1 + Math.floor(random() * count);
+  return track === "D" ? `mock-d-combined-${n}` : `mock-da-combined-${n}`;
+}
+
+/**
  * Convert display-order answers into the original database option order, so
  * the server-side score recomputation compares like with like.
  */
