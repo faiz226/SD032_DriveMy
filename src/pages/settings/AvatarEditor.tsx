@@ -1,6 +1,6 @@
 import { useRef, useState } from "react";
 import { toast } from "sonner";
-import type { User } from "@supabase/supabase-js";
+import type { User } from "@supabase/auth-js";
 import { Camera } from "@/components/ui/icons";
 import { Button } from "@/components/ui/button";
 import { UserAvatar } from "@/components/shared/UserAvatar";

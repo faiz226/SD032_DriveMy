@@ -7,9 +7,9 @@
  * release (see THIRD_PARTY_LICENSES.md). Plates 26 to 38 in the same key are traced with a finger rather than read as a
  * number, so a typed answer cannot use them.
  *
- * The key gives no pass mark. It says what normal colour vision reads on each plate and what red-green colour
- * deficiency reads, so an answer is scored by which of those it matches, and the result reports how many plates
- * matched normal vision.
+ * Each answer is scored by which reading in the key it matches. The result follows the Ishihara manual's thresholds
+ * on the first 21 plates: 17 or more read normally is normal colour vision, 13 or fewer suggests red-green
+ * deficiency, and 14 to 16 is inconclusive.
  */
 
 export interface Plate {
@@ -73,19 +73,36 @@ export function readPlate(plate: Plate, answer: string | undefined): Reading {
   return plate.redGreen !== undefined && value === plate.redGreen ? "redGreen" : "other";
 }
 
+/** The Ishihara manual's thresholds apply to the first 21 plates (plates 22 to 25 only split the kind of deficiency). */
+export const SCREENING_PLATES = 21;
+/** 17 or more of the screening plates read normally: normal colour vision. */
+export const NORMAL_MIN = 17;
+/** 13 or fewer: suggests red-green colour deficiency. 14 to 16 is inconclusive. */
+export const DEFICIENT_MAX = 13;
+
 export type Outcome =
   /** Plate 1 was not read as 12. The key says everyone sees it, so the screen or setup is the problem. */
   | "invalid"
-  /** Every plate matched normal colour vision. */
+  /** 17 or more of the first 21 plates read normally. */
   | "clear"
-  /** At least one plate did not. */
+  /** 14 to 16: between the manual's two thresholds, so retest. */
+  | "inconclusive"
+  /** 13 or fewer: suggests red-green colour deficiency. */
   | "check";
+
+export function outcomeFor(firstPlateNormal: boolean, screeningNormal: number): Outcome {
+  if (!firstPlateNormal) return "invalid";
+  if (screeningNormal >= NORMAL_MIN) return "clear";
+  if (screeningNormal <= DEFICIENT_MAX) return "check";
+  return "inconclusive";
+}
 
 export function scoreTest(answers: Record<number, string>) {
   const readings = PLATES.map(plate => ({ plate, answer: answers[plate.n] ?? "", reading: readPlate(plate, answers[plate.n]) }));
   const normal = readings.filter(r => r.reading === "normal").length;
+  const screening = readings.slice(0, SCREENING_PLATES).filter(r => r.reading === "normal").length;
   const differ = readings.slice(1).filter(r => r.reading !== "normal").length;
   const redGreen = readings.filter(r => r.reading === "redGreen" || r.reading === "protan" || r.reading === "deutan").length;
-  const outcome: Outcome = readings[0].reading !== "normal" ? "invalid" : differ === 0 ? "clear" : "check";
-  return { readings, normal, differ, redGreen, outcome };
+  const outcome = outcomeFor(readings[0].reading === "normal", screening);
+  return { readings, normal, screening, differ, redGreen, outcome };
 }

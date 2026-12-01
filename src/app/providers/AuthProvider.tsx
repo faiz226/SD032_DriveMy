@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import type { Session } from "@supabase/supabase-js";
+import type { Session } from "@supabase/auth-js";
 import { useAuthStore } from "@/stores/authStore";
 import { getSession, onAuthStateChange } from "@/services/auth.service";
 import { syncOfflineResults } from "@/services/results.service";

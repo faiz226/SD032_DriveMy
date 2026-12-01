@@ -9,7 +9,7 @@ import { Progress } from "@/components/ui/progress";
 import { StartOverDialog } from "@/components/exam/StartOverDialog";
 import { Panel, Pill, type PillTone } from "@/components/ui/surface";
 import { ArrowClockwise, ArrowCounterClockwise, ArrowLeft, ArrowRight, CheckCircle, Clock, Eye, Info, Sun, Warning } from "@/components/ui/icons";
-import { PLATES, plateImage, scoreTest, type Plate, type Reading } from "@/content/color-vision";
+import { DEFICIENT_MAX, NORMAL_MIN, SCREENING_PLATES, PLATES, plateImage, scoreTest, type Plate, type Reading } from "@/content/color-vision";
 import { saveProgress, loadProgress, clearProgress, PROGRESS_SCOPES } from "@/lib/testProgress";
 import { saveColourResult } from "@/lib/colourResult";
 import { learnerKeys } from "@/lib/queryKeys";
@@ -237,8 +237,9 @@ export function ColorVisionPage() {
 
   const result = scoreTest(answers);
   const verdict = {
-    clear: { accent: "border-success/55", iconClass: "text-success", icon: CheckCircle, title: t("color.result.clear.title"), body: t("color.result.clear.body") },
-    check: { accent: "border-brand-ink/50", iconClass: "text-brand-ink", icon: Warning, title: t("color.result.check.title", { count: result.differ }), body: t("color.result.check.body", { redGreen: result.redGreen }) },
+    clear: { accent: "border-success/55", iconClass: "text-success", icon: CheckCircle, title: t("color.result.clear.title"), body: t("color.result.clear.body", { count: result.screening }) },
+    inconclusive: { accent: "border-brand-ink/50", iconClass: "text-brand-ink", icon: Warning, title: t("color.result.inconclusive.title"), body: t("color.result.inconclusive.body", { count: result.screening }) },
+    check: { accent: "border-brand-ink/50", iconClass: "text-brand-ink", icon: Warning, title: t("color.result.check.title"), body: t("color.result.check.body", { count: result.screening }) },
     invalid: { accent: "border-destructive/55", iconClass: "text-destructive", icon: Warning, title: t("color.result.invalid.title"), body: t("color.result.invalid.body") },
   }[result.outcome];
   const VerdictIcon = verdict.icon;
@@ -259,7 +260,8 @@ export function ColorVisionPage() {
             {verdict.title}
           </h2>
           <p>{verdict.body}</p>
-          {result.outcome === "check" && <p className="text-muted-foreground">{t("color.result.check.advice")}</p>}
+          {result.outcome !== "invalid" && <ScreeningMeter score={result.screening} />}
+          {(result.outcome === "check" || result.outcome === "inconclusive") && <p className="text-muted-foreground">{t("color.result.check.advice")}</p>}
         </div>
         <Button variant="brand" size="lg" className="mt-6 min-h-11" onClick={start}>
           <ArrowClockwise aria-hidden="true" />
@@ -350,5 +352,28 @@ export function ColorVisionPage() {
         </p>
       </div>
     </div>
+  );
+}
+
+/** Where the score sits on the manual's scale: 0–13 suggests red-green deficiency, 14–16 retest, 17–21 normal. */
+function ScreeningMeter({ score }: { score: number }) {
+  const { t } = useLanguage();
+  const pct = (n: number) => `${(n / SCREENING_PLATES) * 100}%`;
+  return (
+    <figure className="pt-1" aria-label={t("color.result.meter", { count: score })}>
+      <div className="relative h-3 overflow-hidden rounded-full">
+        <div className="absolute inset-y-0 left-0 bg-destructive/45" style={{ width: pct(DEFICIENT_MAX + 0.5) }} />
+        <div className="absolute inset-y-0 bg-brand/55" style={{ left: pct(DEFICIENT_MAX + 0.5), width: pct(NORMAL_MIN - DEFICIENT_MAX - 1) }} />
+        <div className="absolute inset-y-0 right-0 bg-success/55" style={{ left: pct(NORMAL_MIN - 0.5) }} />
+      </div>
+      <div className="relative h-5">
+        <span className="absolute -translate-x-1/2 text-sm font-semibold tabular-nums" style={{ left: pct(Math.min(Math.max(score, 0.5), SCREENING_PLATES - 0.5)) }} aria-hidden="true">
+          ▲ {score}
+        </span>
+      </div>
+      <figcaption className="mt-1 flex justify-between text-xs text-muted-foreground" aria-hidden="true">
+        <span>0–{DEFICIENT_MAX}</span><span>{DEFICIENT_MAX + 1}–{NORMAL_MIN - 1}</span><span>{NORMAL_MIN}–{SCREENING_PLATES}</span>
+      </figcaption>
+    </figure>
   );
 }

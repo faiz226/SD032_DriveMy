@@ -2,9 +2,9 @@ import { describe, expect, it, vi } from "vitest";
 import { render, screen, within } from "@testing-library/react";
 import { CategoryBreakdownBar } from "./CategoryBreakdownBar";
 
-// The bklit SVG needs layout that jsdom does not have; what matters here is
+// The chart SVG needs layout that jsdom does not have; what matters here is
 // the text alternative, which is ours.
-vi.mock("@/components/charts/bar-chart", () => ({ BarChart: () => null }));
+vi.mock("./charts", () => ({ HBarChart: () => null }));
 
 describe("CategoryBreakdownBar", () => {
   it("states the pass-mark split in words and lists every value in a table", () => {

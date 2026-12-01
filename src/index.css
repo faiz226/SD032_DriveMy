@@ -972,8 +972,8 @@
     font-variant-numeric: tabular-nums;
     letter-spacing: -0.02em;
   }
-  /* Counts and axis labels change as the learner works: fixed-width digits so their neighbours do not shift. */
-  .pill, [class*="text-chart-label"] { font-variant-numeric: tabular-nums; }
+  /* Counts change as the learner works: fixed-width digits so their neighbours do not shift. */
+  .pill { font-variant-numeric: tabular-nums; }
   .type-body { font-weight: 400; }
   .type-label { font-weight: 600; }
   .type-label-strong { font-weight: 800; }

@@ -1,11 +1,9 @@
-import { PieChart } from "@/components/charts/pie-chart";
-import { PieSlice } from "@/components/charts/pie-slice";
-import { PieCenter } from "@/components/charts/pie-center";
 import { Figure } from "@/components/ui/surface";
 import { READINESS_WEIGHTS, readinessContributions } from "@/lib/readiness";
 import { useLanguage } from "@/hooks/useLanguage";
 import type { TranslationKey } from "@/lib/translations";
 import { ChartFigure } from "./ChartFigure";
+import { Donut } from "./charts";
 
 interface ReadinessDonutProps {
   theoryPct: number;
@@ -86,24 +84,17 @@ export function ReadinessDonut({ theoryPct, quizPct, mockPct, simPct, composite 
         }}
       >
         <div className="mx-auto w-[13rem]">
-          <PieChart data={slices} size={208} innerRadius={72} padAngle={0.018} enterTransition={{ duration: 0 }}>
-            {slices.map((slice, index) => (
-              <PieSlice key={slice.label} index={index} animate={false} hoverEffect="none" />
-            ))}
-            <PieCenter>
-              {() => (
-                <div className="text-center">
-                  <div className="flex items-baseline justify-center gap-0.5">
-                    <Figure className="text-4xl leading-none">{score}</Figure>
-                    <span className="type-figure text-sm text-muted-foreground">/100</span>
-                  </div>
-                  <p className="mt-1.5 text-[11px] font-medium text-muted-foreground">
-                    {t("readiness.learningProgress")}
-                  </p>
-                </div>
-              )}
-            </PieCenter>
-          </PieChart>
+          <Donut slices={slices} size={208} innerRadius={72} padAngle={0.018}>
+            <div className="text-center">
+              <div className="flex items-baseline justify-center gap-0.5">
+                <Figure className="text-4xl leading-none">{score}</Figure>
+                <span className="type-figure text-sm text-muted-foreground">/100</span>
+              </div>
+              <p className="mt-1.5 text-[11px] font-medium text-muted-foreground">
+                {t("readiness.learningProgress")}
+              </p>
+            </div>
+          </Donut>
         </div>
       </ChartFigure>
       {composite < 50 && (

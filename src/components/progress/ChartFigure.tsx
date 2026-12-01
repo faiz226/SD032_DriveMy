@@ -1,11 +1,10 @@
 import type { ReactNode } from "react";
 import { CaretDown } from "@/components/ui/icons";
-import { StaticChartPreviewProvider } from "@/components/charts/static-chart-preview-context";
 import { useLanguage } from "@/hooks/useLanguage";
 
 /**
  * Width of a horizontal bar chart's label column, from its longest label, so
- * "Peraturan lalu lintas" is not cut to "Peraturan l…" (bklit truncates to it).
+ * "Peraturan lalu lintas" is not cut to "Peraturan l…" (labels truncate to it).
  */
 export function labelColumn(rows: { name: string }[]) {
   const longest = Math.max(0, ...rows.map(row => row.name.length));
@@ -24,7 +23,7 @@ interface ChartFigureProps {
 }
 
 /**
- * A bklit chart with its numbers. bklit hides its SVG from screen readers and
+ * A chart with its numbers. The drawing is hidden from screen readers and
  * shows exact values only on hover, which keyboard and touch users cannot do,
  * so every chart carries a "Show the numbers" disclosure with the same values
  * as a table. Charts draw in place, without an entry animation: motion here is
@@ -34,9 +33,7 @@ export function ChartFigure({ label, table, note, className, children }: ChartFi
   const { t } = useLanguage();
   return (
     <figure className={className} aria-label={label}>
-      <StaticChartPreviewProvider>
-        <div aria-hidden="true">{children}</div>
-      </StaticChartPreviewProvider>
+      <div aria-hidden="true">{children}</div>
       {note && <figcaption className="mt-3 text-sm text-muted-foreground">{note}</figcaption>}
       <details className="group mt-3 text-sm">
         <summary className="inline-flex min-h-11 cursor-pointer list-none items-center gap-1.5 rounded-md font-semibold underline-offset-4 transition-opacity hover:underline active:opacity-70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
