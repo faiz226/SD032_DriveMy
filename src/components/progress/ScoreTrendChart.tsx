@@ -1,13 +1,7 @@
-import { curveMonotoneX } from "@visx/curve";
-import { LineChart } from "@/components/charts/line-chart";
-import { Line } from "@/components/charts/line";
-import { Grid } from "@/components/charts/grid";
-import { XAxis } from "@/components/charts/x-axis";
-import { YAxis } from "@/components/charts/y-axis";
-import { ChartTooltip } from "@/components/charts/tooltip";
 import { useLanguage } from "@/hooks/useLanguage";
 import { dateFormat } from "@/lib/intl";
 import { ChartFigure } from "./ChartFigure";
+import { TrendLine } from "./charts";
 
 interface ScoreTrendChartProps {
   data: { date: string; score: number; title?: string }[];
@@ -26,11 +20,12 @@ export function ScoreTrendChart({ data, label, limit, passMark }: ScoreTrendChar
     date: new Date(d.date),
     score: d.score,
     title: d.title,
-    ...(passMark === undefined ? {} : { passMark }),
   }));
   const latest = points[points.length - 1];
+  const locale = language === "ms" ? "ms-MY" : "en-MY";
+  const shortDate = (date: Date) => dateFormat(locale, { day: "numeric", month: "short" }).format(date);
   const dateLabel = (date: Date) =>
-    dateFormat(language === "ms" ? "ms-MY" : "en-MY", {
+    dateFormat(locale, {
       day: "numeric",
       month: "short",
       year: "numeric",
@@ -67,24 +62,13 @@ export function ScoreTrendChart({ data, label, limit, passMark }: ScoreTrendChar
       </div>
 
       {/* Compact height prevents empty vertical dead space while keeping 0–100% ticks readable on phones. */}
-      <LineChart data={points} aspectRatio="" className="h-48 sm:h-52" margin={{ top: 14, right: 16, bottom: 28, left: 40 }}>
-        <Grid
-          horizontal
-          strokeDasharray="2 6"
-          highlightRowValues={passMark === undefined ? undefined : [passMark]}
-          highlightRowStroke="oklch(var(--foreground))"
-          highlightRowStrokeDasharray="6 5"
-          highlightRowStrokeOpacity={0.75}
-        />
-        {passMark !== undefined && <Line dataKey="passMark" stroke="transparent" animate={false} fadeEdges={false} showHighlight={false} />}
-        <Line dataKey="score" stroke="var(--chart-line-primary)" curve={curveMonotoneX} animate={false} fadeEdges={false} showMarkers />
-        <YAxis formatValue={(value) => `${Math.round(value)}%`} />
-        <XAxis />
-        <ChartTooltip
-          showDatePill={false}
-          rows={(point) => [{ color: "var(--chart-line-primary)", label: t("progress.chart.score"), value: `${point.score as number}%` }]}
-        />
-      </LineChart>
+      <TrendLine
+        points={points}
+        passMark={passMark}
+        className="h-48 sm:h-52"
+        formatDate={shortDate}
+        title={(point) => `${dateLabel(point.date)}: ${point.score}%`}
+      />
     </ChartFigure>
   );
 }

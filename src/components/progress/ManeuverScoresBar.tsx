@@ -1,11 +1,7 @@
-import { BarChart } from "@/components/charts/bar-chart";
-import { Bar } from "@/components/charts/bar";
-import { BarYAxis } from "@/components/charts/bar-y-axis";
-import { Grid } from "@/components/charts/grid";
-import { ChartTooltip } from "@/components/charts/tooltip";
 import { useLanguage } from "@/hooks/useLanguage";
 import type { TranslationKey } from "@/lib/translations";
 import { ChartFigure, labelColumn } from "./ChartFigure";
+import { HBarChart } from "./charts";
 
 interface ManeuverScoresBarProps {
   data: { maneuver: string; bestScore: number; attempts: number }[];
@@ -44,15 +40,12 @@ export function ManeuverScoresBar({ data }: ManeuverScoresBarProps) {
         rows: rows.map(row => [row.name, `${row.score}%`, row.attempts]),
       }}
     >
-      <BarChart data={rows} xDataKey="name" orientation="horizontal" aspectRatio={rows.length > 4 ? "5 / 3" : "5 / 2"} margin={{ top: 8, right: 16, bottom: 8, left: labelColumn(rows) }}>
-        <Grid vertical strokeDasharray="2 6" />
-        <Bar dataKey="score" fill="var(--chart-line-primary)" lineCap="butt" animate={false} />
-        <BarYAxis showAllLabels />
-        <ChartTooltip
-          showDatePill={false}
-          rows={point => [{ color: "var(--chart-line-primary)", label: t("progress.bestScore"), value: `${point.score as number}% · ${t("progress.attempts", { count: point.attempts as number })}` }]}
-        />
-      </BarChart>
+      <HBarChart
+        rows={rows}
+        aspectRatio={rows.length > 4 ? "5 / 3" : "5 / 2"}
+        labelWidth={labelColumn(rows)}
+        title={row => `${row.name}: ${row.score}% · ${t("progress.attempts", { count: row.attempts })}`}
+      />
     </ChartFigure>
   );
 }

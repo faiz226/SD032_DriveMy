@@ -1,12 +1,8 @@
-import { BarChart } from "@/components/charts/bar-chart";
-import { Bar } from "@/components/charts/bar";
-import { BarYAxis } from "@/components/charts/bar-y-axis";
-import { Grid } from "@/components/charts/grid";
-import { ChartTooltip } from "@/components/charts/tooltip";
 import { useLanguage } from "@/hooks/useLanguage";
 import type { TranslationKey } from "@/lib/translations";
 import { MOCK_PASS_MARK, MOCK_TOTAL_QUESTIONS } from "@/lib/constants";
 import { ChartFigure, labelColumn } from "./ChartFigure";
+import { HBarChart } from "./charts";
 
 interface CategoryBreakdownBarProps {
   data: { category: string; averageScore: number; attempts: number }[];
@@ -47,18 +43,12 @@ export function CategoryBreakdownBar({ data }: CategoryBreakdownBarProps) {
         rows: rows.map(row => [row.name, `${row.score}%`, row.attempts]),
       }}
     >
-      <BarChart data={rows} xDataKey="name" orientation="horizontal" aspectRatio="5 / 2" margin={{ top: 8, right: 16, bottom: 8, left: labelColumn(rows) }}>
-        <Grid vertical strokeDasharray="2 6" />
-        <Bar dataKey="score" fill="var(--chart-line-primary)" lineCap="butt" animate={false} />
-        <BarYAxis showAllLabels />
-        <ChartTooltip
-          showDatePill={false}
-          rows={point => [
-            { color: "var(--chart-line-primary)", label: t("progress.averageScore"), value: `${point.score as number}%` },
-            { color: "var(--chart-4)", label: t("progress.chart.attemptCount"), value: point.attempts as number },
-          ]}
-        />
-      </BarChart>
+      <HBarChart
+        rows={rows}
+        aspectRatio="5 / 2"
+        labelWidth={labelColumn(rows)}
+        title={row => `${row.name}: ${row.score}% · ${t("progress.chart.attemptCount")} ${row.attempts}`}
+      />
     </ChartFigure>
   );
 }
