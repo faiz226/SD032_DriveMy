@@ -7,7 +7,7 @@ const rpcResult = { error: null as null | Error };
 vi.mock("@/lib/supabase", () => ({
   supabase: {
     auth: { getSession: vi.fn().mockResolvedValue({ data: { session: { user: { id: "user-1" } } } }), getUser: vi.fn() },
-    storage: { from: vi.fn(() => ({ remove: vi.fn(async (paths: string[]) => { calls.push(`remove ${paths.join(",")}`); return removeResult; }) })) },
+    storage: async () => ({ from: vi.fn(() => ({ remove: vi.fn(async (paths: string[]) => { calls.push(`remove ${paths.join(",")}`); return removeResult; }) })) }),
     rpc: vi.fn(async (name: string) => { calls.push(`rpc ${name}`); return rpcResult; }),
     from: vi.fn(),
   },

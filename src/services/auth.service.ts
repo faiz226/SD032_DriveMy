@@ -1,4 +1,4 @@
-import type { AuthChangeEvent, Session } from "@supabase/supabase-js";
+import type { AuthChangeEvent, Session } from "@supabase/auth-js";
 import { supabase } from "@/lib/supabase";
 
 /**
@@ -76,7 +76,7 @@ export class LocalSessionTerminationError extends Error {
  */
 export async function terminateLocalSession(
   outgoingSessionOrToken?: { token?: string; userId?: string } | string,
-  targetClient = supabase
+  targetClient: Pick<typeof supabase, "auth"> = supabase
 ): Promise<void> {
   const auth = targetClient.auth as unknown as {
     _removeSession?: () => Promise<void>;
@@ -165,7 +165,7 @@ export async function terminateLocalSession(
 
 export async function signOut(
   outgoingSessionOrToken?: { token?: string; userId?: string } | string,
-  targetClient = supabase
+  targetClient: Pick<typeof supabase, "auth"> = supabase
 ) {
   let remoteError: Error | null = null;
   let localError: Error | null = null;

@@ -1,4 +1,4 @@
-import type { User } from "@supabase/supabase-js";
+import type { User } from "@supabase/auth-js";
 
 /** Side of the stored picture, in pixels. Shown at 32 to 128 px, so 256 stays sharp on a dense screen. */
 export const AVATAR_SIZE = 256;

@@ -1,6 +1,6 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
-import type { User, Session } from "@supabase/supabase-js";
+import type { User, Session } from "@supabase/auth-js";
 import { signOut as signOutService, LocalSessionTerminationError } from "@/services/auth.service";
 import { clearUserScopedCaches } from "@/lib/cache";
 import { clearAllProgress } from "@/lib/testProgress";
