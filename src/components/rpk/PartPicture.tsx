@@ -33,12 +33,14 @@ interface PartPictureProps {
   stepCount: number;
   /** The step lit now (hovered, focused or tapped), counting from 0. */
   active: number | null;
+  /** Short title of the active step shown inside the bottom of the photo frame (H06). */
+  activeLabel?: string | null;
   stepName: (index: number) => string;
   onSelect: (index: number) => void;
   onHover: (index: number | null) => void;
   /** A photo in place of the drawing (defaults to the one registered for this part, if any). */
   photo?: PartPhoto;
-  /** Compact strip styling when docked sticky at the top of a phone screen. */
+  /** Compact strip styling when docked sticky above steps on phones. */
   compact?: boolean;
   /** Optional expand/collapse callback shown on narrow sticky strips. */
   onToggleCompact?: () => void;
@@ -441,12 +443,13 @@ export function PartPicture({
   label,
   stepCount,
   active,
+  activeLabel = null,
   stepName,
   onSelect,
   onHover,
   photo = PART_PHOTOS[topicId],
   compact = false,
-  onToggleCompact,
+  onToggleCompact: _onToggleCompact,
 }: PartPictureProps) {
   const { language } = useLanguage();
   const [photoFailed, setPhotoFailed] = useState(false);
@@ -479,137 +482,15 @@ export function PartPicture({
     [usePhoto, photo, stepCount, topicId],
   );
 
-  const { topPins, bottomPins, allPins, unmarkedIndices } = useMemo(() => layoutPerimeterPins(spots), [spots]);
-
-  const renderRail = (pins: PinEntry[], rail: "top" | "bottom") => {
-    if (pins.length === 0) return null;
-    return (
-      <div
-        data-rpk-rail={rail}
-        className="grid items-center px-1"
-        style={{ gridTemplateColumns: `repeat(${pins.length}, minmax(0, 1fr))` }}
-      >
-        {pins.map((pin) => {
-          const on = active === pin.index;
-          return (
-            <div key={pin.index} className="relative flex flex-col items-center">
-              {rail === "bottom" && (
-                <span
-                  aria-hidden="true"
-                  className={cn(
-                    "w-[2px] transition-colors duration-150",
-                    compact ? "h-1.5" : "h-2",
-                    on ? "bg-brand" : "bg-border",
-                  )}
-                />
-              )}
-              <button
-                type="button"
-                aria-label={stepName(pin.index)}
-                aria-pressed={on}
-                aria-controls={`rpk-step-${pin.index}`}
-                onClick={() => onSelect(pin.index)}
-                onPointerEnter={() => onHover(pin.index)}
-                onPointerLeave={() => onHover(null)}
-                onFocus={() => onHover(pin.index)}
-                onBlur={() => onHover(null)}
-                className="group grid h-11 w-11 place-items-center rounded-full outline-none focus-visible:ring-2 focus-visible:ring-brand-ink focus-visible:ring-offset-2 focus-visible:ring-offset-background cursor-pointer"
-              >
-                <span
-                  aria-hidden="true"
-                  className={cn(
-                    "type-figure grid place-items-center rounded-full border-2 text-xs font-bold shadow-xs transition-[background-color,color,border-color,transform] duration-150 motion-reduce:transition-none",
-                    compact ? "h-7 w-7" : "h-8 w-8",
-                    on
-                      ? "scale-110 border-foreground bg-brand text-brand-foreground ring-2 ring-brand/40 motion-reduce:scale-100"
-                      : "border-border bg-card text-foreground group-hover:border-foreground group-hover:bg-brand group-hover:text-brand-foreground",
-                  )}
-                >
-                  {pin.index + 1}
-                </span>
-              </button>
-              {rail === "top" && (
-                <span
-                  aria-hidden="true"
-                  className={cn(
-                    "w-[2px] transition-colors duration-150",
-                    compact ? "h-1.5" : "h-2",
-                    on ? "bg-brand" : "bg-border",
-                  )}
-                />
-              )}
-            </div>
-          );
-        })}
-      </div>
-    );
-  };
+  const { allPins, unmarkedIndices } = useMemo(() => layoutPerimeterPins(spots), [spots]);
+  const clampPct = (v: number, min: number, max: number) => Math.max(min, Math.min(max, v));
 
   return (
-    <figure className={cn("mx-auto w-full max-w-xl rounded-2xl border border-border bg-muted/25", compact ? "my-0 p-1.5" : "my-4 p-2 sm:p-3")}>
-      <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2 px-1">
-        {hasPostureGuide ? (
-          <button
-            type="button"
-            onClick={togglePosture}
-            aria-pressed={showPosture}
-            className={cn(
-              "inline-flex min-h-9 items-center gap-1.5 rounded-full border px-3 text-xs font-semibold transition-colors cursor-pointer",
-              showPosture
-                ? "border-brand-ink/60 bg-brand/15 text-foreground"
-                : "border-border bg-card text-muted-foreground hover:text-foreground",
-            )}
-          >
-            <span aria-hidden="true" className={cn("h-2 w-2 rounded-full", showPosture ? "bg-brand" : "bg-muted-foreground/50")} />
-            {showPosture
-              ? language === "ms"
-                ? "Sembunyi postur"
-                : "Hide posture guide"
-              : language === "ms"
-                ? "Tunjuk postur"
-                : "Show posture guide"}
-          </button>
-        ) : (
-          <span />
-        )}
-
-        <div className="flex items-center gap-1.5">
-          {usePhoto && (
-            <button
-              type="button"
-              onClick={() => setZoomOpen(true)}
-              aria-label={language === "ms" ? "Zum foto" : "Zoom photo"}
-              className="inline-flex min-h-9 items-center gap-1.5 rounded-full border border-border bg-card px-3 text-xs font-semibold text-foreground hover:bg-muted/60 transition-colors cursor-pointer"
-            >
-              <MaximizeScreen size={14} aria-hidden="true" />
-              <span>{language === "ms" ? "Zum" : "Zoom"}</span>
-            </button>
-          )}
-          {onToggleCompact && (
-            <button
-              type="button"
-              onClick={onToggleCompact}
-              aria-expanded={!compact}
-              className="inline-flex min-h-9 items-center rounded-full border border-border bg-card px-3 text-xs font-semibold text-foreground hover:bg-muted/60 transition-colors cursor-pointer lg:hidden"
-            >
-              {compact
-                ? language === "ms"
-                  ? "Besarkan foto"
-                  : "Expand photo"
-                : language === "ms"
-                  ? "Kecilkan foto"
-                  : "Compact photo"}
-            </button>
-          )}
-        </div>
-      </div>
-
-      {renderRail(topPins, "top")}
-
+    <figure className={cn("mx-auto w-full max-w-xl rounded-2xl border border-border bg-muted/25", compact ? "my-0 p-1.5" : "my-2 p-2 sm:p-2.5")}>
       <div
         className={cn(
           "relative mx-auto w-full overflow-hidden rounded-xl border border-border/80 bg-background",
-          compact && "max-w-[260px]",
+          compact && "max-w-[268px] lg:max-w-none",
         )}
       >
         {usePhoto ? (
@@ -622,7 +503,7 @@ export function PartPicture({
             <img
               src={photo.src}
               srcSet={photo.srcSet}
-              sizes="(min-width: 640px) 576px, 100vw"
+              sizes="(min-width: 1024px) 520px, 280px"
               alt={label}
               className="block h-auto w-full"
               onError={() => setPhotoFailed(true)}
@@ -634,82 +515,105 @@ export function PartPicture({
 
         {hasPostureGuide && showPosture && <SeatedPostureOverlay lang={language} />}
 
-        {/* Thin non-crossing SVG leader lines connecting perimeter pins to compact edge dots */}
-        <svg
-          aria-hidden="true"
-          viewBox="0 0 100 100"
-          preserveAspectRatio="none"
-          className="pointer-events-none absolute inset-0 h-full w-full"
-        >
-          {allPins.map((pin) => {
-            const on = active === pin.index;
-            const dimmed = active !== null && !on;
-            const startY = pin.rail === "top" ? 0 : 100;
-            const elbowY = pin.rail === "top" ? Math.min(pin.y, 8) : Math.max(pin.y, 92);
-            const points = `${pin.pinX},${startY} ${pin.pinX},${elbowY} ${pin.x},${pin.y}`;
-            return (
-              <g key={pin.index} opacity={dimmed ? 0.32 : 1}>
-                <polyline
-                  points={points}
-                  fill="none"
-                  stroke="rgba(11, 10, 9, 0.72)"
-                  strokeWidth={on ? 3.5 : 2.4}
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  vectorEffect="non-scaling-stroke"
-                />
-                <polyline
-                  points={points}
-                  fill="none"
-                  stroke={on ? "#F3B81D" : "rgba(255, 255, 255, 0.92)"}
-                  strokeWidth={on ? 2 : 1.25}
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  vectorEffect="non-scaling-stroke"
-                />
-              </g>
-            );
-          })}
-        </svg>
+        {/* Top-corner inside-frame controls: Posture toggle (if any) & Zoom */}
+        {hasPostureGuide && (
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              togglePosture();
+            }}
+            aria-pressed={showPosture}
+            aria-label={
+              showPosture
+                ? language === "ms" ? "Sembunyikan panduan postur" : "Hide posture guide"
+                : language === "ms" ? "Tunjukkan panduan postur" : "Show posture guide"
+            }
+            className={cn(
+              "absolute top-2 left-2 z-20 inline-flex min-h-8 items-center gap-1 rounded-full border px-2.5 text-[11px] font-semibold shadow-xs transition-colors cursor-pointer",
+              showPosture
+                ? "border-brand bg-[#0B0A09]/88 text-white"
+                : "border-white/30 bg-[#0B0A09]/72 text-white/90 hover:bg-[#0B0A09]/90",
+            )}
+          >
+            <span aria-hidden="true" className={cn("h-1.5 w-1.5 rounded-full", showPosture ? "bg-brand" : "bg-white/60")} />
+            {showPosture
+              ? language === "ms" ? "Sembunyi" : "Posture"
+              : language === "ms" ? "Postur" : "Posture"}
+          </button>
+        )}
 
-        {/* Compact edge pinpoint dots (never cover mirrors or component faces, F6) */}
+        {usePhoto && (
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              setZoomOpen(true);
+            }}
+            aria-label={language === "ms" ? "Zum foto" : "Zoom photo"}
+            className="absolute top-2 right-2 z-20 inline-flex min-h-8 items-center gap-1 rounded-full border border-white/35 bg-[#0B0A09]/78 px-2.5 text-[11px] font-semibold text-white shadow-xs hover:bg-[#0B0A09]/92 transition-colors cursor-pointer"
+          >
+            <MaximizeScreen size={12} aria-hidden="true" />
+            <span>{language === "ms" ? "Zum" : "Zoom"}</span>
+          </button>
+        )}
+
+        {/* Numbered hotspot badges strictly inside the photo frame (H06) */}
         {allPins.map((pin) => {
           const on = active === pin.index;
           const dimmed = active !== null && !on;
+          const left = clampPct(pin.x, 9, 91);
+          const top = clampPct(pin.y, 12, active !== null && activeLabel ? 78 : 88);
           return (
-            <span
+            <button
               key={pin.index}
+              type="button"
               data-rpk-target={pin.index}
-              aria-hidden="true"
+              aria-label={stepName(pin.index)}
+              aria-pressed={on}
+              aria-controls={`rpk-step-${pin.index}`}
               onClick={(e) => {
                 e.stopPropagation();
                 onSelect(pin.index);
               }}
               onPointerEnter={() => onHover(pin.index)}
               onPointerLeave={() => onHover(null)}
-              style={{ left: `${pin.x}%`, top: `${pin.y}%` }}
-              className="absolute grid h-7 w-7 -translate-x-1/2 -translate-y-1/2 place-items-center cursor-pointer"
+              onFocus={() => onHover(pin.index)}
+              onBlur={() => onHover(null)}
+              style={{ left: `${left}%`, top: `${top}%` }}
+              className="group absolute z-10 grid h-11 w-11 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full outline-none focus-visible:ring-2 focus-visible:ring-brand cursor-pointer"
             >
-              {on && (
-                <span className="absolute h-6 w-6 rounded-full border-2 border-brand bg-brand/10 shadow-[0_0_0_1.5px_rgba(11,10,9,0.65)]" />
-              )}
               <span
+                aria-hidden="true"
                 className={cn(
-                  "block rounded-full border transition-all duration-150 motion-reduce:transition-none",
+                  "type-figure grid h-6 w-6 place-items-center rounded-full border text-[11px] font-extrabold shadow-sm transition-transform duration-150 motion-reduce:transition-none",
                   on
-                    ? "h-2.5 w-2.5 border-[#0B0A09] bg-brand shadow-sm"
-                    : "h-2 w-2 border-[#0B0A09] bg-white shadow-xs",
-                  dimmed && "opacity-55",
+                    ? "scale-115 border-[#0B0A09] bg-brand text-brand-foreground ring-2 ring-white/90 motion-reduce:scale-100"
+                    : "border-white/85 bg-[#0B0A09]/82 text-white group-hover:scale-105 group-hover:bg-brand group-hover:text-brand-foreground",
+                  dimmed && "opacity-65",
                 )}
-              />
-            </span>
+              >
+                {pin.index + 1}
+              </span>
+            </button>
           );
         })}
+
+        {/* Active step callout strictly inside the bottom of the photo frame (H06) */}
+        {active !== null && activeLabel && (
+          <div
+            data-rpk-callout="true"
+            className="pointer-events-none absolute inset-x-2 bottom-2 z-20 flex items-center gap-1.5 rounded-lg border border-white/20 bg-[#0B0A09]/88 px-2.5 py-1 text-[11px] font-bold text-white shadow-sm"
+          >
+            <span className="type-figure shrink-0 rounded bg-brand px-1.5 py-0.5 text-[10px] font-black text-brand-foreground">
+              {active + 1}
+            </span>
+            <span className="min-w-0 truncate">{activeLabel}</span>
+          </div>
+        )}
       </div>
 
-      {renderRail(bottomPins, "bottom")}
-
-      {/* Quiet perimeter chips for any step genuinely outside the camera frame so no pin number ever disappears */}
+      {/* Quiet perimeter chips for any step genuinely outside the camera frame */}
       {unmarkedIndices.length > 0 && (
         <div className="mt-1.5 flex flex-wrap items-center justify-center gap-1.5 px-1">
           {unmarkedIndices.map((idx) => {
@@ -725,7 +629,7 @@ export function PartPicture({
                 onPointerEnter={() => onHover(idx)}
                 onPointerLeave={() => onHover(null)}
                 className={cn(
-                  "inline-flex min-h-9 items-center gap-1.5 rounded-full border px-2.5 text-xs font-semibold transition-colors cursor-pointer",
+                  "inline-flex min-h-8 items-center gap-1 rounded-full border px-2.5 text-[11px] font-semibold transition-colors cursor-pointer",
                   on
                     ? "border-foreground bg-brand text-brand-foreground"
                     : "border-border bg-card text-muted-foreground hover:border-foreground/50 hover:text-foreground",

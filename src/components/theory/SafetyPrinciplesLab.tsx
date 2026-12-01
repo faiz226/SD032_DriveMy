@@ -10,6 +10,7 @@ import {
 } from "@/components/ui/icons";
 import { FlipCard } from "./FlipCard";
 import { HazardVisual, StoppingScene } from "./SafetyVisuals";
+import { QuestionDiagram } from "@/components/shared/QuestionDiagram";
 
 interface SafetyPrinciplesLabProps {
   lang: "en" | "bm";
@@ -85,6 +86,7 @@ interface CrsProfile {
   specsEn: string;
   specsMs: string;
   correctOptionIndex: number;
+  displayOrder: [number, number, number];
   optionsEn: string[];
   optionsMs: string[];
   ruleEn: string;
@@ -100,6 +102,7 @@ const CRS_PROFILES: CrsProfile[] = [
     specsEn: "Use an approved seat that suits the child's age and size.",
     specsMs: "Gunakan kerusi yang diluluskan dan sesuai dengan umur serta saiz kanak-kanak.",
     correctOptionIndex: 0,
+    displayOrder: [1, 0, 2],
     optionsEn: ["Fit it in the rear as the manufacturer directs", "Fit it in front for a shorter trip", "Fit it using the previous seat's instructions"],
     optionsMs: ["Pasang di belakang mengikut arahan pengeluar", "Pasang di hadapan untuk perjalanan singkat", "Pasang mengikut arahan kerusi lama"],
     ruleEn: "Follow the manufacturer's fitting and adjustment instructions. The handbook directs drivers to fit child seats in the rear.",
@@ -112,6 +115,7 @@ const CRS_PROFILES: CrsProfile[] = [
     specsEn: "About 9 months to 4 years and 9–18 kg in the handbook example.",
     specsMs: "Kira-kira 9 bulan hingga 4 tahun dan 9–18 kg dalam contoh buku panduan.",
     correctOptionIndex: 0,
+    displayOrder: [2, 1, 0],
     optionsEn: ["A suitable child seat in the rear", "A booster without the shoulder belt", "The adult belt on its own"],
     optionsMs: ["Kerusi kanak-kanak yang sesuai di belakang", "Tempat duduk pengalas tanpa tali pinggang bahu", "Tali pinggang dewasa sahaja"],
     ruleEn: "The example uses a forward-facing child seat fitted in the rear. Check the restraint manufacturer's limits and instructions.",
@@ -124,6 +128,7 @@ const CRS_PROFILES: CrsProfile[] = [
     specsEn: "About 4–11 years and 15–36 kg in the handbook example.",
     specsMs: "Kira-kira 4–11 tahun dan 15–36 kg dalam contoh buku panduan.",
     correctOptionIndex: 0,
+    displayOrder: [1, 2, 0],
     optionsEn: ["Belt across the chest and hips", "Belt across the neck and belly", "Shoulder belt behind the back"],
     optionsMs: ["Tali pinggang merentasi dada dan pinggul", "Tali pinggang merentasi leher dan perut", "Tali pinggang bahu di belakang badan"],
     ruleEn: "A suitable booster helps the adult belt fit across the child's chest and hips.",
@@ -136,6 +141,7 @@ const CRS_PROFILES: CrsProfile[] = [
     specsEn: "A correctly adjusted restraint helps protect the neck.",
     specsMs: "Penyandar yang dilaras dengan betul membantu melindungi leher.",
     correctOptionIndex: 0,
+    displayOrder: [2, 0, 1],
     optionsEn: ["Centre near ear level and close behind the head", "Centre level with the shoulders", "Centre near ear level with a wide gap"],
     optionsMs: ["Bahagian tengah separas telinga dan rapat di belakang kepala", "Bahagian tengah separas bahu", "Bahagian tengah separas telinga dengan jarak yang luas"],
     ruleEn: "Set the middle of the restraint around ear level. The handbook uses a fist-width as a maximum gap.",
@@ -154,6 +160,7 @@ interface HazardDrill {
   optionsEn: string[];
   optionsMs: string[];
   correctIdx: number;
+  displayOrder: [number, number, number];
   feedbackEn: string;
   feedbackMs: string;
 }
@@ -179,6 +186,7 @@ const HAZARD_DRILLS: HazardDrill[] = [
       "1. Isyarat -> 2. Olah Gerak serta-merta tanpa memeriksa cermin atau titik buta",
     ],
     correctIdx: 0,
+    displayOrder: [1, 0, 2],
     feedbackEn:
       "C.I.T.O. ensures you assess rear traffic in your mirrors first, warn others with your indicator, verify the side blind spot by glancing over your shoulder, and only then steer smoothly.",
     feedbackMs:
@@ -195,6 +203,7 @@ const HAZARD_DRILLS: HazardDrill[] = [
     optionsEn: ["Before entering the bend", "At the centre of the bend", "After leaving the bend"],
     optionsMs: ["Sebelum memasuki selekoh", "Di tengah selekoh", "Selepas keluar dari selekoh"],
     correctIdx: 0,
+    displayOrder: [1, 0, 2],
     feedbackEn: "Wet surfaces reduce tyre grip. Use a lower speed as you approach the bend.",
     feedbackMs: "Permukaan basah mengurangkan cengkaman tayar. Kurangkan kelajuan apabila menghampiri selekoh.",
   },
@@ -217,6 +226,7 @@ const HAZARD_DRILLS: HazardDrill[] = [
       "Di hadapan bonet hadapan kenderaan",
     ],
     correctIdx: 0,
+    displayOrder: [1, 0, 2],
     feedbackEn:
       "Place the warning sign within 50 metres behind the vehicle, switch on your hazard lights and keep passengers away from traffic.",
     feedbackMs:
@@ -544,15 +554,16 @@ export function SafetyPrinciplesLab({ lang, onScenarioSolved }: SafetyPrinciples
                     </p>
                   </div>
 
-                  <HazardVisual id={drill.id} lang={lang} />
+                  <HazardVisual id={drill.id} lang={lang} revealed={answered} />
 
                   <div className="space-y-2" role="radiogroup" aria-label={lang === "en" ? drill.titleEn : drill.titleMs}>
-                    {opts.map((opt, idx) => {
-                      const pending = drillPending[drill.id] === idx;
-                      const selected = picked === idx;
+                    {drill.displayOrder.map((origIdx, slot) => {
+                      const opt = opts[origIdx];
+                      const pending = drillPending[drill.id] === origIdx;
+                      const selected = picked === origIdx;
                       let stateClass = "";
                       if (answered) {
-                        if (idx === drill.correctIdx) stateClass = "tile-done";
+                        if (origIdx === drill.correctIdx) stateClass = "tile-done";
                         else if (selected) stateClass = "tile-fail";
                         else stateClass = "opacity-60";
                       } else if (pending) {
@@ -560,12 +571,12 @@ export function SafetyPrinciplesLab({ lang, onScenarioSolved }: SafetyPrinciples
                       }
                       return (
                         <button
-                          key={idx}
+                          key={origIdx}
                           type="button"
                           role="radio"
                           aria-checked={answered ? selected : pending}
                           disabled={answered}
-                          onClick={() => setDrillPending((prev) => ({ ...prev, [drill.id]: idx }))}
+                          onClick={() => setDrillPending((prev) => ({ ...prev, [drill.id]: origIdx }))}
                           className={`tile flex w-full min-h-11 items-start gap-2.5 px-3.5 py-2.5 text-left text-xs leading-relaxed cursor-pointer disabled:cursor-default ${stateClass}`}
                         >
                           <span
@@ -576,7 +587,7 @@ export function SafetyPrinciplesLab({ lang, onScenarioSolved }: SafetyPrinciples
                                 : "border-border bg-muted text-muted-foreground"
                             }`}
                           >
-                            {String.fromCharCode(65 + idx)}
+                            {String.fromCharCode(65 + slot)}
                           </span>
                           <span className="min-w-0 flex-1">{opt}</span>
                         </button>
@@ -643,6 +654,8 @@ export function SafetyPrinciplesLab({ lang, onScenarioSolved }: SafetyPrinciples
                 </div>
                 <span className="pill pill-info">{lang === "en" ? "Check pressure and tread" : "Periksa tekanan dan bunga tayar"}</span>
               </div>
+
+              <QuestionDiagram id="tyre-tread" lang={lang === "en" ? "en" : "ms"} />
 
               <div className="grid grid-cols-3 gap-2">
                 {TYRE_DIAGNOSTICS.map((item) => (
@@ -794,15 +807,16 @@ export function SafetyPrinciplesLab({ lang, onScenarioSolved }: SafetyPrinciples
                         <p className="mt-1 text-xs text-muted-foreground">{lang === "en" ? item.specsEn : item.specsMs}</p>
                       </div>
                       <div className="space-y-2" role="radiogroup" aria-label={lang === "en" ? item.profileEn : item.profileMs}>
-                        {opts.map((opt, idx) => {
-                          const isPending = crsPending[item.id] === idx;
+                        {item.displayOrder.map((origIdx, slot) => {
+                          const opt = opts[origIdx];
+                          const isPending = crsPending[item.id] === origIdx;
                           return (
                             <button
-                              key={idx}
+                              key={origIdx}
                               type="button"
                               role="radio"
                               aria-checked={isPending}
-                              onClick={() => setCrsPending((prev) => ({ ...prev, [item.id]: idx }))}
+                              onClick={() => setCrsPending((prev) => ({ ...prev, [item.id]: origIdx }))}
                               className={`tile flex w-full min-h-11 items-start gap-2.5 cursor-pointer px-3.5 py-2.5 text-left text-xs leading-relaxed ${
                                 isPending ? "tile-selected ring-2 ring-brand/40" : ""
                               }`}
@@ -815,7 +829,7 @@ export function SafetyPrinciplesLab({ lang, onScenarioSolved }: SafetyPrinciples
                                     : "border-border bg-muted text-muted-foreground"
                                 }`}
                               >
-                                {String.fromCharCode(65 + idx)}
+                                {String.fromCharCode(65 + slot)}
                               </span>
                               <span className="min-w-0 flex-1">{opt}</span>
                             </button>

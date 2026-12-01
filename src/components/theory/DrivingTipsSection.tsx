@@ -40,8 +40,8 @@ export function DrivingTipsSection({ lang, search }: { lang: Language; search: s
             </h2>
             <p className="mt-1 text-xs sm:text-sm text-muted-foreground max-w-readable">
               {isMs
-                ? "Nasihat praktikal daripada jurulatih dan sumber awam Malaysia. Titik rujukan litar berbeza mengikut kereta — semak bersama jurulatih anda."
-                : "Practical advice gathered from Malaysian instructors and public sources. Yard reference points vary by car — test them with your instructor."}
+                ? "Titik rujukan litar berbeza mengikut kereta — semak bersama jurulatih anda."
+                : "Yard reference points vary by car — test them with your instructor."}
             </p>
           </div>
           <span className="pill pill-neutral type-figure text-xs">

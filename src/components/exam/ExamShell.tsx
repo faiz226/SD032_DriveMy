@@ -24,6 +24,7 @@ import {
 } from "@/components/ui/drawer";
 import { cn } from "@/lib/utils";
 import { resolveQuestionVisual } from "@/lib/questionVisuals";
+import { QuestionDiagram } from "@/components/shared/QuestionDiagram";
 import { SectionTitle } from "@/components/ui/surface";
 import { StartOverDialog } from "@/components/exam/StartOverDialog";
 import { Button } from "@/components/ui/button";
@@ -318,24 +319,6 @@ export function ExamShell({
               </button>
             )}
 
-            <h1
-              id="exam-question"
-              ref={questionHeadingRef}
-              tabIndex={-1}
-              className="font-heading text-pretty text-[1.375rem] font-extrabold leading-snug tracking-[-0.015em] focus:outline-none sm:text-[1.625rem]"
-            >
-              {language === "en"
-                ? question.question_en || question.question_ms
-                : question.question_ms || question.question_en}
-            </h1>
-            <SpeechControl key={`${question.id}-${language}`} text={[(language === "en" ? question.question_en || question.question_ms : question.question_ms || question.question_en), ...optionsEn.map((option, index) => `${String.fromCharCode(65 + index)}. ${language === "ms" ? optionsMs[index] || option : option || optionsMs[index]}`)].filter(Boolean).join(". ")} />
-            {language === "en" && !question.question_en && (
-              <p className="mt-2 text-sm italic text-muted-foreground">(English translation unavailable)</p>
-            )}
-            {language === "ms" && !question.question_ms && (
-              <p className="mt-2 text-sm italic text-muted-foreground">(Terjemahan BM tidak tersedia)</p>
-            )}
-
             {(() => {
               const zoomLabel = language === "ms" ? "Tekan untuk zum" : "Tap to zoom";
               if (question.image_url) {
@@ -344,7 +327,7 @@ export function ExamShell({
                     type="button"
                     onClick={() => setZoomMedia({ src: question.image_url!, alt: language === "ms" ? "Gambar soalan" : "Question visual" })}
                     aria-label={language === "ms" ? "Zum gambar soalan" : "Zoom question image"}
-                    className="group relative mt-5 flex w-full cursor-zoom-in flex-col items-center justify-center overflow-hidden rounded-xl border border-border bg-muted/30 p-4 transition-colors hover:border-foreground/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    className="group relative mb-5 flex w-full cursor-zoom-in flex-col items-center justify-center overflow-hidden rounded-xl border border-border bg-muted/30 p-4 transition-colors hover:border-foreground/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                   >
                     <SignImage src={question.image_url} alt="" variant="quiz" className="max-w-full sm:max-h-56" />
                     <span className="mt-2 inline-flex items-center gap-1 rounded-full border border-border/80 bg-card/90 px-2.5 py-0.5 text-[11px] font-medium text-muted-foreground group-hover:text-foreground">
@@ -356,13 +339,24 @@ export function ExamShell({
               }
               const fallbackVisual = resolveQuestionVisual(question);
               if (!fallbackVisual) return null;
+              if (fallbackVisual.kind === "diagram" && fallbackVisual.diagramId) {
+                return (
+                  <figure className="mb-5 overflow-hidden rounded-xl border border-border bg-muted/30">
+                    <QuestionDiagram id={fallbackVisual.diagramId} lang={language === "ms" ? "ms" : "en"} className="border-0 rounded-none" />
+                    <figcaption className="border-t border-border/70 bg-card/70 px-3.5 py-2 text-xs font-medium text-muted-foreground">
+                      {language === "ms" ? fallbackVisual.captionMs : fallbackVisual.captionEn}
+                    </figcaption>
+                  </figure>
+                );
+              }
+              if (!fallbackVisual.src) return null;
               const altText = language === "ms" ? fallbackVisual.altMs : fallbackVisual.altEn;
               const captionText = language === "ms" ? fallbackVisual.captionMs : fallbackVisual.captionEn;
               return (
-                <figure className="mt-5 overflow-hidden rounded-xl border border-border bg-muted/30">
+                <figure className="mb-5 overflow-hidden rounded-xl border border-border bg-muted/30">
                   <button
                     type="button"
-                    onClick={() => setZoomMedia({ src: fallbackVisual.src, alt: altText, caption: captionText })}
+                    onClick={() => setZoomMedia({ src: fallbackVisual.src!, alt: altText, caption: captionText })}
                     aria-label={`${zoomLabel}: ${altText}`}
                     className="group relative flex w-full cursor-zoom-in flex-col items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
                   >
@@ -388,6 +382,24 @@ export function ExamShell({
                 </figure>
               );
             })()}
+
+            <h1
+              id="exam-question"
+              ref={questionHeadingRef}
+              tabIndex={-1}
+              className="font-heading text-pretty text-[1.375rem] font-extrabold leading-snug tracking-[-0.015em] focus:outline-none sm:text-[1.625rem]"
+            >
+              {language === "en"
+                ? question.question_en || question.question_ms
+                : question.question_ms || question.question_en}
+            </h1>
+            <SpeechControl key={`${question.id}-${language}`} text={[(language === "en" ? question.question_en || question.question_ms : question.question_ms || question.question_en), ...optionsEn.map((option, index) => `${String.fromCharCode(65 + index)}. ${language === "ms" ? optionsMs[index] || option : option || optionsMs[index]}`)].filter(Boolean).join(". ")} />
+            {language === "en" && !question.question_en && (
+              <p className="mt-2 text-sm italic text-muted-foreground">(English translation unavailable)</p>
+            )}
+            {language === "ms" && !question.question_ms && (
+              <p className="mt-2 text-sm italic text-muted-foreground">(Terjemahan BM tidak tersedia)</p>
+            )}
 
             <div
               className="mt-7 space-y-3"
