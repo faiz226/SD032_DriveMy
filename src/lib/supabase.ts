@@ -15,7 +15,7 @@ if (!supabaseUrl || !supabaseKey) {
 }
 
 const base = new URL(supabaseUrl.endsWith("/") ? supabaseUrl : `${supabaseUrl}/`);
-const headers = { "X-Client-Info": "supabase-js-web/2.106.2" };
+const headers = { "X-Client-Info": "supabase-js-web/2.119.2" };
 
 const auth = new AuthClient({
   url: new URL("auth/v1", base).href,
