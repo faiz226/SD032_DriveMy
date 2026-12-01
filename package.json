@@ -112,6 +112,7 @@
     "glob": "^14.0.2",
     "filelist": {
       "minimatch": "^5.1.9"
-    }
+    },
+    "cross-spawn": "^7.1.0"
   }
 }
