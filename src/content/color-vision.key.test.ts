@@ -40,14 +40,32 @@ describe("every boundary of the score", () => {
     expect(scoreTest(normalAnswers())).toMatchObject({ outcome: "clear", normal: 25, differ: 0 });
   });
 
-  it.each(Array.from({ length: 24 }, (_, i) => i + 1))("with %i plates read differently it asks for a check and counts them exactly", differing => {
+  it.each(Array.from({ length: 24 }, (_, i) => i + 1))("with %i plates read differently it counts them exactly and applies the manual's thresholds", differing => {
     const answers = normalAnswers();
     // make the first `differing` plates after plate 1 read differently (a wrong number on every plate)
     for (const p of PLATES.slice(1, 1 + differing)) answers[p.n] = "99";
     const result = scoreTest(answers);
-    expect(result.outcome).toBe("check");
     expect(result.differ).toBe(differing);
     expect(result.normal).toBe(25 - differing);
+    const screening = 21 - Math.min(differing, 20);
+    expect(result.screening).toBe(screening);
+    expect(result.outcome).toBe(screening >= 17 ? "clear" : screening <= 13 ? "check" : "inconclusive");
+  });
+
+  it.each([
+    [17, "clear"], [16, "inconclusive"], [14, "inconclusive"], [13, "check"],
+  ] as const)("%i of the first 21 plates read normally is %s", (screening, outcome) => {
+    const answers = normalAnswers();
+    for (const p of PLATES.slice(21 - (21 - screening), 21)) answers[p.n] = "99"; // the last plates of the 21 read wrong
+    const result = scoreTest(answers);
+    expect(result.screening).toBe(screening);
+    expect(result.outcome).toBe(outcome);
+  });
+
+  it("ignores plates 22 to 25 for the outcome: they only split protan from deutan", () => {
+    const answers = normalAnswers();
+    for (const n of [22, 23, 24, 25]) answers[n] = "99";
+    expect(scoreTest(answers)).toMatchObject({ outcome: "clear", screening: 21, differ: 4 });
   });
 
   it("is invalid whenever plate 1 is not 12, whatever the other plates say", () => {
@@ -68,20 +86,23 @@ describe("every boundary of the score", () => {
 });
 
 describe("the result messages state the score they show", () => {
-  it.each(["en", "ms"] as const)("%s: the check title carries the differing count and the body the red-green count", lang => {
-    const answers = normalAnswers();
-    answers[2] = "3";   // red-green reading
-    answers[3] = "99";  // a different wrong answer
-    answers[10] = "";   // no number on a plate everyone with normal vision reads
-    const result = scoreTest(answers);
-    expect(result).toMatchObject({ outcome: "check", differ: 3, redGreen: 2 });
-    expect(translate("color.result.check.title", lang, { count: result.differ })).toContain("3");
-    expect(translate("color.result.check.title", lang, { count: result.differ })).toContain("24");
-    expect(translate("color.result.check.body", lang, { redGreen: result.redGreen })).toContain("2");
+  it.each(["en", "ms"] as const)("%s: every outcome's body carries the score out of 21", lang => {
+    for (const key of ["clear", "inconclusive", "check"] as const) {
+      const body = translate(`color.result.${key}.body` as const, lang, { count: 15 });
+      expect(body).toContain("15");
+      expect(body).toContain("21");
+    }
   });
 
-  it("the clear message says all 25 plates, and the plate count is 25", () => {
+  it.each(["en", "ms"] as const)("%s: the bodies name the thresholds they apply", lang => {
+    expect(translate("color.result.clear.body", lang, { count: 18 })).toContain("17");
+    expect(translate("color.result.inconclusive.body", lang, { count: 15 })).toMatch(/14.*16/);
+    expect(translate("color.result.check.body", lang, { count: 10 })).toContain("13");
+  });
+
+  it("keeps the 'not a diagnosis' advice in both languages", () => {
+    expect(translate("color.result.check.advice", "en")).toMatch(/not a diagnosis/i);
+    expect(translate("color.result.check.advice", "ms")).toMatch(/bukan diagnosis/i);
     expect(PLATES).toHaveLength(25);
-    expect(translate("color.result.clear.body", "en")).toContain("25");
   });
 });
