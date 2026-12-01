@@ -270,12 +270,15 @@
     z-index: -1;
     background: var(--sky);
     pointer-events: none;
+    contain: strict;
+    transform: translateZ(0);
+    will-change: transform;
   }
 
   /* Kuala Lumpur behind the page, traced from a reference silhouette in three depths (lighter is further away, as in
      haze): the KL Tower, the Petronas Towers and skybridge, the bridge, the arch, the mosque and the towers between.
-     Kept low and dim so text stays clear of it. At night the near buildings carry lit windows, which only twinkle when
-     motion is allowed. */
+     Kept low and dim so text stays clear of it. Pre-rasterized to WebP and layer-promoted so backdrop-filter bars
+     never re-rasterize the vector paths during GPU animations. */
   body::after {
     content: "";
     position: fixed;
@@ -284,11 +287,14 @@
     height: min(58dvh, 40vw);
     z-index: -1;
     pointer-events: none;
-    background: url("./assets/skyline/kl-day.svg") center bottom / auto 100% no-repeat;
+    background: url("./assets/skyline/kl-day.webp") center bottom / auto 100% no-repeat;
     opacity: 0.7;
+    contain: strict;
+    transform: translateZ(0);
+    will-change: transform;
   }
   .dark body::after {
-    background: url("./assets/skyline/kl-night.svg") center bottom / auto 100% no-repeat;
+    background: url("./assets/skyline/kl-night.webp") center bottom / auto 100% no-repeat;
     opacity: 0.72;
   }
 
@@ -882,6 +888,9 @@
     animation: none !important;
     transform: none !important;
   }
+  html[data-reduce-motion="true"] .desktop-sidebar-motion {
+    transition: none !important;
+  }
   html[data-reduce-motion="true"] .glass-lens-halo {
     animation: none !important;
     opacity: 0 !important;
@@ -1052,8 +1061,11 @@
     100% { opacity: 0; transform: translate(-34px, -14px) scale(2); }
   }
 
-  /* Crisp 180ms opacity arrival: never transforms the full page under floating glass bars (cuts 4x CPU re-blur cost & honors <=400ms motion budget). */
+  /* Crisp 180ms opacity arrival on desktop; disabled on mobile so tab switches never re-blur full-viewport glass bars at 4x CPU. */
   .page-enter { animation: page-enter 180ms var(--ease-out) backwards; }
+  @media (max-width: 767px) {
+    .page-enter { animation: none; }
+  }
   @keyframes page-enter {
     from { opacity: 0; }
     to   { opacity: 1; }
@@ -1114,6 +1126,9 @@
     .glass-lens-halo {
       opacity: 0 !important;
     }
+    .desktop-sidebar-motion {
+      transition: none !important;
+    }
   }
   html[data-reduce-motion="true"] .vms-beacon,
   html[data-reduce-motion="true"] .vms-chevron,
@@ -1126,6 +1141,9 @@
   html[data-reduce-motion="true"] .cone-confetti-piece {
     animation: none !important;
     transform: none !important;
+  }
+  html[data-reduce-motion="true"] .desktop-sidebar-motion {
+    transition: none !important;
   }
   html[data-reduce-motion="true"] .header-myvi-drive,
   html[data-reduce-motion="true"] .cone-confetti-piece,

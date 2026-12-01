@@ -174,9 +174,10 @@ interface SidebarProps {
   isMobile?: boolean;
   collapsed?: boolean;
   onToggleCollapse?: () => void;
+  hideToggleButton?: boolean;
 }
 
-function Sidebar({ onClose, isMobile = false, collapsed = false, onToggleCollapse }: SidebarProps) {
+function Sidebar({ onClose, isMobile = false, collapsed = false, onToggleCollapse, hideToggleButton = false }: SidebarProps) {
   const { t, language, setLanguage } = useLanguage();
   const { isDark, setTheme } = useTheme();
   const { signOut, user } = useAuthStore();
@@ -206,17 +207,23 @@ function Sidebar({ onClose, isMobile = false, collapsed = false, onToggleCollaps
     <div
       className={cn(
         "flex h-full w-full flex-col overflow-hidden",
-        !isMobile && "glass-bar rounded-[24px] will-change-transform"
+        !isMobile && "relative isolate rounded-[24px]"
       )}
     >
+      {!isMobile && (
+        <span
+          aria-hidden="true"
+          className="glass-bar pointer-events-none absolute inset-0 -z-10 rounded-[24px] [contain:strict]"
+        />
+      )}
       <div
         className={cn(
           "flex shrink-0 border-b border-foreground/10 dark:border-white/10",
           isMobile
             ? "h-[calc(4rem_+_env(safe-area-inset-top))] items-center justify-between px-4 pt-[env(safe-area-inset-top)]"
             : collapsed
-              ? "flex-col items-center gap-2 py-3 px-2"
-              : "h-16 items-center justify-between px-4"
+              ? "flex-col items-center gap-2 py-3 px-2 pt-14"
+              : "h-16 items-center justify-between px-4 pr-12"
         )}
       >
         {!collapsed ? (
@@ -229,7 +236,7 @@ function Sidebar({ onClose, isMobile = false, collapsed = false, onToggleCollaps
         )}
 
         <div className="flex items-center gap-1">
-          {!isMobile && onToggleCollapse && (
+          {!isMobile && onToggleCollapse && !hideToggleButton && (
             <button
               type="button"
               onClick={onToggleCollapse}
@@ -368,7 +375,91 @@ function Sidebar({ onClose, isMobile = false, collapsed = false, onToggleCollaps
   );
 }
 
+const MemoSidebar = memo(Sidebar);
+
+// ─── Desktop sidebar rail & GPU content shift ────────────────────────────────
+
+function DesktopSidebarRail({ behindSimulator }: { behindSimulator?: true }) {
+  const { t } = useLanguage();
+  const sidebarCollapsed = useUIStore((s) => s.sidebarCollapsed);
+  const toggleSidebar = useUIStore((s) => s.toggleSidebar);
+
+  return (
+    <aside
+      className="hidden md:block fixed inset-y-3 left-3 z-30 w-[16rem] pointer-events-none"
+      aria-label="Main navigation"
+      inert={behindSimulator}
+    >
+      <button
+        type="button"
+        onClick={() => {
+          window.setTimeout(() => {
+            startTransition(() => toggleSidebar());
+          }, 0);
+        }}
+        aria-label={sidebarCollapsed ? t("a11y.expandSidebar") : t("a11y.collapseSidebar")}
+        aria-expanded={!sidebarCollapsed}
+        className={cn(
+          "desktop-sidebar-motion glass-control glass-muted pointer-events-auto absolute top-2.5 left-2.5 z-30 inline-flex h-11 w-11 items-center justify-center rounded-full hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring transition-transform [transition-duration:220ms] [transition-timing-function:var(--ease-spring)] motion-reduce:transition-none will-change-transform",
+          sidebarCollapsed ? "translate-x-0" : "translate-x-[11.75rem]"
+        )}
+      >
+        <CaretLeft
+          className={cn(
+            "desktop-sidebar-motion h-5 w-5 transition-transform [transition-duration:220ms] [transition-timing-function:var(--ease-spring)] motion-reduce:transition-none",
+            sidebarCollapsed && "rotate-180"
+          )}
+          aria-hidden
+        />
+      </button>
+
+      <div
+        aria-hidden={sidebarCollapsed || undefined}
+        inert={sidebarCollapsed || undefined}
+        className={cn(
+          "desktop-sidebar-motion absolute inset-0 transition-[opacity,transform] [transition-duration:220ms] [transition-timing-function:var(--ease-spring)] motion-reduce:transition-none will-change-transform",
+          sidebarCollapsed ? "opacity-0 -translate-x-3 pointer-events-none" : "opacity-100 translate-x-0 pointer-events-auto"
+        )}
+      >
+        <MemoSidebar collapsed={false} hideToggleButton />
+      </div>
+
+      <div
+        aria-hidden={!sidebarCollapsed || undefined}
+        inert={!sidebarCollapsed || undefined}
+        className={cn(
+          "desktop-sidebar-motion absolute inset-y-0 left-0 w-[4.25rem] transition-[opacity,transform] [transition-duration:220ms] [transition-timing-function:var(--ease-spring)] motion-reduce:transition-none will-change-transform",
+          sidebarCollapsed ? "opacity-100 translate-x-0 pointer-events-auto" : "opacity-0 -translate-x-2 pointer-events-none"
+        )}
+      >
+        <MemoSidebar collapsed hideToggleButton />
+      </div>
+    </aside>
+  );
+}
+
+function DesktopContentShift({ showSidebar, children }: { showSidebar: boolean; children: React.ReactNode }) {
+  const sidebarCollapsed = useUIStore((s) => s.sidebarCollapsed);
+  return (
+    <div
+      className={cn(
+        "desktop-sidebar-motion min-h-full transition-transform [transition-duration:240ms] [transition-timing-function:var(--ease-spring)] motion-reduce:transition-none",
+        showSidebar && sidebarCollapsed && "md:-translate-x-[5.875rem]"
+      )}
+    >
+      {children}
+    </div>
+  );
+}
+
 // ─── Mobile bottom nav bar ────────────────────────────────────────────────────
+
+const PRELOAD_MOBILE_TAB: Record<string, () => Promise<unknown>> = {
+  [ROUTES.DASHBOARD]: () => import("@/pages/DashboardPage"),
+  [ROUTES.THEORY]: () => import("@/pages/TheoryPage"),
+  [ROUTES.QUIZ]: () => import("@/pages/QuizPage"),
+  [ROUTES.MOCK_TEST]: () => import("@/pages/MockTestPage"),
+};
 
 function MobileBottomNav() {
   const { t } = useLanguage();
@@ -399,6 +490,14 @@ function MobileBottomNav() {
       cancelAnimationFrame(raf);
     };
   }, [moreOpen]);
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      void PRELOAD_MOBILE_TAB[ROUTES.QUIZ]?.();
+      void PRELOAD_MOBILE_TAB[ROUTES.MOCK_TEST]?.();
+    }, 50);
+    return () => window.clearTimeout(timer);
+  }, []);
 
   const effectivePath = pendingHref ?? location.pathname;
   const moreActive = MORE_ITEMS.some((item) => effectivePath.startsWith(item.href));
@@ -534,7 +633,7 @@ function MobileBottomNav() {
   const tabClass = (active: boolean) =>
     cn(
       "glass-control glass-tab-item relative z-10 flex min-w-0 flex-col items-center justify-center gap-0.5 no-underline select-none",
-      "min-h-[50px] rounded-full px-1 py-1.5 text-[11px] font-bold leading-none transition-[color,transform] duration-200 ease-spring",
+      "min-h-[50px] rounded-full px-1 py-1.5 text-[11px] font-bold leading-none transition-transform [transition-duration:200ms] ease-spring motion-reduce:transition-none",
       "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
       active ? "glass-ink scale-[1.05]" : "glass-muted hover:text-foreground"
     );
@@ -546,9 +645,13 @@ function MobileBottomNav() {
       onPointerUp={(e) => finishScrub(e, true)}
       onPointerCancel={(e) => finishScrub(e, false)}
       onClickCapture={handleClickCapture}
-      className="glass-bar fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-30 grid md:hidden grid-cols-5 items-center overflow-visible rounded-full p-1.5 touch-pan-y"
+      className="fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-30 grid md:hidden grid-cols-5 items-center overflow-visible rounded-full p-1.5 touch-pan-y isolate"
       aria-label="Mobile navigation"
     >
+      <span
+        aria-hidden="true"
+        className="glass-bar pointer-events-none absolute inset-0 -z-10 rounded-full [contain:strict]"
+      />
       {/* App Store sliding, lifting, stretching glass lens (aqzq1X_EuFY):
           slides via soft spring translate3d, expands past top/bottom rims while gliding or scrubbing,
           and settles softly back inside the bar. */}
@@ -575,6 +678,9 @@ function MobileBottomNav() {
           to={item.href}
           end={item.end}
           draggable={false}
+          onPointerDown={() => {
+            void PRELOAD_MOBILE_TAB[item.href]?.();
+          }}
           onClick={(e) => {
             if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
             if (item.end ? location.pathname === item.href : location.pathname.startsWith(item.href)) return;
@@ -686,7 +792,10 @@ function MobileBottomNav() {
                     <li key={item.href}>
                       <NavLink
                         to={item.href}
-                        onClick={(e) => {
+                        onPointerDown={() => {
+            void PRELOAD_MOBILE_TAB[item.href]?.();
+          }}
+          onClick={(e) => {
                           if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
                           e.preventDefault();
                           setMoreOpen(false);
@@ -765,8 +874,6 @@ export function AppLayout({ showSidebar: showSidebarProp = true }: AppLayoutProp
   const [myviRunKey, setMyviRunKey] = useState(0);
   const logoTapsRef = useRef<{ count: number; last: number }>({ count: 0, last: 0 });
   const mobileMenuId = useId();
-  const sidebarCollapsed = useUIStore((s) => s.sidebarCollapsed);
-  const toggleSidebar = useUIStore((s) => s.toggleSidebar);
   const examMode = useUIStore((s) => s.examMode);
   const reduceMotion = useUIStore((s) => s.reduceMotion);
   const location = useLocation();
@@ -843,25 +950,7 @@ export function AppLayout({ showSidebar: showSidebarProp = true }: AppLayoutProp
           {t("a11y.skipToContent")}
         </a>
 
-        {showSidebar && (
-          <aside
-            className={cn(
-              "hidden md:flex flex-col flex-shrink-0 p-3 z-30 overflow-visible [contain:layout_style]",
-              sidebarCollapsed ? "w-[5.75rem]" : "w-[17.5rem]"
-            )}
-            aria-label="Main navigation"
-            inert={behindSimulator}
-          >
-            <Sidebar
-              collapsed={sidebarCollapsed}
-              onToggleCollapse={() => {
-                window.setTimeout(() => {
-                  startTransition(() => toggleSidebar());
-                }, 0);
-              }}
-            />
-          </aside>
-        )}
+        {showSidebar && <DesktopSidebarRail behindSimulator={behindSimulator} />}
 
         {showSidebar && mobileOpen && (
           <Dialog.Root open={mobileOpen} onOpenChange={setMobileOpen}>
@@ -956,12 +1045,14 @@ export function AppLayout({ showSidebar: showSidebarProp = true }: AppLayoutProp
             }}
             className={cn(
               "scroll-stable flex-1 overflow-y-auto canvas-subtle",
-              showSidebar && "pt-[calc(4.75rem+env(safe-area-inset-top))] md:pt-0 pb-28 md:pb-0"
+              showSidebar && "pt-[calc(4.75rem+env(safe-area-inset-top))] md:pt-0 pb-28 md:pb-0 md:pl-[17.5rem]"
             )}
             tabIndex={-1}
           >
-            <OfflineBanner />
-            <RouteContent routeKey={location.pathname} />
+            <DesktopContentShift showSidebar={showSidebar}>
+              <OfflineBanner />
+              <RouteContent routeKey={location.pathname} />
+            </DesktopContentShift>
           </main>
 
           {showSidebar && <div inert={behindSimulator}><MobileBottomNav /></div>}
