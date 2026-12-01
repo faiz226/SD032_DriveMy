@@ -2,12 +2,12 @@
 // rules report for the station (its `detail`). A step is done when its condition holds; the page keeps the highest
 // step reached, so a step never comes back. Stations whose steps repeat on every bend or have no signal of their own
 // follow the learner's progress through the station instead. The last step ends when the station does.
-import type { StationId } from '../contracts';
+import type { Gear, StationId } from '../contracts';
 
 export interface Signals {
   /** km/h, positive forward. */
   speed: number;
-  gear: 'D' | 'R';
+  gear: Gear;
   handbrake: boolean;
   /** The steering input: +1 full left, -1 full right. */
   wheel: number;
@@ -36,12 +36,19 @@ const STEPS: Partial<Record<StationId, Done[]>> = {
   'ramp-test': [(s) => s.moved && Number(s.detail.gapM ?? Infinity) < 15, (s) => Number(s.detail.heldS ?? 0) > 0, held, PULLED_AWAY],
 };
 
-/** `done` steps are behind the learner; this is how many are, now. Never fewer than before, never past the last step. */
+/** Every station's first step (the owner, 1 Dec: every start is in P, handbrake on): out of P, handbrake off. */
+const READY: Done = (s) => s.gear !== 'P' && !s.handbrake;
+
+/**
+ * `done` steps are behind the learner; this is how many are, now. Never fewer than before, never past the last step.
+ * Step 1 is getting ready (READY); the station's own steps follow it.
+ */
 export function advance(id: StationId, count: number, done: number, s: Signals): number {
   const last = count - 1;
+  if (done === 0 && !READY(s)) return 0;
   const rules = STEPS[id];
-  if (!rules) return Math.max(done, Math.min(last, Math.floor(s.along * count)));
-  let n = done;
-  while (n < last && rules[n]?.(s)) n += 1;
+  if (!rules) return Math.max(done, 1, Math.min(last, 1 + Math.floor(s.along * (count - 1))));
+  let n = Math.max(done, 1);
+  while (n < last && rules[n - 1]?.(s)) n += 1;
   return n;
 }

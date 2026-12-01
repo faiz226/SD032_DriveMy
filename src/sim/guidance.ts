@@ -163,9 +163,13 @@ export function guideSpot(c: CircuitData, pose: { at: Vec2; heading: number }, l
 // route, a station's practice only its own stretch, and free drive has none.
 
 export type Level = { mode: 'assessment' } | { mode: 'practice'; station: string } | null;
+
+/** The level a run is: free drive has none. */
+export const levelFor = (mode: 'assessment' | 'practice' | 'free', station: string): Level =>
+  mode === 'free' ? null : mode === 'practice' ? { mode: 'practice', station } : { mode: 'assessment' };
 export interface WallSpec { a: Vec2; b: Vec2; note: string }
 
-export const WALL = { past: 2.2, clear: 1.8, minLong: 2, onRoute: 3, near: 15, behind: 3.5, exitRun: 10 } as const;
+export const WALL = { past: 2.2, clear: 1.8, minLong: 2, onRoute: 3, near: 15, behind: 3.5, exitRun: 10, endPast: 1.5 } as const;
 
 /** The stretch of route a level drives, in metres along it. */
 export function levelStretch(c: CircuitData, level: Exclude<Level, null>): [number, number] {
@@ -209,7 +213,20 @@ export function planWalls(c: CircuitData, level: Level): WallSpec[] {
   if (level.mode === 'assessment') {
     walls.push({ a: [28.5, 56], b: [28.5, 66], note: 'behind the spawn: no driving back out of the course' });
     walls.push({ a: [9.6, 54.5], b: [16.6, 54.5], note: 'past the exit road: the course ends here' });
+    // the yard's traffic drives these lanes: they stay open (the owner, 1 Dec: walls blocked the road, the cars ran
+    // into them). The assessment needs its traffic, the roundabout cars above all.
+    return walls.filter((w) => !(c.traffic?.loops ?? []).some((loop) => crosses(w, loop.points)));
   } else {
+    // the end of the station's stretch, across the road: a practice stays inside its own station
+    const list = samples(c);
+    const endAt = list.find((q) => q[0] >= hi + WALL.endPast);
+    if (!endAt) walls.push({ a: [9.6, 54.5], b: [16.6, 54.5], note: 'past the exit road: the course ends here' });   // the last station runs to the course's end
+    else {
+    const eh = rad(endAt[3]);
+    const el: Vec2 = [-Math.sin(eh), Math.cos(eh)];
+    const eHalf = endAt[4] / 2 + 0.4;
+    walls.push({ a: [+(endAt[1] + el[0] * eHalf).toFixed(2), +(endAt[2] + el[1] * eHalf).toFixed(2)], b: [+(endAt[1] - el[0] * eHalf).toFixed(2), +(endAt[2] - el[1] * eHalf).toFixed(2)], note: `past the ${level.station} exit` });
+    }
     // behind the station's start, across the road: no reversing back out the way the car came
     const st = c.stations.find((g) => g.id === level.station)!;
     const h = rad(st.start.heading_deg);
@@ -221,4 +238,38 @@ export function planWalls(c: CircuitData, level: Level): WallSpec[] {
     walls.push({ a: ends[0], b: ends[1], note: `behind the ${level.station} start` });
   }
   return walls;
+}
+
+/** Whether a wall cuts a polyline (a traffic loop). */
+export function crosses(w: WallSpec, line: Vec2[]): boolean {
+  const o = (p: Vec2, q: Vec2, r: Vec2) => Math.sign((q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0]));
+  for (let i = 1; i < line.length; i++) {
+    const [c0, d0] = [line[i - 1], line[i]];
+    if (o(w.a, w.b, c0) !== o(w.a, w.b, d0) && o(c0, d0, w.a) !== o(c0, d0, w.b)) return true;
+  }
+  return false;
+}
+
+/** The traffic loops that run in a level: none may drive through its walls, so a practice leaves out any that would. */
+export function levelLoops(c: CircuitData, level: Level) {
+  const loops = c.traffic?.loops ?? [];
+  const walls = planWalls(c, level);
+  return loops.filter((loop) => !walls.some((w) => crosses(w, loop.points)));
+}
+
+/** Where the "where next" marker floats: over the route at the station's start (ui/scene.tsx draws it there). */
+export function entryOf(c: CircuitData, station: string): Vec2 | null {
+  const st = c.stations.find((g) => g.id === station);
+  if (!st) return null;
+  const q = samples(c).find((s) => s[0] >= st.s_from) ?? samples(c)[0];
+  return [q[1], q[2]];
+}
+
+/** 1 when the chevrons are well clear of the next station's marker, falling to 0 as they come within MARKER_CLEAR of it. */
+export const MARKER_CLEAR = { gone: 8, full: 14 } as const;
+export function markerClear(c: CircuitData, at: Vec2, station: string): number {
+  const e = entryOf(c, station);
+  if (!e) return 1;
+  const d = Math.hypot(at[0] - e[0], at[1] - e[1]);
+  return Math.max(0, Math.min(1, (d - MARKER_CLEAR.gone) / (MARKER_CLEAR.full - MARKER_CLEAR.gone)));
 }

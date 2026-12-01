@@ -5,7 +5,7 @@
 // at the wheelbase centre, at wheel-centre height. The circuit frame is x = X, y = -Z, height = Y,
 // and the circuit heading equals the yaw about +Y.
 import type { Collider, DynamicRayCastVehicleController, RigidBody, World } from '@dimforge/rapier3d-compat';
-import type { CircuitData, SimEvent, Vec2, VehicleSample, WheelSample } from '../contracts';
+import type { CircuitData, Gear, SimEvent, Vec2, VehicleSample, WheelSample } from '../contracts';
 import { kerbContact, slopeAt } from '../geom';
 import { type DriveInput, type DriveParams, G, SWIFT_DRIVE, ackermann, brakes, engineForce, holds, steerToward } from './drive';
 
@@ -17,7 +17,7 @@ export interface Controls {
   throttle: number;
   brake: number;
   handbrake: boolean;
-  gear: 'D' | 'R';
+  gear: Gear;
   wheel: number;
 }
 

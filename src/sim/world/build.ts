@@ -56,6 +56,10 @@ const BOX_YELLOW: [number, number, number] = [0.95, 0.66, 0.05];    // 3.0: JKR'
 export const RED: [number, number, number] = [0.82, 0.12, 0.12];
 const DASH_M = 1;              // kerb paint: 1 m white, 1 m black
 const DOUBLE_LINE_M = 0.1;     // each line of a double centre line
+/** The map's widths: a line has to be a few pixels wide from the top-down camera to stay still. */
+const MAP_LINE_M = { centre: 0.4, edge: 0.3 };
+/** The three.js layer only the top-down camera sees. */
+export const MAP_LAYER = 1;
 
 /** A polyline moved `d` metres to its left (negative: right), mitred at the corners so the two lines stay parallel. */
 export function offsetLine(line: Vec2[], d: number): Vec2[] {
@@ -274,11 +278,15 @@ export function buildWorld(c: CircuitData): WorldBuild {
 
   // ---------------------------------------------------------------- paint: the stop band, the two boxes, the finish
   const paint = new Mesher();
-  const strip = (a: Vec2, b: Vec2, width: number, colour: RGB) => {
+  // the top-down map's own paint: the centre and edge lines as solid bands, drawn only for the map's camera (layer
+  // MAP_LAYER). From up there the real lines are under a pixel wide and shimmered as the camera followed the car
+  // (the owner, 1 Dec: "the divider glitches")
+  const mapPaint = new Mesher();
+  const strip = (a: Vec2, b: Vec2, width: number, colour: RGB, into = paint, lift = PAINT_LIFT) => {
     const len = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
     const nx = (-(b[1] - a[1]) / len) * (width / 2);
     const ny = ((b[0] - a[0]) / len) * (width / 2);
-    paint.quad(at([a[0] - nx, a[1] - ny], PAINT_LIFT), at([b[0] - nx, b[1] - ny], PAINT_LIFT), at([b[0] + nx, b[1] + ny], PAINT_LIFT), at([a[0] + nx, a[1] + ny], PAINT_LIFT), colour);
+    into.quad(at([a[0] - nx, a[1] - ny], lift), at([b[0] - nx, b[1] - ny], lift), at([b[0] + nx, b[1] + ny], lift), at([a[0] + nx, a[1] + ny], lift), colour);
   };
   const station = (id: string) => c.stations.find((g) => g.id === id) as StationGeometry;
   const hill = c.slopes.find((s) => s.id === 'hill');
@@ -356,6 +364,7 @@ export function buildWorld(c: CircuitData): WorldBuild {
   const marks = c.markings;
   for (const line of marks?.centre_lines ?? []) {
     if (marks!.double) {
+      for (let i = 1; i < line.length; i++) strip(line[i - 1], line[i], MAP_LINE_M.centre, WHITE, mapPaint, PAINT_LIFT * 2);
       for (const side of [1, -1]) {
         const off = offsetLine(line, (side * (marks!.width - DOUBLE_LINE_M)) / 2);
         for (let i = 1; i < off.length; i++) strip(off[i - 1], off[i], DOUBLE_LINE_M, WHITE);
@@ -382,7 +391,10 @@ export function buildWorld(c: CircuitData): WorldBuild {
   }
 
   // edge lines (4.1.6), stop lines (4.2.2), give-way lines (4.2.3)
-  for (const line of marks?.edge_lines ?? []) for (let i = 1; i < line.length; i++) strip(line[i - 1], line[i], EDGE_M, WHITE);
+  for (const line of marks?.edge_lines ?? []) for (let i = 1; i < line.length; i++) {
+    strip(line[i - 1], line[i], EDGE_M, WHITE);
+    strip(line[i - 1], line[i], MAP_LINE_M.edge, WHITE, mapPaint, PAINT_LIFT * 2);
+  }
   for (const [a, b] of marks?.stop_lines ?? []) strip(a, b, STOP_M, WHITE);
   for (const [a, b] of marks?.give_way ?? []) dashed(a, b, GIVE_WAY.width, GIVE_WAY.dash, GIVE_WAY.gap, WHITE);
   // a give-way triangle (Fig 12) before each give-way line: an outline, its base 2.75 m before the line, its point at
@@ -692,6 +704,8 @@ export function buildWorld(c: CircuitData): WorldBuild {
   add('concrete', concreteGeo, materials.concrete);
   add('kerbs', kerbGeo, painted());
   add('paint', paint.geometry(), painted({ polygonOffset: true, polygonOffsetFactor: -2, roughness: 0.6 }));
+  add('map-paint', mapPaint.geometry(), painted({ polygonOffset: true, polygonOffsetFactor: -3, roughness: 0.6 }));
+  group.getObjectByName('map-paint')!.layers.set(MAP_LAYER);
   add('things', things.geometry(), painted());
 
   // ---------------------------------------------------------------- markers: every placed thing, by name

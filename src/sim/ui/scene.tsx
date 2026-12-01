@@ -12,16 +12,14 @@ import { rampPoleOpen } from '../core/session';
 import { getWorld } from '../world/build';
 import { RampPole } from '../world/RampPole';
 import { useRun } from './run';
+import { entryOf } from '../guidance';
 
 const REDUCED = typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 const KICK_S = 0.35;
 const MARK = '#F2B705';   // awas: where to go next is progress
 
 /** Where each station starts along the route: the marker floats here until the station arms. */
-const ENTRY = Object.fromEntries(circuit.stations.map((st) => {
-  const q = circuit.route.samples.find((s) => s[0] >= st.s_from) ?? circuit.route.samples[0];
-  return [st.id, [q[1], q[2]] as Vec2];
-})) as Record<StationId, Vec2>;
+const ENTRY = Object.fromEntries(circuit.stations.map((st) => [st.id, entryOf(circuit, st.id)!])) as Record<StationId, Vec2>;
 
 /** The ramp's pole, standing or moved aside by the rules' own state (rampPoleOpen); aside in free drive. */
 export function RampGate({ free }: { free: boolean }) {

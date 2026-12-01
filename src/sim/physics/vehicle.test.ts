@@ -215,3 +215,25 @@ describe('frames', () => {
     expect(nose.y).toBeCloseTo(Math.sin(0.2), 9);   // a positive pitch raises the nose
   });
 });
+
+describe('P, where every start begins (the owner, 1 Dec)', () => {
+  it('holds the car still on level ground and on the 12% hill, even with the throttle down and the handbrake off', () => {
+    for (const slope of [false, true]) {
+      const world = makeWorld(slope);
+      const car = slope ? onHill(world) : onLevel(world);
+      run(world, car, { ...still, gear: 'P', handbrake: true }, 1, slope);
+      const from = along(car);
+      run(world, car, { ...IDLE, gear: 'P', throttle: 1 }, 4, slope);
+      expect(Math.abs(along(car) - from), slope ? 'on the hill' : 'on the level').toBeLessThan(0.05);
+    }
+  });
+
+  it('drives away once the learner selects D and lets the handbrake off', () => {
+    const world = makeWorld(false);
+    const car = onLevel(world);
+    run(world, car, { ...still, gear: 'P', handbrake: true }, 1);
+    const from = along(car);
+    run(world, car, { ...IDLE, gear: 'D', throttle: 0.4 }, 3);
+    expect(along(car) - from).toBeGreaterThan(2);
+  });
+});

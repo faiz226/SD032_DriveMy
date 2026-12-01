@@ -6,7 +6,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import { textureFiles } from '../assets';
 import { circuit } from '../data';
-import { getWorld } from './build';
+import { getWorld, MAP_LAYER } from './build';
 import { addWorldColliders } from './colliders';
 import { planWalls } from '../guidance';
 import { addWallColliders, useLevel, wallMeshes } from './walls';
@@ -209,6 +209,7 @@ export function TopDownCamera({ active, zoom = () => 1, onZoom, follow }: TopDow
   const cam = useRef<THREE.OrthographicCamera>(null);
   const [x0, y0, x1, y1] = circuit.site.bounds;
   const fit = Math.min(size.width / (x1 - x0), size.height / (y1 - y0));
+  useEffect(() => { cam.current?.layers.enable(MAP_LAYER); }, []);   // the map's own wider lines (build.ts)
 
   useEffect(() => {
     if (!active || !onZoom) return;

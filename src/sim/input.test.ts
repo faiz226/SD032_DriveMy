@@ -304,3 +304,27 @@ describe('telling an iPad from a Mac', () => {
     expect(isIPad({ userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/141', platform: 'Win32', maxTouchPoints: 10 })).toBe(false);
   });
 });
+
+describe('every start is in P (the owner, 1 Dec)', () => {
+  it('the car is parked to begin with: P, handbrake on', () => {
+    expect(useDriver.getInitialState()).toMatchObject({ gear: 'P', handbrake: true });
+  });
+
+  it('from P, a press of W selects D and drives, a press of S selects R; the gear key goes P, D, R', () => {
+    renderHook(() => useKeyboardControls());
+    act(() => useDriver.setState({ gear: 'P', handbrake: false }));
+    press('KeyW');
+    expect(car()).toMatchObject({ gear: 'D', throttle: 1 });
+    release('KeyW');
+    act(() => useDriver.setState({ gear: 'P' }));
+    press('KeyS');
+    expect(car().gear).toBe('R');
+    release('KeyS');
+    act(() => useDriver.setState({ gear: 'P' }));
+    press('KeyR');
+    expect(car().gear).toBe('D');
+    release('KeyR');
+    press('KeyR');
+    expect(car().gear).toBe('R');
+  });
+});

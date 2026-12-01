@@ -5,7 +5,7 @@ import { useFrame } from '@react-three/fiber';
 import { useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import { circuit } from '../data';
-import { guideSpot } from '../guidance';
+import { guideSpot, markerClear } from '../guidance';
 import { useRun } from '../ui/run';
 import { getWorld } from './build';
 
@@ -49,7 +49,10 @@ export function DirectionGuide() {
   useFrame(({ clock }, dt) => {
     const g = root.current;
     const pose = useRun.getState().pose;
-    const spot = between && pose ? guideSpot(circuit, pose, idx.current) : null;
+    const raw = between && pose ? guideSpot(circuit, pose, idx.current) : null;
+    // the yellow marker over the next station's entry says where to go there: the chevrons step aside (the owner, 1 Dec)
+    const station = useRun.getState().state.current;
+    const spot = raw && station ? { ...raw, opacity: raw.opacity * markerClear(circuit, raw.at, station) } : raw;
     if (!g || !lean.current) return;
     if (!spot || spot.opacity <= 0) { g.visible = false; placed.current = false; if (spot) idx.current = spot.idx; return; }
     idx.current = spot.idx;
