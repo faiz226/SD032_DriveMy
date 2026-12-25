@@ -44,6 +44,7 @@ const LazySimPageDev = import.meta.env.DEV || import.meta.env.VITE_SIM_PERF === 
 
 // Stores & services
 import { ROUTES }        from "@/lib/constants";
+import { HAZARD_PERCEPTION_ENABLED } from "@/lib/features";
 import { usePageTitle }   from "@/hooks/usePageTitle";
 import { useThemeSync }  from "@/hooks/useTheme";
 import { useLanguage }   from "@/hooks/useLanguage";
@@ -136,6 +137,12 @@ function App() {
                     <Route path={ROUTES.SETTINGS}             element={routed(<LazySettingsPage />)} />
                     {/* The simulator draws full screen over the shell. */}
                     <Route path={ROUTES.SIMULATIONS}          element={routed(<LazySimulationsPage />)} />
+                    {!HAZARD_PERCEPTION_ENABLED && (
+                      <Route
+                        path={`${ROUTES.SIMULATIONS}/hazard`}
+                        element={<Navigate to={ROUTES.SIMULATIONS} replace />}
+                      />
+                    )}
                     <Route path={`${ROUTES.SIMULATIONS}/:id`} element={routed(<LazySimulation3DView />)} />
                   </Route>
 
@@ -145,6 +152,9 @@ function App() {
                       not having one (PDPA 2010 §7, Notice & Choice). */}
                   <Route path={ROUTES.PRIVACY} element={<LazyPrivacyPolicyPage />} />
                   {LazySimPreview && <Route path="/dev/sim" element={routed(<LazySimPreview />)} />}
+                  {!HAZARD_PERCEPTION_ENABLED && LazySimPageDev && (
+                    <Route path="/dev/sim/hazard" element={<Navigate to={ROUTES.SIMULATIONS} replace />} />
+                  )}
                   {LazySimPageDev && <Route path="/dev/sim/:id" element={routed(<LazySimPageDev />)} />}
 
                   {/* ── Fallbacks ─────────────────────────────────────────── */}

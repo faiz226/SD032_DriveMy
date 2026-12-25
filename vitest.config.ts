@@ -1,8 +1,12 @@
 import { defineConfig } from 'vitest/config';
+import { HAZARD_PERCEPTION_ENABLED } from './src/lib/features.ts';
 import react from '@vitejs/plugin-react-swc';
 import path from 'path';
 
 export default defineConfig({
+  define: {
+    __HAZARD_PERCEPTION_ENABLED__: JSON.stringify(HAZARD_PERCEPTION_ENABLED),
+  },
   plugins: [react()],
   test: {
     environment: 'jsdom',

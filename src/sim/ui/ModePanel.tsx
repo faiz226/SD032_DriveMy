@@ -5,6 +5,7 @@ import { motion, useReducedMotion } from 'motion/react';
 import { Button } from '@/components/ui/button';
 import { RoadTip } from '@/components/shared/RoadTip';
 import { useLanguage } from '@/hooks/useLanguage';
+import { HAZARD_PERCEPTION_ENABLED } from '@/lib/features';
 import { REDUCED_TRANSITION, SPRING_SMOOTH } from '@/lib/motion';
 import { cn } from '@/lib/utils';
 import type { Mode, StationId } from '../contracts';
@@ -26,11 +27,13 @@ interface Props {
   /** A free camera over the circuit first: nothing marked. */
   onExplore(): void;
   onExit(): void;
+  /** Open the hazard perception test when HAZARD_PERCEPTION_ENABLED is true. */
+  onHazard?(): void;
   /** The simulator's own settings (Settings.tsx): the same panel the settings button opens while driving. */
   settings: SettingsProps;
 }
 
-export function ModePanel({ mode, drill, ready, onMode, onDrill, onStart, onExplore, onExit, settings }: Props) {
+export function ModePanel({ mode, drill, ready, onMode, onDrill, onStart, onExplore, onExit, onHazard, settings }: Props) {
   const { t, language } = useLanguage();
   const reduced = useReducedMotion() ?? false;
   const names = useKeyNames();
@@ -82,6 +85,22 @@ export function ModePanel({ mode, drill, ready, onMode, onDrill, onStart, onExpl
               </button>
             ))}
           </div>
+          {HAZARD_PERCEPTION_ENABLED && onHazard && (
+            <button
+              type="button"
+              onClick={onHazard}
+              className={cn(choice(false), 'min-h-11 flex w-full flex-col items-start gap-1 p-3 text-left')}
+            >
+              <span className="font-heading text-sm font-extrabold text-foreground sm:text-base">
+                {ms ? 'Ujian persepsi bahaya' : 'Hazard perception test'} →
+              </span>
+              <span className="text-xs leading-snug text-muted-foreground sm:text-[0.8125rem]">
+                {ms
+                  ? '10 klip pendek: ketik apabila bahaya berkembang. Dimarkah seperti ujian UK.'
+                  : '10 short clips: tap when a hazard develops. Scored like the UK test.'}
+              </span>
+            </button>
+          )}
           {mode === 'practice' && (
             <div className="space-y-2">
               <h2 className="font-heading text-sm font-bold text-card-foreground sm:text-base">{t('sim.hud.drills')}</h2>
