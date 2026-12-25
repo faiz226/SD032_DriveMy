@@ -10,7 +10,7 @@ import { create } from "zustand";
 import castConfig from "./cast.config.json";
 import { FUN_VOICE_LINES, type FunVoiceCharacter, type FunVoiceLine, type FunVoiceTrigger } from "./lines";
 
-export type InnerVoiceGender = "male" | "female";
+export type InnerVoicePreference = "male" | "female";
 
 const FUN_VOICES_KEY = "drivemy.sim.funVoices";
 const INNER_VOICE_KEY = "drivemy.sim.innerVoice";
@@ -28,7 +28,7 @@ function readBool(key: string, fallback: boolean): boolean {
   }
 }
 
-function readGender(): InnerVoiceGender {
+function readInnerVoice(): InnerVoicePreference {
   try {
     return localStorage.getItem(INNER_VOICE_KEY) === "female" ? "female" : "male";
   } catch {
@@ -38,19 +38,19 @@ function readGender(): InnerVoiceGender {
 
 export const useFunVoicesPref = create<{
   enabled: boolean;
-  innerGender: InnerVoiceGender;
+  innerVoice: InnerVoicePreference;
   setEnabled(enabled: boolean): void;
-  setInnerGender(innerGender: InnerVoiceGender): void;
+  setInnerVoice(innerVoice: InnerVoicePreference): void;
 }>((set) => ({
   enabled: readBool(FUN_VOICES_KEY, true),
-  innerGender: readGender(),
+  innerVoice: readInnerVoice(),
   setEnabled: (enabled) => {
     try { localStorage.setItem(FUN_VOICES_KEY, enabled ? "on" : "off"); } catch { /* private mode */ }
     set({ enabled });
   },
-  setInnerGender: (innerGender) => {
-    try { localStorage.setItem(INNER_VOICE_KEY, innerGender); } catch { /* private mode */ }
-    set({ innerGender });
+  setInnerVoice: (innerVoice) => {
+    try { localStorage.setItem(INNER_VOICE_KEY, innerVoice); } catch { /* private mode */ }
+    set({ innerVoice });
   },
 }));
 
@@ -79,7 +79,7 @@ export interface FunVoiceContext {
   masterVoiceOn: boolean;
   funVoicesOn: boolean;
   safetySpeaking: boolean;
-  innerGender: InnerVoiceGender;
+  innerVoice: InnerVoicePreference;
 }
 
 export interface FunVoicePlayer {
@@ -176,7 +176,7 @@ export class FunVoiceController {
     const t = this.now();
     if (t - this.lastPlayedAt < this.cooldownMs) return null;
 
-    const candidates = this.pickCandidates(trigger, ctx.innerGender);
+    const candidates = this.pickCandidates(trigger, ctx.innerVoice);
     if (candidates.length === 0) return null;
 
     const nonRepeat = candidates.filter((c) => c.id !== this.lastLineId);
@@ -237,8 +237,8 @@ export class FunVoiceController {
     }
   }
 
-  private pickCandidates(trigger: FunVoiceTrigger, innerGender: InnerVoiceGender): FunVoiceLine[] {
-    const blockedInner: FunVoiceCharacter = innerGender === "female" ? "inner_m" : "inner_f";
+  private pickCandidates(trigger: FunVoiceTrigger, innerVoice: InnerVoicePreference): FunVoiceLine[] {
+    const blockedInner: FunVoiceCharacter = innerVoice === "female" ? "inner_m" : "inner_f";
     return this.lines.filter((line) => {
       if (line.trigger !== trigger) return false;
       if (line.character === blockedInner) return false;

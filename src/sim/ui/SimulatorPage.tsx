@@ -121,7 +121,7 @@ function SimulatorScene() {
   const touchPref = useTouchPref((s) => s.pref);
   const voicePref = useVoicePref((s) => s.pref);
   const funVoicesEnabled = useFunVoicesPref((s) => s.enabled);
-  const innerGender = useFunVoicesPref((s) => s.innerGender);
+  const innerVoice = useFunVoicesPref((s) => s.innerVoice);
   const gearPref = useGearPref((s) => s.pref);
   const qualityPref = useQualityPref((s) => s.pref);
   const auto_ = useTier();
@@ -165,7 +165,7 @@ function SimulatorScene() {
         masterVoiceOn: useVoicePref.getState().pref === 'on',
         funVoicesOn: fv.enabled,
         safetySpeaking: useNarration.getState().speaking,
-        innerGender: fv.innerGender,
+        innerVoice: fv.innerVoice,
       },
       eventId,
     );
@@ -429,13 +429,13 @@ function SimulatorScene() {
 
   const settings: SettingsProps = {
     quality: qualityPref, detected, touch: touchPref, voice: voicePref, gears: gearPref,
-    funVoices: funVoicesEnabled, innerVoice: innerGender,
+    funVoices: funVoicesEnabled, innerVoice,
     onQuality: changeQuality, onTouch: (p) => useTouchPref.getState().setPref(p), onVoice: (p) => useVoicePref.getState().setPref(p), onGears: (p) => useGearPref.getState().setPref(p),
     onFunVoices: (enabled) => {
       if (!enabled) funVoices.stop();
       useFunVoicesPref.getState().setEnabled(enabled);
     },
-    onInnerVoice: (gender) => useFunVoicesPref.getState().setInnerGender(gender),
+    onInnerVoice: (voice) => useFunVoicesPref.getState().setInnerVoice(voice),
   };
 
   return (

@@ -11,13 +11,13 @@ import { cn } from '@/lib/utils';
 import { ACTIONS, type Action, bindable, type GearPref, keyLabel, type TouchPref, useDriver, useKeyNames, useKeys, useSettingsPanel } from '../input';
 import type { Tier, TierPref } from '../quality';
 import { useVolume, type VoicePref } from './sound';
-import type { InnerVoiceGender } from '../voices/engine';
+import type { InnerVoicePreference } from '../voices/engine';
 
 export interface SettingsProps {
   quality: TierPref; detected: Tier; touch: TouchPref; voice: VoicePref; gears: GearPref;
-  funVoices?: boolean; innerVoice?: InnerVoiceGender;
+  funVoices?: boolean; innerVoice?: InnerVoicePreference;
   onQuality(p: TierPref): void; onTouch(p: TouchPref): void; onVoice(p: VoicePref): void; onGears(p: GearPref): void;
-  onFunVoices?(enabled: boolean): void; onInnerVoice?(gender: InnerVoiceGender): void;
+  onFunVoices?(enabled: boolean): void; onInnerVoice?(voice: InnerVoicePreference): void;
 }
 
 export function SimSettings({ settings }: { settings: SettingsProps }) {

@@ -17,7 +17,7 @@ function baseCtx(overrides: Partial<FunVoiceContext> = {}): FunVoiceContext {
     masterVoiceOn: true,
     funVoicesOn: true,
     safetySpeaking: false,
-    innerGender: "male",
+    innerVoice: "male",
     ...overrides,
   };
 }
@@ -43,7 +43,7 @@ function makePlayer(played = true) {
 
 beforeEach(() => {
   localStorage.clear();
-  useFunVoicesPref.setState({ enabled: true, innerGender: "male" });
+  useFunVoicesPref.setState({ enabled: true, innerVoice: "male" });
 });
 
 describe("FUN_VOICE_LINES integrity", () => {
@@ -130,14 +130,14 @@ describe("FunVoiceController guardrails", () => {
 
   it("respects inner-voice male/female preference and persists settings", async () => {
     useFunVoicesPref.getState().setEnabled(false);
-    useFunVoicesPref.getState().setInnerGender("female");
+    useFunVoicesPref.getState().setInnerVoice("female");
     expect(localStorage.getItem("drivemy.sim.funVoices")).toBe("off");
     expect(localStorage.getItem("drivemy.sim.innerVoice")).toBe("female");
 
     const player = makePlayer();
     const ctrl = new FunVoiceController({ player, now: () => 200_000, random: () => 0.0, onCaption: () => {} });
     ctrl.resetRun("run-gender");
-    const lineId = await ctrl.trigger("pre_turn", baseCtx({ innerGender: "female" }));
+    const lineId = await ctrl.trigger("pre_turn", baseCtx({ innerVoice: "female" }));
     expect(lineId).toMatch(/^inner_f_/);
   });
 
