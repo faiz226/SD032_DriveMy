@@ -112,7 +112,10 @@ for (const [lang, strings] of Object.entries(LANGS)) {
     if (ffmpeg) {
       // mono at 48 kbps: a spoken line needs no more, and it keeps each file to tens of kilobytes
       const tmp = `${file}.tmp.mp3`;
-      if (spawnSync("ffmpeg", ["-y", "-v", "error", "-i", file, "-ac", "1", "-b:a", "48k", tmp]).status === 0) renameSync(tmp, file);
+      // The English voice is about 10 LU quieter than the Malay voice at the same gain. Bring it up so
+      // the English instructor is actually audible over the cabin, while keeping peaks under control.
+      const level = lang === "en" ? ["-af", "loudnorm=I=-14:TP=-1.5:LRA=7"] : [];
+      if (spawnSync("ffmpeg", ["-y", "-v", "error", "-i", file, ...level, "-ac", "1", "-b:a", "48k", tmp]).status === 0) renameSync(tmp, file);
     }
     manifest[`${lang}/${key}`] = hash;
     made++;

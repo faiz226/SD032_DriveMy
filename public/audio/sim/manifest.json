@@ -215,5 +215,253 @@
     "trigger": "random",
     "model": "s3-pro-free",
     "bytes": 22766
+  },
+  "myvi_honk_1.en": {
+    "hash": "b069a5abd658",
+    "character": "uncle_myvi",
+    "trigger": "honk",
+    "model": "s3-pro-free",
+    "language": "en",
+    "bytes": 14459
+  },
+  "inner_m_rollback.en": {
+    "hash": "bb2459f6cd10",
+    "character": "inner_m",
+    "trigger": "hill_rollback",
+    "model": "s3-pro-free",
+    "language": "en",
+    "bytes": 16340
+  },
+  "inner_m_stall.en": {
+    "hash": "2fc14b9f7d12",
+    "character": "inner_m",
+    "trigger": "stall",
+    "model": "s3-pro-free",
+    "language": "en",
+    "bytes": 13518
+  },
+  "inner_m_preturn.en": {
+    "hash": "5f55ff4786e2",
+    "character": "inner_m",
+    "trigger": "pre_turn",
+    "model": "s3-pro-free",
+    "language": "en",
+    "bytes": 13205
+  },
+  "inner_m_kerb.en": {
+    "hash": "5f501c75ada7",
+    "character": "inner_m",
+    "trigger": "kerb",
+    "model": "s3-pro-free",
+    "language": "en",
+    "bytes": 13832
+  },
+  "inner_f_rollback.en": {
+    "hash": "04ccb64030a1",
+    "character": "inner_f",
+    "trigger": "hill_rollback",
+    "model": "s3-pro-free",
+    "language": "en",
+    "bytes": 16967
+  },
+  "inner_f_stall.en": {
+    "hash": "c1d26bbe83b0",
+    "character": "inner_f",
+    "trigger": "stall",
+    "model": "s3-pro-free",
+    "language": "en",
+    "bytes": 14459
+  },
+  "inner_f_preturn.en": {
+    "hash": "4721fd20da9a",
+    "character": "inner_f",
+    "trigger": "pre_turn",
+    "model": "s3-pro-free",
+    "language": "en",
+    "bytes": 13832
+  },
+  "inner_f_kerb.en": {
+    "hash": "72432333a1cf",
+    "character": "inner_f",
+    "trigger": "kerb",
+    "model": "s3-pro-free",
+    "language": "en",
+    "bytes": 14145
+  },
+  "exam_stall.en": {
+    "hash": "f17972170820",
+    "character": "examiner",
+    "trigger": "stall",
+    "model": "s3-pro-free",
+    "language": "en",
+    "bytes": 13205
+  },
+  "exam_kerb.en": {
+    "hash": "fee9b1cf741e",
+    "character": "examiner",
+    "trigger": "kerb",
+    "model": "s3-pro-free",
+    "language": "en",
+    "bytes": 13205
+  },
+  "exam_nearmiss.en": {
+    "hash": "0161844d990b",
+    "character": "examiner",
+    "trigger": "near_miss",
+    "model": "s3-pro-free",
+    "language": "en",
+    "bytes": 9443
+  },
+  "exam_park_good.en": {
+    "hash": "95aac50d8521",
+    "character": "examiner",
+    "trigger": "parking_good",
+    "model": "s3-pro-free",
+    "language": "en",
+    "bytes": 9443
+  },
+  "exam_pass.en": {
+    "hash": "85757c30e5f1",
+    "character": "examiner",
+    "trigger": "pass",
+    "model": "s3-pro-free",
+    "language": "en",
+    "bytes": 14145
+  },
+  "lim_nearmiss.en": {
+    "hash": "28732af6f57a",
+    "character": "cikgu_lim",
+    "trigger": "near_miss",
+    "model": "s3-pro-free",
+    "language": "en",
+    "bytes": 15556
+  },
+  "lim_rollback.en": {
+    "hash": "9f5426f62330",
+    "character": "cikgu_lim",
+    "trigger": "hill_rollback",
+    "model": "s3-pro-free",
+    "language": "en",
+    "bytes": 17123
+  },
+  "lim_lane.en": {
+    "hash": "448460850f20",
+    "character": "cikgu_lim",
+    "trigger": "wrong_lane",
+    "model": "s3-pro-free",
+    "language": "en",
+    "bytes": 11011
+  },
+  "lim_park_good.en": {
+    "hash": "c2c8145abd24",
+    "character": "cikgu_lim",
+    "trigger": "parking_good",
+    "model": "s3-pro-free",
+    "language": "en",
+    "bytes": 12735
+  },
+  "kiah_idle.en": {
+    "hash": "5d0abb8204ea",
+    "character": "makcik_kiah",
+    "trigger": "idle",
+    "model": "s3-pro-free",
+    "language": "en",
+    "bytes": 14459
+  },
+  "kiah_slow.en": {
+    "hash": "dc3703e8d6f6",
+    "character": "makcik_kiah",
+    "trigger": "slow",
+    "model": "s3-pro-free",
+    "language": "en",
+    "bytes": 19161
+  },
+  "kiah_kerb.en": {
+    "hash": "d94a53ab6014",
+    "character": "makcik_kiah",
+    "trigger": "kerb",
+    "model": "s3-pro-free",
+    "language": "en",
+    "bytes": 9914
+  },
+  "kiah_park_good.en": {
+    "hash": "bd262131d505",
+    "character": "makcik_kiah",
+    "trigger": "parking_good",
+    "model": "s3-pro-free",
+    "language": "en",
+    "bytes": 14929
+  },
+  "myvi_honk_2.en": {
+    "hash": "4d5793e639e5",
+    "character": "uncle_myvi",
+    "trigger": "honk",
+    "model": "s3-pro-free",
+    "language": "en",
+    "bytes": 8189
+  },
+  "myvi_honk_3.en": {
+    "hash": "3ff3e47805af",
+    "character": "uncle_myvi",
+    "trigger": "honk",
+    "model": "s3-pro-free",
+    "language": "en",
+    "bytes": 12735
+  },
+  "mamak_park_good.en": {
+    "hash": "b88fbd0fba6e",
+    "character": "boss_mamak",
+    "trigger": "parking_good",
+    "model": "s3-pro-free",
+    "language": "en",
+    "bytes": 11951
+  },
+  "mamak_park_bad.en": {
+    "hash": "57cd5557a958",
+    "character": "boss_mamak",
+    "trigger": "parking_bad",
+    "model": "s3-pro-free",
+    "language": "en",
+    "bytes": 13048
+  },
+  "mamak_idle.en": {
+    "hash": "029d4d78bf74",
+    "character": "boss_mamak",
+    "trigger": "idle",
+    "model": "s3-pro-free",
+    "language": "en",
+    "bytes": 15713
+  },
+  "mamak_pass.en": {
+    "hash": "4f9af478ce9d",
+    "character": "boss_mamak",
+    "trigger": "pass",
+    "model": "s3-pro-free",
+    "language": "en",
+    "bytes": 16653
+  },
+  "dj_1.en": {
+    "hash": "5f17f6bcfdf0",
+    "character": "dj_fadzli",
+    "trigger": "random",
+    "model": "s3-pro-free",
+    "language": "en",
+    "bytes": 26684
+  },
+  "dj_2.en": {
+    "hash": "0165b5fe1d89",
+    "character": "dj_fadzli",
+    "trigger": "random",
+    "model": "s3-pro-free",
+    "language": "en",
+    "bytes": 24176
+  },
+  "dj_3.en": {
+    "hash": "8534757600bf",
+    "character": "dj_fadzli",
+    "trigger": "random",
+    "model": "s3-pro-free",
+    "language": "en",
+    "bytes": 21669
   }
 }
