@@ -7,10 +7,11 @@ import { Canvas } from '@react-three/fiber';
 import { Physics } from '@react-three/rapier';
 import { useQueryClient } from '@tanstack/react-query';
 import { ArrowsClockwise } from '@/components/ui/icons';
-import { Suspense, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { Navigate, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useLanguage } from '@/hooks/useLanguage';
 import { ROUTES } from '@/lib/constants';
+import { HAZARD_PERCEPTION_ENABLED } from '@/lib/features';
 import { cn } from '@/lib/utils';
 import { invalidateLearnerData } from '@/lib/queryKeys';
 import { OFFLINE_QUEUED_ID, saveSimulationResult } from '@/services/results.service';
@@ -79,6 +80,12 @@ const canWebGL = () => {
   } catch { return false; }
 };
 
+// Guarded lazy import: Vite replaces __HAZARD_PERCEPTION_ENABLED__ at build time so HazardTest
+// is completely omitted from `dist/` and `sw.js` while HAZARD_PERCEPTION_ENABLED is false.
+const LazyHazardTest = __HAZARD_PERCEPTION_ENABLED__
+  ? lazy(() => import('../hazard/HazardTest').then((m) => ({ default: m.HazardTest })))
+  : null;
+
 /** The 3D scene needs WebGL. Without it, or after the browser drops it, say so rather than load forever. */
 export function SimulatorPage() {
   const { t } = useLanguage();
@@ -91,7 +98,16 @@ export function SimulatorPage() {
     return () => window.removeEventListener('webglcontextlost', onLost, true);
   }, []);
   const { id } = useParams<{ id: string }>();
-  if (id === 'hazard') return <Navigate to={ROUTES.SIMULATIONS} replace />;
+  if (id === 'hazard') {
+    if (!LazyHazardTest) return <Navigate to={ROUTES.SIMULATIONS} replace />;
+    if (supported && !lost) {
+      return (
+        <Suspense fallback={null}>
+          <LazyHazardTest />
+        </Suspense>
+      );
+    }
+  }
   if (supported && !lost) return <SimulatorScene />;
   return (
     <div role="alert" className="fixed inset-0 z-[70] flex flex-col items-center justify-center gap-4 bg-background p-6 text-center">
@@ -478,6 +494,7 @@ function SimulatorScene() {
           onStart={() => begin(mode, drill)}
           onExplore={() => go('explore')}
           onExit={exit}
+          onHazard={HAZARD_PERCEPTION_ENABLED ? () => navigate(`${ROUTES.SIMULATIONS}/hazard`) : undefined}
         />
       )}
       {phase === 'explore' && <ExploreHud touch={touch} onBack={toChoose} />}

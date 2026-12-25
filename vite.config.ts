@@ -1,4 +1,5 @@
 import { handleSpeech } from "./api/speech";
+import { HAZARD_PERCEPTION_ENABLED } from "./src/lib/features.ts";
 import { defineConfig, loadEnv } from "vite";
 import react from "@vitejs/plugin-react-swc";
 import { VitePWA } from "vite-plugin-pwa";
@@ -69,6 +70,7 @@ export default defineConfig({
   // Expose the build's release id to the client so Sentry.init() can tag
   // events with the same release the sourcemaps were uploaded under.
   define: {
+    __HAZARD_PERCEPTION_ENABLED__: JSON.stringify(HAZARD_PERCEPTION_ENABLED),
     "import.meta.env.VITE_RELEASE": JSON.stringify(
       process.env["VERCEL_GIT_COMMIT_SHA"] ?? "dev"
     ),

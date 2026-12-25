@@ -17,6 +17,7 @@ import {
   X,
 } from "@/components/ui/icons";
 import { ROUTES } from "@/lib/constants";
+import { HAZARD_PERCEPTION_ENABLED } from "@/lib/features";
 import { useLanguage } from "@/hooks/useLanguage";
 import { useAuthStore } from "@/stores/authStore";
 import { useTheoryProgressRows, useUpdateTheoryProgress } from "@/hooks/useProgress";
@@ -885,6 +886,14 @@ export function TheoryPage() {
               <a href="#safety-lessons" className="inline-flex min-h-11 items-center rounded-full border border-border bg-card px-3.5 text-xs font-semibold text-foreground hover:bg-muted/60">
                 {lang === "en" ? `Lessons (${safetyPrinciples.length})` : `Pelajaran (${safetyPrinciples.length})`}
               </a>
+              {HAZARD_PERCEPTION_ENABLED && (
+                <Link
+                  to={`${ROUTES.SIMULATIONS}/hazard`}
+                  className="inline-flex min-h-11 items-center rounded-full border border-border bg-card px-3.5 text-xs font-semibold text-foreground hover:bg-muted/60"
+                >
+                  {lang === "en" ? "Hazard perception test" : "Ujian persepsi bahaya"}
+                </Link>
+              )}
             </nav>
 
             {/* Interactive Safety Lab First (stopping-distance scene, hazard pictures, flip cards) */}
