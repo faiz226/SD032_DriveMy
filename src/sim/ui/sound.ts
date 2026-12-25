@@ -315,8 +315,7 @@ export function pauseSound(paused: boolean) {
 
 /** Leaving the simulator: the engine and the yard's air stop, and the instructor stops mid-line. */
 export function stopEngine() {
-  for (const line of queue.splice(0)) line.done();
-  try { speaking?.stop(); } catch { /* already ended */ }
+  stopVoice();
   for (const src of beds ?? []) { try { src.stop(); } catch { /* still loading */ } }
   beds = null;
   if (!ctx || !engine) return;
@@ -342,24 +341,140 @@ function savedVoicePref(): VoicePref {
 export const useVoicePref = create<{ pref: VoicePref; setPref(p: VoicePref): void }>((set) => ({
   pref: savedVoicePref(),
   setPref: (pref) => {
+    if (pref === 'off') stopVoice();
     try { localStorage.setItem(VOICE_KEY, pref); } catch { /* storage blocked: the choice lasts this visit */ }
     set({ pref });
   },
 }));
 
+export type NarrationMode = 'full' | 'recap' | null;
+export const useNarration = create<{
+  activeKey: string | null;
+  mode: NarrationMode;
+  speaking: boolean;
+}>(() => ({
+  activeKey: null,
+  mode: null,
+  speaking: false,
+}));
+
 const lines = new Map<string, Promise<AudioBuffer>>();
-const queue: { url: string; done: () => void }[] = [];
+const failedFunUrls = new Set<string>();
+const safetyListeners = new Set<() => void>();
+const queue: { url: string; key: string; mode: NarrationMode; gen: number; done: () => void }[] = [];
 let speaking: AudioBufferSourceNode | null = null;
+let finishActive: (() => void) | null = null;
+let voiceGen = 0;
 let busy = false;
 
+/** Subscribe to authoritative narration starting/stopping so supplementary Fun Voices immediately yield. */
+export function onSafetyVoiceStart(cb: () => void): () => void {
+  safetyListeners.add(cb);
+  return () => { safetyListeners.delete(cb); };
+}
+
+function notifySafetyVoice() {
+  for (const cb of safetyListeners) cb();
+}
+
+export interface FunVoicePlayback {
+  played: boolean;
+  ended: Promise<void>;
+  stop(): void;
+}
+
 /**
- * The instructor says a line, public/sim/voice/<lang>/<key>.mp3, after the one already speaking. Resolves when it
- * has been said, or at once when there is nothing to say it with (the voice off, or no sound allowed yet).
+ * Play a supplementary static Fun Voice MP3 through the voice mix.
+ * Fails silently on missing/unplayable files or locked audio, caching failed URLs to avoid retry storms.
  */
-export function say(key: string, lang: Language): Promise<void> {
+export async function playFunVoiceUrl(url: string): Promise<FunVoicePlayback> {
+  const noop: FunVoicePlayback = { played: false, ended: Promise.resolve(), stop() {} };
+  const c = ctx;
+  if (!c || c.state !== 'running' || useVoicePref.getState().pref === 'off' || failedFunUrls.has(url)) {
+    return noop;
+  }
+  try {
+    if (!lines.has(url)) lines.set(url, decode(c, url));
+    const buffer = await Promise.race([
+      lines.get(url)!,
+      new Promise<never>((_, no) => { window.setTimeout(() => no(new Error('timeout')), 6000); }),
+    ]);
+    if (c.state !== 'running' || useVoicePref.getState().pref === 'off' || useNarration.getState().speaking) {
+      return noop;
+    }
+    const src = c.createBufferSource();
+    src.buffer = buffer;
+    const level = c.createGain();
+    level.gain.value = 0.9;
+    src.connect(level).connect(out(c, 'voice'));
+    let doneFlag = false;
+    let watchTimer = 0;
+    let resolveEnded: (() => void) | null = null;
+    const ended = new Promise<void>((resolve) => { resolveEnded = resolve; });
+    const stop = () => {
+      if (doneFlag) return;
+      doneFlag = true;
+      window.clearTimeout(watchTimer);
+      try { src.onended = null; src.stop(); } catch { /* already stopped */ }
+      resolveEnded?.();
+    };
+    const watch = (s: number) => {
+      watchTimer = window.setTimeout(() => (c.state === 'running' ? stop() : watch(1)), s * 1000);
+    };
+    src.onended = stop;
+    src.start();
+    // Deterministic fallback in case a browser drops onended; clears cleanly on manual stop().
+    watch(src.buffer.duration + 0.6);
+    return { played: true, ended, stop };
+  } catch {
+    lines.delete(url);
+    failedFunUrls.add(url);
+    return noop;
+  }
+}
+
+/** Immediately stop active narration, cancel queued lines, and invalidate in-flight decodes. */
+export function stopVoice() {
+  notifySafetyVoice();
+  voiceGen += 1;
+  for (const item of queue.splice(0)) item.done();
+  if (finishActive) {
+    const fn = finishActive;
+    finishActive = null;
+    fn();
+  }
+  const active = speaking;
+  speaking = null;
+  if (active) {
+    try { active.onended = null; active.stop(); } catch { /* already ended */ }
+  }
+  busy = false;
+  useNarration.setState({ activeKey: null, mode: null, speaking: false });
+}
+
+export interface SayOptions {
+  /** Stop any current/queued narration immediately before playing this line. */
+  interrupt?: boolean;
+  /** Whether this line is a full brief or short recap (for HUD caption sync). */
+  mode?: NarrationMode;
+}
+
+/**
+ * The instructor says a line, public/sim/voice/<lang>/<key>.mp3, one at a time. Resolves when it
+ * has been said, skipped, or immediately when voice is off / audio is locked.
+ */
+export function say(key: string, lang: Language, options: SayOptions = {}): Promise<void> {
+  notifySafetyVoice();
+  if (options.interrupt) stopVoice();
+  const gen = voiceGen;
+  const mode = options.mode ?? null;
   return new Promise((done) => {
-    if (!ctx || ctx.state !== 'running' || useVoicePref.getState().pref === 'off') { done(); return; }
-    queue.push({ url: `/sim/voice/${lang}/${key}.mp3`, done });
+    if (!ctx || ctx.state !== 'running' || useVoicePref.getState().pref === 'off') {
+      useNarration.setState({ activeKey: null, mode: null, speaking: false });
+      done();
+      return;
+    }
+    queue.push({ url: `/sim/voice/${lang}/${key}.mp3`, key, mode, gen, done });
     while (queue.length > 2) queue.shift()!.done();   // a backlog of stale lines helps nobody
     if (!busy) void sayNext();
   });
@@ -369,29 +484,46 @@ async function sayNext() {
   const c = ctx;
   const line = queue.shift();
   speaking = null;
-  if (!c || !line) { busy = false; return; }
+  finishActive = null;
+  if (!c || !line || line.gen !== voiceGen) {
+    if (line) line.done();
+    busy = false;
+    useNarration.setState({ activeKey: null, mode: null, speaking: false });
+    return;
+  }
   busy = true;
+  useNarration.setState({ activeKey: line.key, mode: line.mode, speaking: true });
   try {
     if (!lines.has(line.url)) lines.set(line.url, decode(c, line.url));
+    const buffer = await Promise.race([
+      lines.get(line.url)!,
+      new Promise<never>((_, no) => { window.setTimeout(() => no(new Error('slow')), 8000); }),
+    ]);
+    // If stopVoice() or a newer interrupt ran while decoding, never play the stale clip.
+    if (line.gen !== voiceGen || useVoicePref.getState().pref === 'off') {
+      line.done();
+      return;
+    }
     const src = c.createBufferSource();
-    // a line that does not arrive in 8 s is skipped (and tried again next time), never waited for
-    src.buffer = await Promise.race([lines.get(line.url)!, new Promise<never>((_, no) => { window.setTimeout(() => no(new Error('slow')), 8000); })]);
+    src.buffer = buffer;
     const level = c.createGain();
     level.gain.value = VOICE_LEVEL;
     src.connect(level).connect(out(c, 'voice'));
-    // said: when it ends, or by its own length (a stalled audio clock never ends a line), held while paused
     let said = false;
     let timer = 0;
     const finish = () => {
       if (said) return;
       said = true;
       window.clearTimeout(timer);
+      if (finishActive === finish) finishActive = null;
+      if (speaking === src) speaking = null;
       line.done();
-      void sayNext();
+      if (line.gen === voiceGen) void sayNext();
     };
     const watch = (s: number) => {
       timer = window.setTimeout(() => (c.state === 'running' ? finish() : watch(1)), s * 1000);
     };
+    finishActive = finish;
     src.onended = finish;
     speaking = src;
     src.start();
@@ -399,6 +531,6 @@ async function sayNext() {
   } catch {
     lines.delete(line.url);   // a line that will not load is skipped, and tried again next time
     line.done();
-    void sayNext();
+    if (line.gen === voiceGen) void sayNext();
   }
 }

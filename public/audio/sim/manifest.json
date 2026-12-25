@@ -1,0 +1,219 @@
+{
+  "inner_m_rollback": {
+    "hash": "ec2f825fb343",
+    "character": "inner_m",
+    "trigger": "hill_rollback",
+    "model": "s3-pro-free",
+    "bytes": 14616
+  },
+  "inner_m_stall": {
+    "hash": "bc6839663737",
+    "character": "inner_m",
+    "trigger": "stall",
+    "model": "s3-pro-free",
+    "bytes": 14616
+  },
+  "inner_m_preturn": {
+    "hash": "9e1a10c94531",
+    "character": "inner_m",
+    "trigger": "pre_turn",
+    "model": "s3-pro-free",
+    "bytes": 13832
+  },
+  "inner_m_kerb": {
+    "hash": "07e3b1b5e464",
+    "character": "inner_m",
+    "trigger": "kerb",
+    "model": "s3-pro-free",
+    "bytes": 14459
+  },
+  "inner_f_rollback": {
+    "hash": "2e6554e91fd0",
+    "character": "inner_f",
+    "trigger": "hill_rollback",
+    "model": "s3-pro-free",
+    "bytes": 15713
+  },
+  "inner_f_stall": {
+    "hash": "d0a39d5a7eb9",
+    "character": "inner_f",
+    "trigger": "stall",
+    "model": "s3-pro-free",
+    "bytes": 16653
+  },
+  "inner_f_preturn": {
+    "hash": "7345d05d9bd1",
+    "character": "inner_f",
+    "trigger": "pre_turn",
+    "model": "s3-pro-free",
+    "bytes": 14459
+  },
+  "inner_f_kerb": {
+    "hash": "442cb373c510",
+    "character": "inner_f",
+    "trigger": "kerb",
+    "model": "s3-pro-free",
+    "bytes": 14459
+  },
+  "exam_stall": {
+    "hash": "8c993dd1732e",
+    "character": "examiner",
+    "trigger": "stall",
+    "model": "s3-pro-free",
+    "bytes": 14929
+  },
+  "exam_kerb": {
+    "hash": "b4195f59cfa9",
+    "character": "examiner",
+    "trigger": "kerb",
+    "model": "s3-pro-free",
+    "bytes": 14145
+  },
+  "exam_nearmiss": {
+    "hash": "5ddba729eb97",
+    "character": "examiner",
+    "trigger": "near_miss",
+    "model": "s3-pro-free",
+    "bytes": 11011
+  },
+  "exam_park_good": {
+    "hash": "75818a805c3c",
+    "character": "examiner",
+    "trigger": "parking_good",
+    "model": "s3-pro-free",
+    "bytes": 9600
+  },
+  "exam_pass": {
+    "hash": "49ba56e8110c",
+    "character": "examiner",
+    "trigger": "pass",
+    "model": "s3-pro-free",
+    "bytes": 17123
+  },
+  "lim_nearmiss": {
+    "hash": "60ed0df4cc34",
+    "character": "cikgu_lim",
+    "trigger": "near_miss",
+    "model": "s3-pro-free",
+    "bytes": 16967
+  },
+  "lim_rollback": {
+    "hash": "a748575b80ec",
+    "character": "cikgu_lim",
+    "trigger": "hill_rollback",
+    "model": "s3-pro-free",
+    "bytes": 18534
+  },
+  "lim_lane": {
+    "hash": "ef3886c3fceb",
+    "character": "cikgu_lim",
+    "trigger": "wrong_lane",
+    "model": "s3-pro-free",
+    "bytes": 14145
+  },
+  "lim_park_good": {
+    "hash": "0828e73de119",
+    "character": "cikgu_lim",
+    "trigger": "parking_good",
+    "model": "s3-pro-free",
+    "bytes": 11011
+  },
+  "kiah_idle": {
+    "hash": "898b77911d65",
+    "character": "makcik_kiah",
+    "trigger": "idle",
+    "model": "s3-pro-free",
+    "bytes": 17123
+  },
+  "kiah_slow": {
+    "hash": "4b00bd9c7364",
+    "character": "makcik_kiah",
+    "trigger": "slow",
+    "model": "s3-pro-free",
+    "bytes": 16967
+  },
+  "kiah_kerb": {
+    "hash": "219a4a4d5948",
+    "character": "makcik_kiah",
+    "trigger": "kerb",
+    "model": "s3-pro-free",
+    "bytes": 12421
+  },
+  "kiah_park_good": {
+    "hash": "da5f0c9241ea",
+    "character": "makcik_kiah",
+    "trigger": "parking_good",
+    "model": "s3-pro-free",
+    "bytes": 11011
+  },
+  "myvi_honk_1": {
+    "hash": "c822b76644ba",
+    "character": "uncle_myvi",
+    "trigger": "honk",
+    "model": "s3-pro-free",
+    "bytes": 14929
+  },
+  "myvi_honk_2": {
+    "hash": "9202765219fc",
+    "character": "uncle_myvi",
+    "trigger": "honk",
+    "model": "s3-pro-free",
+    "bytes": 10227
+  },
+  "myvi_honk_3": {
+    "hash": "5f2275a23a9e",
+    "character": "uncle_myvi",
+    "trigger": "honk",
+    "model": "s3-pro-free",
+    "bytes": 11638
+  },
+  "mamak_park_good": {
+    "hash": "a10554a91600",
+    "character": "boss_mamak",
+    "trigger": "parking_good",
+    "model": "s3-pro-free",
+    "bytes": 14145
+  },
+  "mamak_park_bad": {
+    "hash": "4fca45927cb4",
+    "character": "boss_mamak",
+    "trigger": "parking_bad",
+    "model": "s3-pro-free",
+    "bytes": 16967
+  },
+  "mamak_idle": {
+    "hash": "ca625009114d",
+    "character": "boss_mamak",
+    "trigger": "idle",
+    "model": "s3-pro-free",
+    "bytes": 14616
+  },
+  "mamak_pass": {
+    "hash": "74a74a176c4d",
+    "character": "boss_mamak",
+    "trigger": "pass",
+    "model": "s3-pro-free",
+    "bytes": 16653
+  },
+  "dj_1": {
+    "hash": "5855f2f74483",
+    "character": "dj_fadzli",
+    "trigger": "random",
+    "model": "s3-pro-free",
+    "bytes": 34521
+  },
+  "dj_2": {
+    "hash": "524652af7075",
+    "character": "dj_fadzli",
+    "trigger": "random",
+    "model": "s3-pro-free",
+    "bytes": 26057
+  },
+  "dj_3": {
+    "hash": "3b5838c1465f",
+    "character": "dj_fadzli",
+    "trigger": "random",
+    "model": "s3-pro-free",
+    "bytes": 22766
+  }
+}

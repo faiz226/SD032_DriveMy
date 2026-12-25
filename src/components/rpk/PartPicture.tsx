@@ -449,7 +449,7 @@ export function PartPicture({
   onHover,
   photo = PART_PHOTOS[topicId],
   compact = false,
-  onToggleCompact: _onToggleCompact,
+  onToggleCompact,
 }: PartPictureProps) {
   const { language } = useLanguage();
   const [photoFailed, setPhotoFailed] = useState(false);
@@ -487,6 +487,58 @@ export function PartPicture({
 
   return (
     <figure className={cn("mx-auto w-full max-w-xl rounded-2xl border border-border bg-muted/25", compact ? "my-0 p-1.5" : "my-2 p-2 sm:p-2.5")}>
+      {/* Dedicated toolbar strip ABOVE the photo so Posture, Compact, and Zoom never overlap pins 1..8 */}
+      {(hasPostureGuide || usePhoto || onToggleCompact) && (
+        <div className="mb-1.5 flex flex-wrap items-center justify-between gap-1.5 px-0.5">
+          <div className="flex items-center gap-1.5">
+            {hasPostureGuide && (
+              <button
+                type="button"
+                onClick={togglePosture}
+                aria-pressed={showPosture}
+                aria-label={
+                  showPosture
+                    ? language === "ms" ? "Sembunyikan panduan postur" : "Hide posture guide"
+                    : language === "ms" ? "Tunjukkan panduan postur" : "Show posture guide"
+                }
+                className={cn(
+                  "inline-flex min-h-11 items-center gap-1.5 rounded-full border px-3 text-xs font-semibold transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                  showPosture
+                    ? "border-brand-ink bg-brand text-brand-foreground"
+                    : "border-border bg-card text-foreground hover:bg-muted",
+                )}
+              >
+                <span aria-hidden="true" className={cn("h-2 w-2 rounded-full", showPosture ? "bg-brand-foreground" : "bg-muted-foreground")} />
+                {language === "ms" ? "Postur" : "Posture"}
+              </button>
+            )}
+            {onToggleCompact && (
+              <button
+                type="button"
+                onClick={onToggleCompact}
+                aria-pressed={!compact}
+                className="inline-flex min-h-11 items-center rounded-full border border-border bg-card px-3 text-xs font-semibold text-foreground hover:bg-muted transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring lg:hidden"
+              >
+                {compact
+                  ? language === "ms" ? "Besarkan" : "Expand"
+                  : language === "ms" ? "Kecilkan" : "Compact"}
+              </button>
+            )}
+          </div>
+          {usePhoto && (
+            <button
+              type="button"
+              onClick={() => setZoomOpen(true)}
+              aria-label={language === "ms" ? "Zum foto" : "Zoom photo"}
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-border bg-card px-3 text-xs font-semibold text-foreground hover:bg-muted transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              <MaximizeScreen size={14} aria-hidden="true" />
+              <span>{language === "ms" ? "Zum" : "Zoom"}</span>
+            </button>
+          )}
+        </div>
+      )}
+
       <div
         className={cn(
           "relative mx-auto w-full overflow-hidden rounded-xl border border-border/80 bg-background",
@@ -515,55 +567,12 @@ export function PartPicture({
 
         {hasPostureGuide && showPosture && <SeatedPostureOverlay lang={language} />}
 
-        {/* Top-corner inside-frame controls: Posture toggle (if any) & Zoom */}
-        {hasPostureGuide && (
-          <button
-            type="button"
-            onClick={(e) => {
-              e.stopPropagation();
-              togglePosture();
-            }}
-            aria-pressed={showPosture}
-            aria-label={
-              showPosture
-                ? language === "ms" ? "Sembunyikan panduan postur" : "Hide posture guide"
-                : language === "ms" ? "Tunjukkan panduan postur" : "Show posture guide"
-            }
-            className={cn(
-              "absolute top-2 left-2 z-20 inline-flex min-h-8 items-center gap-1 rounded-full border px-2.5 text-[11px] font-semibold shadow-xs transition-colors cursor-pointer",
-              showPosture
-                ? "border-brand bg-[#0B0A09]/88 text-white"
-                : "border-white/30 bg-[#0B0A09]/72 text-white/90 hover:bg-[#0B0A09]/90",
-            )}
-          >
-            <span aria-hidden="true" className={cn("h-1.5 w-1.5 rounded-full", showPosture ? "bg-brand" : "bg-white/60")} />
-            {showPosture
-              ? language === "ms" ? "Sembunyi" : "Posture"
-              : language === "ms" ? "Postur" : "Posture"}
-          </button>
-        )}
-
-        {usePhoto && (
-          <button
-            type="button"
-            onClick={(e) => {
-              e.stopPropagation();
-              setZoomOpen(true);
-            }}
-            aria-label={language === "ms" ? "Zum foto" : "Zoom photo"}
-            className="absolute top-2 right-2 z-20 inline-flex min-h-8 items-center gap-1 rounded-full border border-white/35 bg-[#0B0A09]/78 px-2.5 text-[11px] font-semibold text-white shadow-xs hover:bg-[#0B0A09]/92 transition-colors cursor-pointer"
-          >
-            <MaximizeScreen size={12} aria-hidden="true" />
-            <span>{language === "ms" ? "Zum" : "Zoom"}</span>
-          </button>
-        )}
-
-        {/* Numbered hotspot badges strictly inside the photo frame (H06) */}
+        {/* High-contrast numbered hotspot pins strictly inside the photo frame */}
         {allPins.map((pin) => {
           const on = active === pin.index;
           const dimmed = active !== null && !on;
           const left = clampPct(pin.x, 9, 91);
-          const top = clampPct(pin.y, 12, active !== null && activeLabel ? 78 : 88);
+          const top = clampPct(pin.y, 10, 90);
           return (
             <button
               key={pin.index}
@@ -586,11 +595,11 @@ export function PartPicture({
               <span
                 aria-hidden="true"
                 className={cn(
-                  "type-figure grid h-6 w-6 place-items-center rounded-full border text-[11px] font-extrabold shadow-sm transition-transform duration-150 motion-reduce:transition-none",
+                  "type-figure grid h-7 w-7 place-items-center rounded-full border-2 text-xs font-extrabold shadow-md transition-transform duration-150 motion-reduce:transition-none",
                   on
-                    ? "scale-115 border-[#0B0A09] bg-brand text-brand-foreground ring-2 ring-white/90 motion-reduce:scale-100"
-                    : "border-white/85 bg-[#0B0A09]/82 text-white group-hover:scale-105 group-hover:bg-brand group-hover:text-brand-foreground",
-                  dimmed && "opacity-65",
+                    ? "scale-110 border-[#0B0A09] bg-brand text-brand-foreground ring-2 ring-white motion-reduce:scale-100"
+                    : "border-white bg-[#0B0A09]/92 text-white group-hover:scale-105 group-hover:bg-brand group-hover:text-brand-foreground group-hover:border-[#0B0A09]",
+                  dimmed && "opacity-75",
                 )}
               >
                 {pin.index + 1}
@@ -598,20 +607,20 @@ export function PartPicture({
             </button>
           );
         })}
-
-        {/* Active step callout strictly inside the bottom of the photo frame (H06) */}
-        {active !== null && activeLabel && (
-          <div
-            data-rpk-callout="true"
-            className="pointer-events-none absolute inset-x-2 bottom-2 z-20 flex items-center gap-1.5 rounded-lg border border-white/20 bg-[#0B0A09]/88 px-2.5 py-1 text-[11px] font-bold text-white shadow-sm"
-          >
-            <span className="type-figure shrink-0 rounded bg-brand px-1.5 py-0.5 text-[10px] font-black text-brand-foreground">
-              {active + 1}
-            </span>
-            <span className="min-w-0 truncate">{activeLabel}</span>
-          </div>
-        )}
       </div>
+
+      {/* Active step callout BELOW the photo so it never hides photo details or truncates mid-word */}
+      {active !== null && activeLabel && (
+        <div
+          data-rpk-callout="true"
+          className="mt-2 flex items-start gap-2 rounded-xl border border-border bg-card px-3 py-2 text-xs font-semibold leading-snug text-foreground shadow-xs"
+        >
+          <span className="type-figure mt-0.5 shrink-0 rounded bg-brand px-1.5 py-0.5 text-[11px] font-black text-brand-foreground">
+            {active + 1}
+          </span>
+          <span className="min-w-0 flex-1">{activeLabel}</span>
+        </div>
+      )}
 
       {/* Quiet perimeter chips for any step genuinely outside the camera frame */}
       {unmarkedIndices.length > 0 && (
@@ -629,7 +638,7 @@ export function PartPicture({
                 onPointerEnter={() => onHover(idx)}
                 onPointerLeave={() => onHover(null)}
                 className={cn(
-                  "inline-flex min-h-8 items-center gap-1 rounded-full border px-2.5 text-[11px] font-semibold transition-colors cursor-pointer",
+                  "inline-flex min-h-11 items-center gap-1 rounded-full border px-3 text-xs font-semibold transition-colors cursor-pointer",
                   on
                     ? "border-foreground bg-brand text-brand-foreground"
                     : "border-border bg-card text-muted-foreground hover:border-foreground/50 hover:text-foreground",

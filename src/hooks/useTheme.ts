@@ -21,6 +21,24 @@ export function useOsReducedMotion(): boolean {
   return matches;
 }
 
+function useSystemPrefersDark(): boolean {
+  const [prefersDark, setPrefersDark] = useState(() => {
+    if (typeof window === "undefined" || !window.matchMedia) return true;
+    return window.matchMedia("(prefers-color-scheme: dark)").matches;
+  });
+
+  useEffect(() => {
+    if (typeof window === "undefined" || !window.matchMedia) return;
+    const mq = window.matchMedia("(prefers-color-scheme: dark)");
+    const update = () => setPrefersDark(mq.matches);
+    update();
+    mq.addEventListener("change", update);
+    return () => mq.removeEventListener("change", update);
+  }, []);
+
+  return prefersDark;
+}
+
 function isLowEndDevice(): boolean {
   if (typeof navigator === "undefined") return false;
   const cores = navigator.hardwareConcurrency;
@@ -29,44 +47,42 @@ function isLowEndDevice(): boolean {
   return Boolean(coarse && ((typeof cores === "number" && cores <= 4) || (typeof mem === "number" && mem <= 4)));
 }
 
-export function useTheme() {
-  const { theme, setTheme } = useThemeStore();
+let themeFrameA = 0;
+let themeFrameB = 0;
+
+/**
+ * Single root synchroniser for theme, transparency, and reduced-motion DOM attributes.
+ * Mount once in App.tsx so sibling controls calling useTheme() never race to mutate <html>.
+ */
+export function useThemeSync() {
+  const theme = useThemeStore((s) => s.theme);
   const transparency = useUIStore((s) => s.transparency);
   const reduceMotion = useUIStore((s) => s.reduceMotion);
-  const [isDark, setIsDark] = useState(() => {
-    if (typeof window === "undefined") return true;
-    if (theme === "system") return window.matchMedia("(prefers-color-scheme: dark)").matches;
-    return theme === "dark";
-  });
+  const systemDark = useSystemPrefersDark();
+  const isDark = theme === "system" ? systemDark : theme === "dark";
 
   useEffect(() => {
     const root = window.document.documentElement;
+    const nextClass = isDark ? "dark" : "light";
+    const prevClass = isDark ? "light" : "dark";
+    const changed = !root.classList.contains(nextClass) || root.classList.contains(prevClass);
 
-    function applyTheme() {
-      root.classList.remove("light", "dark");
+    if (changed) {
+      // Suppress element-level CSS color transitions during the theme swap so no button,
+      // link, or tab ever lingers at the previous theme's ink over the new background.
+      root.dataset.magicuiThemeVt = "active";
+      root.classList.remove(prevClass);
+      root.classList.add(nextClass);
 
-      if (theme === "system") {
-        const systemTheme = window.matchMedia("(prefers-color-scheme: dark)").matches;
-        root.classList.add(systemTheme ? "dark" : "light");
-        setIsDark(systemTheme);
-      } else {
-        root.classList.add(theme);
-        setIsDark(theme === "dark");
-      }
+      if (themeFrameA) cancelAnimationFrame(themeFrameA);
+      if (themeFrameB) cancelAnimationFrame(themeFrameB);
+      themeFrameA = requestAnimationFrame(() => {
+        themeFrameB = requestAnimationFrame(() => {
+          delete root.dataset.magicuiThemeVt;
+        });
+      });
     }
-
-    applyTheme();
-
-    if (theme === "system") {
-      const mediaQuery = window.matchMedia("(prefers-color-scheme: dark)");
-      const listener = () => {
-        applyTheme();
-      };
-
-      mediaQuery.addEventListener("change", listener);
-      return () => mediaQuery.removeEventListener("change", listener);
-    }
-  }, [theme]);
+  }, [isDark]);
 
   useEffect(() => {
     const root = window.document.documentElement;
@@ -91,6 +107,16 @@ export function useTheme() {
       delete root.dataset.reduceMotion;
     }
   }, [reduceMotion]);
+
+  return { theme, isDark };
+}
+
+/** Reactive theme reader/setter with zero DOM mutation side effects. */
+export function useTheme() {
+  const theme = useThemeStore((s) => s.theme);
+  const setTheme = useThemeStore((s) => s.setTheme);
+  const systemDark = useSystemPrefersDark();
+  const isDark = theme === "system" ? systemDark : theme === "dark";
 
   return { theme, setTheme, isDark };
 }

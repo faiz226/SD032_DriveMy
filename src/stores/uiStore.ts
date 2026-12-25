@@ -25,6 +25,11 @@ interface UIState {
    */
   examMode: boolean;
   setExamMode: (active: boolean) => void;
+  /**
+   * True while an active unsaved session (e.g. simulator drive) should prompt before leaving Home.
+   */
+  activeSession: boolean;
+  setActiveSession: (active: boolean) => void;
 }
 
 export const useUIStore = create<UIState>()(
@@ -51,6 +56,8 @@ export const useUIStore = create<UIState>()(
       setReduceMotion: (reduceMotion) => set({ reduceMotion }),
       examMode: false,
       setExamMode: (active) => set({ examMode: active }),
+      activeSession: false,
+      setActiveSession: (active) => set({ activeSession: active }),
     }),
     {
       name: "drivemy-ui",

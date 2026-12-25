@@ -107,12 +107,14 @@ export function RpkRsmPage() {
     setPinned(null);
     save.reset();
     // On a phone the list sits above the steps: bring the steps into view.
-    if (window.matchMedia("(max-width: 767px)").matches) panel.current?.scrollIntoView({ block: "start" });
+    if (typeof window.matchMedia === "function" && window.matchMedia("(max-width: 767px)").matches) {
+      panel.current?.scrollIntoView({ block: "start" });
+    }
   };
 
   const selectStep = (step: number) => {
     setPinned({ id: current.id, step });
-    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const reduce = typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     document.getElementById(`rpk-step-${step}`)?.scrollIntoView({ block: "nearest", behavior: reduce ? "auto" : "smooth" });
   };
 
@@ -197,7 +199,7 @@ export function RpkRsmPage() {
               ))}
             </nav>
 
-            <div ref={panel} className="scroll-mt-4">
+            <div ref={panel} className="scroll-mt-[calc(env(safe-area-inset-top)+5rem)]">
               <Panel className="p-5 sm:p-7">
                 <div className="flex flex-wrap items-baseline justify-between gap-2">
                   <h2 className="text-xl sm:text-2xl">{current.title[language]}</h2>
@@ -243,7 +245,6 @@ export function RpkRsmPage() {
                         return (
                           <li key={step} id={`rpk-step-${i}`} className="scroll-mt-[18rem] scroll-mb-28 lg:scroll-mt-24 lg:scroll-mb-8">
                             <label
-                              onClick={() => selectStep(i)}
                               onMouseEnter={() => setHovered({ id: current.id, step: i })}
                               onMouseLeave={() => setHovered(null)}
                               onFocus={() => setHovered({ id: current.id, step: i })}

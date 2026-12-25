@@ -65,31 +65,31 @@
     --ring: var(--foreground);
     --overlay: 0.125 0.003 90;
 
-    /* Liquid Glass tokens (Apple Liquid Glass: adaptive high-contrast tints, clear/default/frosted/solid,
-       smaller blur radius for >=55fps mobile scroll, guaranteed >=4.5:1 ink contrast over dark green gantry & black VMS). */
-    --glass-bg: 0.992 0.003 90;
-    --glass-alpha: 0.84;
-    --glass-sheet-alpha: 0.93;
-    --glass-pill-bg: 0.998 0.002 90;
-    --glass-pill-alpha: 0.94;
-    --glass-border: rgb(255 255 255 / 0.88);
-    --glass-hairline: rgb(16 16 14 / 0.12);
-    --glass-specular-top: rgb(255 255 255 / 0.96);
-    --glass-specular-side: rgb(255 255 255 / 0.45);
-    --glass-specular-bottom: rgb(16 16 14 / 0.10);
-    --glass-specular-sheen: rgb(255 255 255 / 0.18);
-    --glass-edge-hot: rgb(255 255 255 / 0.98);
-    --glass-refract-a: rgb(255 255 255 / 0.86);
-    --glass-refract-b: rgb(243 184 29 / 0.22);
-    --glass-text-halo: none;
-    --glass-shadow: 0 10px 26px -10px rgb(16 16 14 / 0.22), 0 1px 4px rgb(16 16 14 / 0.10);
-    --glass-sheet-shadow: 0 24px 52px -14px rgb(16 16 14 / 0.30), 0 4px 12px rgb(16 16 14 / 0.12);
-    --glass-blur: 12px;
-    --glass-sat: 165%;
+    /* Liquid Glass material system: layered translucency, crisp specular rims, subtle depth.
+       Content surfaces (.panel, .tile) stay solid; glass is reserved for floating chrome & pills. */
+    --glass-bg: 0.992 0.004 240;
+    --glass-alpha: 0.68;
+    --glass-sheet-alpha: 0.80;
+    --glass-pill-bg: 0.998 0.002 240;
+    --glass-pill-alpha: 0.62;
+    --glass-border: rgb(255 255 255 / 0.86);
+    --glass-hairline: rgb(16 16 14 / 0.14);
+    --glass-specular-top: rgb(255 255 255 / 0.98);
+    --glass-specular-side: rgb(255 255 255 / 0.55);
+    --glass-specular-bottom: rgb(16 16 14 / 0.12);
+    --glass-specular-sheen: rgb(255 255 255 / 0.34);
+    --glass-edge-hot: rgb(255 255 255 / 1);
+    --glass-refract-a: rgb(255 255 255 / 0.88);
+    --glass-refract-b: rgb(243 184 29 / 0.24);
+    --glass-text-halo: 0 1px 0 rgb(255 255 255 / 0.45);
+    --glass-shadow: 0 12px 32px -12px rgb(16 16 14 / 0.24), 0 2px 6px rgb(16 16 14 / 0.10);
+    --glass-sheet-shadow: 0 28px 60px -16px rgb(16 16 14 / 0.34), 0 4px 14px rgb(16 16 14 / 0.12);
+    --glass-blur: 18px;
+    --glass-sat: 190%;
     --glass-ink: 0.135 0.004 90;
     --glass-muted: 0.235 0.005 90;
     --glass-accent-icon: 0.475 0.125 80;
-    --glass-control-hover: rgb(16 16 14 / 0.07);
+    --glass-control-hover: rgb(16 16 14 / 0.08);
 
     /* Objects that look the same by day and night. */
     --sign: 0.5102 0.1235 154.8;                /* expressway green #0A7A45 */
@@ -188,30 +188,30 @@
     --input-a: 0.34;
     --overlay: 0.10 0.002 90;
 
-    /* Dark Liquid Glass tokens (Apple Liquid Glass — verified >= 4.5:1 contrast across all 4 steps): */
-    --glass-bg: 0.135 0.003 90;
-    --glass-alpha: 0.84;
-    --glass-sheet-alpha: 0.93;
+    /* Dark Liquid Glass material system — translucent obsidian with crisp specular rim & depth. */
+    --glass-bg: 0.145 0.005 245;
+    --glass-alpha: 0.66;
+    --glass-sheet-alpha: 0.80;
     --glass-pill-bg: 1 0 0;
-    --glass-pill-alpha: 0.20;
-    --glass-border: rgb(255 255 255 / 0.22);
-    --glass-hairline: rgb(255 255 255 / 0.14);
-    --glass-specular-top: rgb(255 255 255 / 0.36);
-    --glass-specular-side: rgb(255 255 255 / 0.12);
-    --glass-specular-bottom: rgb(0 0 0 / 0.38);
-    --glass-specular-sheen: rgb(255 255 255 / 0.06);
-    --glass-edge-hot: rgb(255 255 255 / 0.72);
-    --glass-refract-a: rgb(255 255 255 / 0.36);
-    --glass-refract-b: rgb(243 184 29 / 0.22);
-    --glass-text-halo: none;
-    --glass-shadow: 0 16px 38px -12px rgb(0 0 0 / 0.72), 0 2px 6px rgb(0 0 0 / 0.34);
-    --glass-sheet-shadow: 0 28px 64px -16px rgb(0 0 0 / 0.82), 0 4px 14px rgb(0 0 0 / 0.44);
-    --glass-blur: 12px;
-    --glass-sat: 165%;
+    --glass-pill-alpha: 0.16;
+    --glass-border: rgb(255 255 255 / 0.26);
+    --glass-hairline: rgb(255 255 255 / 0.16);
+    --glass-specular-top: rgb(255 255 255 / 0.48);
+    --glass-specular-side: rgb(255 255 255 / 0.16);
+    --glass-specular-bottom: rgb(0 0 0 / 0.46);
+    --glass-specular-sheen: rgb(255 255 255 / 0.12);
+    --glass-edge-hot: rgb(255 255 255 / 0.78);
+    --glass-refract-a: rgb(255 255 255 / 0.42);
+    --glass-refract-b: rgb(243 184 29 / 0.24);
+    --glass-text-halo: 0 1px 2px rgb(0 0 0 / 0.35);
+    --glass-shadow: 0 18px 42px -14px rgb(0 0 0 / 0.78), 0 2px 8px rgb(0 0 0 / 0.38);
+    --glass-sheet-shadow: 0 32px 70px -18px rgb(0 0 0 / 0.86), 0 4px 16px rgb(0 0 0 / 0.48);
+    --glass-blur: 18px;
+    --glass-sat: 190%;
     --glass-ink: 0.985 0.002 90;
     --glass-muted: 0.925 0.004 90;
     --glass-accent-icon: 0.815 0.162 84;
-    --glass-control-hover: rgb(255 255 255 / 0.10);
+    --glass-control-hover: rgb(255 255 255 / 0.12);
 
     --sky: oklch(var(--background));
 
@@ -518,11 +518,14 @@
   .glass-bar {
     position: relative;
     background-color: oklch(var(--glass-bg) / var(--glass-alpha));
+    background-image: linear-gradient(180deg, var(--glass-specular-sheen) 0%, transparent 48%, var(--glass-specular-bottom) 140%);
     -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-sat));
     backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-sat));
     border: 1px solid var(--glass-border);
     box-shadow:
-      inset 0 1px 0 var(--glass-specular-top),
+      inset 0 1.5px 0 var(--glass-specular-top),
+      inset 0 -1px 0 var(--glass-specular-bottom),
+      0 0 0 0.5px var(--glass-hairline),
       var(--glass-shadow);
     color: oklch(var(--glass-ink));
     text-shadow: var(--glass-text-halo);
@@ -539,6 +542,33 @@
     box-shadow:
       inset 0 1px 0 var(--glass-specular-top),
       0 14px 30px -10px rgb(0 0 0 / 0.28);
+  }
+
+  /* Restrained hover-only radial specular highlight for Liquid Glass desktop rails.
+     Automatically disabled on touch, reduced motion, reduced transparency, and low-end modes. */
+  @media (hover: hover) and (prefers-reduced-motion: no-preference) {
+    .glass-bar::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      pointer-events: none;
+      opacity: 0;
+      background: radial-gradient(
+        220px circle at var(--glass-px, 50%) var(--glass-py, 0%),
+        var(--glass-specular-sheen),
+        transparent 70%
+      );
+      transition: opacity 220ms var(--ease-out);
+    }
+    .glass-bar:hover::before,
+    aside:hover .glass-bar::before {
+      opacity: 0.9;
+    }
+  }
+  html[data-reduce-motion="true"] .glass-bar::before,
+  html[data-low-end="true"][data-transparency="default"] .glass-bar::before {
+    display: none;
   }
 
   /* Soft feathered edge masks behind mobile floating top & bottom glass bars (no visible second plate). */
@@ -597,10 +627,12 @@
 
   .glass-pill {
     background-color: oklch(var(--glass-pill-bg) / var(--glass-pill-alpha));
+    background-image: linear-gradient(180deg, var(--glass-specular-sheen) 0%, transparent 65%);
     border: 1px solid var(--glass-border);
     box-shadow:
-      inset 0 1px 0 var(--glass-specular-top),
-      0 2px 6px -2px rgb(0 0 0 / 0.14);
+      inset 0 1.5px 0 var(--glass-specular-top),
+      inset 0 -1px 0 var(--glass-specular-bottom),
+      0 2px 8px -2px rgb(0 0 0 / 0.16);
   }
 
   /* Compact Liquid Glass plate for simulator edge HUD controls only (never over 3D canvas center). */
@@ -616,11 +648,11 @@
     color: oklch(var(--paint));
   }
 
-  /* Mobile GPU budget: 10px default blur keeps sheets & tab bars >=55 fps under 4x CPU throttle while preserving 4 distinct levels. */
+  /* Mobile GPU budget: 14px default blur keeps glass visibly refractive and smooth on phones. */
   @media (max-width: 767px) {
     :root,
     .dark {
-      --glass-blur: 10px;
+      --glass-blur: 14px;
     }
   }
 
@@ -1179,9 +1211,18 @@
 
   .hide-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
   .hide-scrollbar::-webkit-scrollbar { display: none; }
-  /* A scroll strip fades at its edges instead of cutting off, on the phones where it scrolls. */
-  @media (max-width: 767px) {
-    .fade-x { -webkit-mask-image: linear-gradient(to right, transparent, #000 8%, #000 92%, transparent); mask-image: linear-gradient(to right, transparent, #000 8%, #000 92%, transparent); }
+  /* Conditional rail edge fades: only fade the side that actually has overflowing items. */
+  [data-fade-right="true"]:not([data-fade-left="true"]) {
+    -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent);
+    mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent);
+  }
+  [data-fade-left="true"]:not([data-fade-right="true"]) {
+    -webkit-mask-image: linear-gradient(to right, transparent, #000 28px);
+    mask-image: linear-gradient(to right, transparent, #000 28px);
+  }
+  [data-fade-left="true"][data-fade-right="true"] {
+    -webkit-mask-image: linear-gradient(to right, transparent, #000 28px, #000 calc(100% - 28px), transparent);
+    mask-image: linear-gradient(to right, transparent, #000 28px, #000 calc(100% - 28px), transparent);
   }
 
   /* Older page surfaces, restyled onto the same tokens. */
@@ -1225,6 +1266,20 @@ html[data-magicui-theme-vt] *,
 html[data-magicui-theme-vt] *::before,
 html[data-magicui-theme-vt] *::after {
   transition: none !important;
+}
+
+.swap-icon-enter {
+  animation: swap-icon-in 180ms var(--ease-spring) both;
+}
+@keyframes swap-icon-in {
+  from { opacity: 0; transform: scale(0.84); }
+  to   { opacity: 1; transform: scale(1); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .swap-icon-enter { animation: none; }
+}
+html[data-reduce-motion="true"] .swap-icon-enter {
+  animation: none;
 }
 
 /* --- Charts ------------------------------------------------------------------- */

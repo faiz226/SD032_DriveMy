@@ -272,6 +272,16 @@ export default defineConfig({
               cacheableResponse: { statuses: [200] },
             },
           },
+          // Practice-only Fun Voices MP3s: cached on first play so offline works without bloating precache.
+          {
+            urlPattern: /\/audio\/sim\/.+\.mp3$/,
+            handler: "CacheFirst",
+            options: {
+              cacheName: "sim-fun-voices",
+              expiration: { maxEntries: 64, maxAgeSeconds: 60 * 60 * 24 * 60 },
+              cacheableResponse: { statuses: [200] },
+            },
+          },
 
           // ─── Jalan type ────────────────────────────────────────────────
           //

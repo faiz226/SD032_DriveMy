@@ -1,6 +1,7 @@
 import { StaticFirstNumberFlow } from "@/components/shared/StaticFirstNumberFlow";
 import { useLanguage } from "@/hooks/useLanguage";
 import { cn } from "@/lib/utils";
+import { HighwayHorizon } from "./HighwayHorizon";
 
 interface GantrySignProps {
   /** Readiness, 0 to 100. */
@@ -35,9 +36,10 @@ export function GantrySign({ score, theory, practical, bestMock, passMark, mockT
 
   return (
     <section aria-labelledby="gantry-title" className="relative mt-4 pb-6">
-      <span aria-hidden="true" className={cn(POST, "left-[9%]")} />
-      <span aria-hidden="true" className={cn(POST, "right-[9%]")} />
-      <div className="hero-panel font-sign grid gap-4 px-5 py-5 sm:px-8 sm:py-6 md:grid-cols-[1.15fr_1fr] md:gap-8 lg:px-10">
+      <HighwayHorizon />
+      <span aria-hidden="true" className={cn(POST, "left-[9%] z-[1]")} />
+      <span aria-hidden="true" className={cn(POST, "right-[9%] z-[1]")} />
+      <div className="hero-panel font-sign relative z-10 grid gap-4 px-5 py-5 sm:px-8 sm:py-6 md:grid-cols-[1.15fr_1fr] md:gap-8 lg:px-10">
         <div className="min-w-0">
           <h1 id="gantry-title" className="font-sign text-[clamp(1.625rem,1.3rem+1vw,2.25rem)] font-extrabold leading-[1.12] tracking-[-0.015em] text-white">{t("dashboard.gantry.title")}</h1>
           <p className="sr-only">{left} {t("dashboard.gantry.marksLeft")}</p>

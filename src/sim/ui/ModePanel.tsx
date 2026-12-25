@@ -1,9 +1,11 @@
 // Before driving: assessment (the full circuit, marked and saved), practice (one station, restarted at will,
 // never saved) or free drive (anywhere in the yard, for fun: nothing marked or saved). The world is already
 // loading behind it, once, for all three.
+import { motion, useReducedMotion } from 'motion/react';
 import { Button } from '@/components/ui/button';
 import { RoadTip } from '@/components/shared/RoadTip';
 import { useLanguage } from '@/hooks/useLanguage';
+import { REDUCED_TRANSITION, SPRING_SMOOTH } from '@/lib/motion';
 import { cn } from '@/lib/utils';
 import type { Mode, StationId } from '../contracts';
 import { circuit } from '../data';
@@ -33,6 +35,7 @@ interface Props {
 
 export function ModePanel({ mode, drill, ready, onMode, onDrill, onStart, onExplore, onExit, onHazard, settings }: Props) {
   const { t, language } = useLanguage();
+  const reduced = useReducedMotion() ?? false;
   const names = useKeyNames();
   const ms = language === 'ms';
   const choice = (selected: boolean) => cn('tile text-left', selected ? 'tile-selected' : 'tile-open');
@@ -50,7 +53,10 @@ export function ModePanel({ mode, drill, ready, onMode, onDrill, onStart, onExpl
   return (
     <div className="absolute inset-0 flex items-center justify-center bg-[oklch(var(--road)/0.64)] p-2 sm:p-5">
       {/* Constrained modal height with internal scroll + sticky action footer on calm high-contrast surface (F03 / F05). */}
-      <section
+      <motion.section
+        initial={{ opacity: 0, y: reduced ? 0 : 12, scale: reduced ? 1 : 0.985 }}
+        animate={{ opacity: 1, y: 0, scale: 1 }}
+        transition={reduced ? REDUCED_TRANSITION : SPRING_SMOOTH}
         className="sim-surface flex h-[min(calc(100%-0.5rem),740px)] w-full max-w-xl flex-col overflow-hidden rounded-3xl"
         aria-labelledby="sim-mode-title"
       >
@@ -143,7 +149,7 @@ export function ModePanel({ mode, drill, ready, onMode, onDrill, onStart, onExpl
           <Button variant="outline" disabled={!ready} onClick={onExplore}>{t('sim.explore.start')}</Button>
           <Button variant="secondary" className="border border-border/80" onClick={onExit}>{t('sim.hud.exit')}</Button>
         </footer>
-      </section>
+      </motion.section>
     </div>
   );
 }

@@ -15,6 +15,7 @@ import { cn } from '@/lib/utils';
 import { invalidateLearnerData } from '@/lib/queryKeys';
 import { OFFLINE_QUEUED_ID, saveSimulationResult } from '@/services/results.service';
 import { useAuthStore } from '@/stores/authStore';
+import { useUIStore } from '@/stores/uiStore';
 import type { SimEvent, StationId, VehicleSample } from '../contracts';
 import { circuit, rules, swift } from '../data';
 import { rad } from '../geom';
@@ -38,8 +39,10 @@ import { ModePanel, type PanelMode } from './ModePanel';
 import { type Pose, spawnPose, useRun } from './run';
 import { Autopilot, PERF_TOOLS } from './autopilot';
 import { CameraKick, ChaseCamera, dprFor, FrameProbe, HeadDrag, RampGate, RenderScale, WhereNext } from './scene';
-import { engineSound, farHornSound, hornSound, pauseSound, say, startEngine, stopEngine, unlockSound, useVoicePref } from './sound';
-import { briefFor } from './start';
+import { engineSound, farHornSound, hornSound, onSafetyVoiceStart, pauseSound, playFunVoiceUrl, say, startEngine, stopEngine, stopVoice, unlockSound, useNarration, useVoicePref } from './sound';
+import { FunVoiceController, useFunVoicesPref } from '../voices/engine';
+import type { FunVoiceTrigger } from '../voices/lines';
+import { briefPlanFor, markBriefSeen } from './start';
 import { Eggs, RoofNote, useEggs, useKonami, ZebraCat } from './Eggs';
 import { LoadingMap } from './LoadingMap';
 import { EXPLORE_CANVAS, ExploreHud, SpectatorCamera } from './Spectator';
@@ -117,6 +120,8 @@ function SimulatorScene() {
   const touch = useTouchUi();
   const touchPref = useTouchPref((s) => s.pref);
   const voicePref = useVoicePref((s) => s.pref);
+  const funVoicesEnabled = useFunVoicesPref((s) => s.enabled);
+  const innerVoice = useFunVoicesPref((s) => s.innerVoice);
   const gearPref = useGearPref((s) => s.pref);
   const qualityPref = useQualityPref((s) => s.pref);
   const auto_ = useTier();
@@ -137,7 +142,34 @@ function SimulatorScene() {
   const [phase, setPhase] = useState<Phase>('choose');
   const phaseRef = useRef<Phase>('choose');
   const [mode, setMode] = useState<PanelMode>(() => modeFor(id));
+  const modeRef = useRef<PanelMode>(mode);
+  useEffect(() => { modeRef.current = mode; }, [mode]);
   const free = useRef(false);   // the run under way is free drive: the rules never see it
+  const [funVoices] = useState(() => new FunVoiceController({
+    player: { play: playFunVoiceUrl },
+  }));
+  const idleS = useRef(0);
+  const slowS = useRef(0);
+  const driveS = useRef(0);
+  const randomTried = useRef(false);
+  const triggerFun = useCallback((trigger: FunVoiceTrigger, eventId?: string) => {
+    const d = useDriver.getState();
+    const fv = useFunVoicesPref.getState();
+    void funVoices.trigger(
+      trigger,
+      {
+        mode: modeRef.current,
+        phase: phaseRef.current,
+        paused: d.paused,
+        starting: d.starting,
+        masterVoiceOn: useVoicePref.getState().pref === 'on',
+        funVoicesOn: fv.enabled,
+        safetySpeaking: useNarration.getState().speaking,
+        innerVoice: fv.innerVoice,
+      },
+      eventId,
+    );
+  }, [funVoices]);
   const eggs = useRef<Eggs | null>(null);   // free drive's surprises
   const getEggs = useCallback(() => eggs.current, []);
   const lastSample = useRef<VehicleSample | null>(null);
@@ -154,6 +186,7 @@ function SimulatorScene() {
   // the other cars: a fresh yard of them each run, stepped with the physics in onStep
   const [firstTraffic] = useState(() => new Traffic(circuit, swift));
   const traffic = useRef(firstTraffic);
+  const [trafficVersion, setTrafficVersion] = useState(0);
   const getTraffic = useCallback(() => traffic.current, []);
 
   // the autopilot never loses focus to a person, so it never pauses for it
@@ -163,21 +196,31 @@ function SimulatorScene() {
   useEffect(() => { if (PERF_TOOLS) Object.assign(window, { __simRun: useRun, __simDriver: useDriver, __simHead: useHead, __simCar: () => car.current, __simEggs: getEggs }); }, [getEggs]);
   useEffect(() => () => {
     useDriver.getState().set({ throttle: 0, brake: 0, wheel: 0, paused: false, topDown: false, indicator: 0, starting: null });
+    funVoices.stop();
     stopEngine();
-  }, []);
+  }, [funVoices]);
+  useEffect(() => onSafetyVoiceStart(() => funVoices.stop()), [funVoices]);
   useEffect(() => { if (portrait) useDriver.getState().set({ paused: true }); }, [portrait]);
-  useEffect(() => pauseSound(paused), [paused]);
+  useEffect(() => {
+    pauseSound(paused);
+    if (paused) funVoices.stop();
+  }, [paused, funVoices]);
   useKonami(mode === 'free' && phase === 'drive');
   // the horn, in every mode; in free drive the cars ahead flash their hazards back and honk back
   useEffect(() => useDriver.subscribe((now, before) => {
-    if (now.horn === before.horn || phaseRef.current !== 'drive') return;
+    if (phaseRef.current !== 'drive') return;
+    if (now.indicator !== before.indicator && now.indicator !== 0) {
+      triggerFun('pre_turn');
+    }
+    if (now.horn === before.horn) return;
     hornSound();
+    if (!free.current) triggerFun('honk');
     const at = lastSample.current;
     if (free.current && at && traffic.current.honk(at) > 0) {
       farHornSound();
       useEggs.getState().say('sim.egg.wave');
     }
-  }), []);
+  }), [triggerFun]);
   // the instructor: each station's brief as it arms, its outcome, and the verdict
   useEffect(() => useRun.subscribe((now, before) => {
     if (phaseRef.current !== 'drive') return;
@@ -185,30 +228,68 @@ function SimulatorScene() {
       if (st.status === before.state.stations.find((s) => s.id === st.id)?.status) continue;
       const brief = `sim.tips.${st.id}`;
       if (st.status === 'armed') { if (!spoken.current.has(brief)) { spoken.current.add(brief); void say(brief, language); } }
-      else if (st.status === 'cleared') say('sim.voice.cleared', language);
+      else if (st.status === 'cleared') {
+        say('sim.voice.cleared', language);
+        if (st.id === 'side-parking' || st.id === 'parallel-parking') triggerFun('parking_good', `clear:${now.runId}:${st.id}`);
+        else triggerFun('pass', `pass:${now.runId}:${st.id}`);
+      }
       else if (st.status === 'failed') say('sim.voice.notCleared', language);
     }
-    if (now.state.verdict && !before.state.verdict) say(now.state.verdict.pass ? 'sim.voice.pass' : 'sim.voice.fail', language);
-  }), [language]);
+    if (now.state.faults.length > before.state.faults.length) {
+      const f = now.state.faults[now.state.faults.length - 1];
+      const evtKey = `fault:${now.runId}:${now.state.faults.length}`;
+      if (f.kind === 'kerb') triggerFun('kerb', evtKey);
+      else if (f.kind === 'rollback') triggerFun('hill_rollback', evtKey);
+      else if (f.kind === 'centre_line') triggerFun('wrong_lane', evtKey);
+      else if (f.kind === 'not_in_bay') triggerFun('parking_bad', evtKey);
+      else if (f.kind === 'pole' || f.kind === 'cone' || f.kind === 'collision') triggerFun('near_miss', evtKey);
+    }
+    if (now.state.verdict && !before.state.verdict) {
+      funVoices.stop();
+      say(now.state.verdict.pass ? 'sim.voice.pass' : 'sim.voice.fail', language);
+    }
+  }), [language, triggerFun, funVoices]);
 
+  const [recapInfo, setRecapInfo] = useState<{ exerciseId: string; voiceKey: string; recapKey: string; showRecap: boolean } | null>(null);
+  const skipBriefRef = useRef<(() => void) | null>(null);
   const go = useCallback((next: Phase) => {
     phaseRef.current = next;
     // back at the menu, or looking round the yard, no level is on: its walls come down (a start puts the right ones up)
-    if (next === 'choose' || next === 'explore') useLevel.getState().set(null);
+    if (next === 'choose' || next === 'explore' || next === 'verdict') {
+      funVoices.stop();
+    }
+    if (next === 'choose' || next === 'explore') {
+      useLevel.getState().set(null);
+      stopVoice();
+      setRecapInfo(null);
+    }
+    useUIStore.getState().setActiveSession(next === 'drive');
     setPhase(next);
-  }, []);
+  }, [funVoices]);
   const toChoose = useCallback(() => go('choose'), [go]);
+
+  // Clear active session guard on unmount.
+  useEffect(() => () => { useUIStore.getState().setActiveSession(false); }, []);
 
   const begin = useCallback((m: PanelMode, d: StationId) => {
     unlockSound();
+    stopVoice();
     performance.mark('sim:start');
     const level = levelFor(m, d);
     // only the traffic that never drives through this level's walls
     traffic.current = new Traffic({ ...circuit, traffic: { ...circuit.traffic!, loops: levelLoops(circuit, level) } }, swift);
+    setTrafficVersion((v) => v + 1);
     free.current = m === 'free';
     eggs.current = m === 'free' ? new Eggs() : null;
     auto.current = autopilotOn && m !== 'free' ? new Autopilot(autopilotMode === 'faults', getTraffic) : null;
     const pose = m === 'free' ? spawnPose() : useRun.getState().begin(m, d);
+    const activeRunId = m === 'free' ? `free-${Date.now()}` : useRun.getState().runId;
+    modeRef.current = m;
+    funVoices.resetRun(activeRunId);
+    idleS.current = 0;
+    slowS.current = 0;
+    driveS.current = 0;
+    randomTried.current = false;
     useLevel.getState().set(level);   // the level's walls; none in free drive
     car.current?.teleport(pose.at, pose.heading);
     // head turned towards a first move that is out of view at the start (a turn), settling back after a moment
@@ -221,21 +302,40 @@ function SimulatorScene() {
       ...(m !== 'free' && { rainbow: false }),   // the marked modes drive the plain red Swift
     });
     useDriver.setState({ notice: null });
-    // the start (the owner, 21 Oct): the brief, read once a visit; then the engine, started afresh every time;
-    // only then is the car free to move. A newer start (a restart mid-way) takes over from this one.
+    // First attempt per exercise plays the full brief (persisted across visits) with Skip + captions;
+    // repeat attempts show a short optional recap with Replay without blocking the car behind full audio.
     const run = ++starts.current;
-    const brief = briefFor(m, d, spoken.current);
-    useDriver.getState().set({ starting: brief ? 'brief' : 'engine' });
+    const plan = briefPlanFor(m, d);
+    const shouldPlayFull = plan.action === 'full';
+    setRecapInfo({
+      exerciseId: plan.exerciseId,
+      voiceKey: plan.voiceKey,
+      recapKey: plan.recapKey,
+      showRecap: !shouldPlayFull && plan.action === 'recap',
+    });
+    useDriver.getState().set({ starting: shouldPlayFull ? 'brief' : 'engine' });
     const within = (p: Promise<void>, s: number) => Promise.race([p, new Promise<void>((done) => { window.setTimeout(done, s * 1000); })]);
-    void (async () => {
-      if (brief) {
-        spoken.current.add(brief);
-        await say(brief, language);   // held while the game is paused, as the line is
-        if (run !== starts.current) return;
-        useDriver.getState().set({ starting: 'engine' });
-      }
+    let skipped = false;
+    const advanceToEngine = async () => {
+      if (run !== starts.current) return;
+      useDriver.getState().set({ starting: 'engine' });
       await within(startEngine(), 6);
       if (run === starts.current) useDriver.getState().set({ starting: null });
+    };
+    skipBriefRef.current = () => {
+      if (skipped || run !== starts.current) return;
+      skipped = true;
+      stopVoice();
+      void advanceToEngine();
+    };
+    void (async () => {
+      if (shouldPlayFull) {
+        spoken.current.add(plan.voiceKey);
+        markBriefSeen(plan.exerciseId);
+        await say(plan.voiceKey, language, { interrupt: true, mode: 'full' });
+        if (skipped || run !== starts.current) return;
+      }
+      await advanceToEngine();
     })();
     setMode(m);
     setDrill(d);
@@ -279,12 +379,33 @@ function SimulatorScene() {
       eggs.current?.step(sample, dt);
       return;
     }
+    // Practice-only Fun Voices timers: idle, slow, and once-per-run rare DJ Fadzli roll.
+    if (modeRef.current === 'practice' && !driver.paused && driver.starting === null) {
+      driveS.current += dt;
+      const absSpeed = Math.abs(sample.speedKmh);
+      if (absSpeed < 0.3) {
+        idleS.current += dt;
+        slowS.current = 0;
+        if (idleS.current >= 14) { idleS.current = 0; triggerFun('idle'); }
+      } else if (absSpeed >= 0.5 && absSpeed <= 4) {
+        slowS.current += dt;
+        idleS.current = 0;
+        if (slowS.current >= 10) { slowS.current = 0; triggerFun('slow'); }
+      } else {
+        idleS.current = 0;
+        slowS.current = 0;
+      }
+      if (!randomTried.current && driveS.current >= 25) {
+        randomTried.current = true;
+        triggerFun('random', `random:${useRun.getState().runId}`);
+      }
+    }
     const run = useRun.getState();
     run.step(sample, [...events, ...met], dt, driver.topDown, driver.chase && !driver.topDown);
     if (auto.current) useDriver.getState().set(auto.current.next(sample, dt));
     const now = useRun.getState();
     if (now.mode === 'assessment' && now.state.verdict && savedRun.current !== now.runId) finish();
-  }, [finish]);
+  }, [finish, triggerFun]);
 
   const exit = () => navigate(ROUTES.SIMULATIONS);
   // the view from behind the car, in every mode, unless the top-down view is on
@@ -308,7 +429,13 @@ function SimulatorScene() {
 
   const settings: SettingsProps = {
     quality: qualityPref, detected, touch: touchPref, voice: voicePref, gears: gearPref,
+    funVoices: funVoicesEnabled, innerVoice,
     onQuality: changeQuality, onTouch: (p) => useTouchPref.getState().setPref(p), onVoice: (p) => useVoicePref.getState().setPref(p), onGears: (p) => useGearPref.getState().setPref(p),
+    onFunVoices: (enabled) => {
+      if (!enabled) funVoices.stop();
+      useFunVoicesPref.getState().setEnabled(enabled);
+    },
+    onInnerVoice: (voice) => useFunVoicesPref.getState().setInnerVoice(voice),
   };
 
   return (
@@ -322,7 +449,7 @@ function SimulatorScene() {
             {sceneryOn && <Scenery tier={tier} />}
             <SwiftCar ref={car} quality={spec} start={start} firstPerson={!topDown && !chaseOn} mirrors={mirrorsOn && phase !== 'explore'} onStep={onStep} onReady={ready_} />
             <OtherCars tier={tier} />
-            {trafficOn && <TrafficView tier={tier} traffic={getTraffic} />}
+            {trafficOn && <TrafficView tier={tier} traffic={getTraffic} version={trafficVersion} />}
           </Physics>
           <Daylight shadows={spec.shadows} follow={carGroup} />
           {mode !== 'free' && <WhereNext />}
@@ -359,6 +486,13 @@ function SimulatorScene() {
           <Hud
             touch={touch}
             free={mode === 'free'}
+            briefInfo={recapInfo}
+            onSkipBrief={() => skipBriefRef.current?.()}
+            onReplayBrief={() => {
+              if (!recapInfo) return;
+              unlockSound();
+              void say(recapInfo.voiceKey, language, { interrupt: true, mode: 'full' });
+            }}
             onRestart={() => begin(mode, drill)}
             onNext={() => begin('practice', nextStation(drill))}
             onStations={() => { if (mode !== 'free') setMode('practice'); go('choose'); }}

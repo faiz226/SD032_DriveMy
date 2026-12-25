@@ -26,7 +26,7 @@ it("saves theory completion only after the learner explicitly confirms it", () =
 
 it("opens the Hazards and safety tab when reached via ?tab=safety", () => {
   render(<MemoryRouter initialEntries={["/theory?tab=safety"]}><TheoryPage /></MemoryRouter>);
-  const safetyTab = screen.getByRole("tab", { name: "Hazards and safety" });
+  const safetyTab = screen.getByRole("tab", { name: "Hazards & safety" });
   expect(safetyTab.getAttribute("aria-selected")).toBe("true");
   expect(screen.getByText(/Part C defensive driving/i)).toBeTruthy();
 });

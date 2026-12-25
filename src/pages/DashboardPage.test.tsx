@@ -9,7 +9,7 @@ const model = dashboardModel({
   mock: { count: 2, history: [{ score: 38, total_questions: 50 }, { score: 40, total_questions: 50 }] },
   theory: { completedModules: 1, totalModules: 3, percentage: 33, byModule: [{ module_id: "rpk-exterior", completed: true }] },
 });
-const view = () => render(<MemoryRouter><DashboardView name="Nur" score={68} parts={{ theory: 59, practical: 9 }} model={model} activity={[]} /></MemoryRouter>);
+const view = () => render(<MemoryRouter><DashboardView score={68} parts={{ theory: 59, practical: 9 }} model={model} activity={[]} /></MemoryRouter>);
 
 describe("DashboardView", () => {
   it("leads with the distance left on the gantry and the road", () => {
@@ -48,15 +48,17 @@ describe("DashboardView", () => {
 
   it("before any mock, shows a dash, the pass mark as a note, and a way to take one", () => {
     const empty = dashboardModel({ mock: { count: 0, history: [] }, theory: undefined });
-    render(<MemoryRouter><DashboardView name="Nur" score={0} parts={{ theory: 0, practical: 0 }} model={empty} activity={[]} /></MemoryRouter>);
+    render(<MemoryRouter><DashboardView score={0} parts={{ theory: 0, practical: 0 }} model={empty} activity={[]} /></MemoryRouter>);
     expect(screen.getByText("Pass mark: 56 of 70")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Take a mock test" })).toHaveAttribute("href", "/mock-test");
     expect(screen.queryByText("56", { exact: true })).not.toBeInTheDocument();
   });
 
-  it("keeps the road tip off the dashboard", () => {
+  it("keeps the road tip and time-of-day greeting off the dashboard", () => {
     view();
     expect(screen.queryByText("Road tip")).not.toBeInTheDocument();
+    expect(screen.queryByText(/Good (morning|afternoon|evening)/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Selamat (pagi|tengah hari|petang|malam)/i)).not.toBeInTheDocument();
   });
 
   it("has no axe violations that jsdom can detect", async () => {

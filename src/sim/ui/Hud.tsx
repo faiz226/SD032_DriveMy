@@ -1,6 +1,6 @@
 // What the learner sees while driving. It keeps out of the mirrors' three areas (the top centre, and the
 // side edges a little above the middle) and clear of the touch controls along the bottom.
-import { ArrowCounterClockwise, ArrowFatLeft, ArrowFatRight, Gear, Headlights, ListBullets, MagnifyingGlassMinus, MagnifyingGlassPlus, MapTrifold, Pause, Play, SignOut, VideoCamera, X } from '@/components/ui/icons';
+import { ArrowCounterClockwise, ArrowFatLeft, ArrowFatRight, Gear, Headlights, ListBullets, MagnifyingGlassMinus, MagnifyingGlassPlus, MapTrifold, Pause, Play, SignOut, SpeakerHigh, VideoCamera, X } from '@/components/ui/icons';
 import { SwapIcon } from "@/components/ui/swap-icon";
 import { type ReactNode, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { Button } from '@/components/ui/button';
@@ -17,7 +17,9 @@ import { MIRROR_PAD, mirrorScale } from '../physics/mirrors';
 import { useEggs } from './Eggs';
 import { useRun } from './run';
 import { type SettingsProps, SettingsDialog } from './Settings';
-import { faultSound, tickSound } from './sound';
+import { faultSound, stopVoice, tickSound, useNarration } from './sound';
+import { getBriefPref, setBriefRepeatMode } from './start';
+import { useFunVoiceCaption } from '../voices/engine';
 import { stationName } from './Verdict';
 import { advance } from './guide';
 import { useStepLines } from './Steps';
@@ -46,10 +48,20 @@ function useWindowSize(): [number, number] {
 
 const clock = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 
+interface BriefHudInfo {
+  exerciseId: string;
+  voiceKey: string;
+  recapKey: string;
+  showRecap: boolean;
+}
+
 interface Props {
   touch: boolean;
   /** Free drive: nothing is marked, so no station, demerits or faults; back to the start, and the chase view. */
   free?: boolean;
+  briefInfo?: BriefHudInfo | null;
+  onSkipBrief?(): void;
+  onReplayBrief?(): void;
   onRestart(): void;
   /** Practice: the next station's drill. */
   onNext(): void;
@@ -59,7 +71,7 @@ interface Props {
   settings: SettingsProps;
 }
 
-export function Hud({ touch, free = false, onRestart, onNext, onStations, onExit, settings }: Props) {
+export function Hud({ touch, free = false, briefInfo = null, onSkipBrief, onReplayBrief, onRestart, onNext, onStations, onExit, settings }: Props) {
   const { t } = useLanguage();
   const names = useKeyNames();
   const mode = useRun((s) => s.mode);
@@ -124,6 +136,9 @@ export function Hud({ touch, free = false, onRestart, onNext, onStations, onExit
             <HudButton label={t('sim.hud.lights')} pressed={headlights} onClick={() => useDriver.getState().set({ headlights: !headlights })}><Headlights size={20} /></HudButton>
           </div>
           <div className="glass-hud flex items-center gap-1 rounded-2xl p-1">
+            {briefInfo && onReplayBrief && (
+              <HudButton label={t('sim.hud.replayBrief')} onClick={onReplayBrief}><SpeakerHigh size={20} /></HudButton>
+            )}
             <HudButton label={t('sim.settings.title')} onClick={() => useSettingsPanel.getState().show()}><Gear size={20} /></HudButton>
             <HudButton label={t('sim.hud.exit')} onClick={onExit}><SignOut size={20} /></HudButton>
           </div>
@@ -148,8 +163,33 @@ export function Hud({ touch, free = false, onRestart, onNext, onStations, onExit
 
       <div className="absolute left-1/2 flex w-[min(60vw,420px)] -translate-x-1/2 flex-col items-center gap-2" style={{ top: belowMirror }}>
         <p className={cn(HUD_PLATE, 'type-label px-2 py-0.5 text-xs')}>{t(free ? 'sim.hud.free' : 'sim.label')}</p>
-        {starting && <p className={cn(HUD_PLATE, 'type-label w-full px-3 py-1.5 text-center')} role="status">{t(starting === 'brief' ? 'sim.hud.brief' : 'sim.hud.engine')}</p>}
+        {starting && (
+          <div className={cn(HUD_PLATE, 'pointer-events-auto flex w-full flex-col gap-1.5 px-3 py-2 text-center')} role="status">
+            <p className="type-label text-xs sm:text-sm">{t(starting === 'brief' ? 'sim.hud.brief' : 'sim.hud.engine')}</p>
+            {starting === 'brief' && briefInfo && (
+              <>
+                <p className="text-xs leading-snug text-white/90">{t(briefInfo.voiceKey as TranslationKey)}</p>
+                <div className="flex items-center justify-center gap-2 pt-0.5">
+                  <button
+                    type="button"
+                    onClick={(e) => { onSkipBrief?.(); if (e.detail > 0) e.currentTarget.blur(); }}
+                    className="inline-flex min-h-11 items-center justify-center rounded-full border border-white/35 bg-white/15 px-4 text-xs font-bold text-white hover:bg-white/25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+                  >
+                    {t('sim.hud.skipBrief')}
+                  </button>
+                </div>
+              </>
+            )}
+          </div>
+        )}
+        {!starting && briefInfo && (
+          <NarrationCaptionBar
+            briefInfo={briefInfo}
+            onReplay={() => onReplayBrief?.()}
+          />
+        )}
         {!free && <Toasts />}
+        {!free && mode === 'practice' && !starting && !paused && <FunVoiceCaptionPill />}
         <EggLine />
         <NoticeLine />
       </div>
@@ -224,7 +264,7 @@ function HudButton({ label, pressed, onClick, children }: { label: string; press
       aria-label={label}
       title={label}
       aria-pressed={pressed}
-      onClick={onClick}
+      onClick={(e) => { onClick(); if (e.detail > 0) e.currentTarget.blur(); }}
       className={cn(
         'tap-sm flex items-center justify-center rounded-xl text-[oklch(var(--paint))] transition-[background-color,color,transform] duration-150 ease-spring active:scale-[0.96]',
         'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-1 focus-visible:ring-offset-[oklch(var(--road))]',
@@ -262,6 +302,122 @@ function StationPanel({ station, now, tips }: { station: StationProgress; now: n
           {extraTip.text[lang]}
         </p>
       )}
+    </div>
+  );
+}
+
+/** Compact live narration caption with Replay, Skip, and per-exercise Short Recap / Full Brief toggle. */
+function NarrationCaptionBar({ briefInfo, onReplay }: { briefInfo: BriefHudInfo; onReplay(): void }) {
+  const { t } = useLanguage();
+  const narration = useNarration();
+  const [dismissed, setDismissed] = useState(false);
+  const [repeatMode, setRepeatMode] = useState(() => getBriefPref(briefInfo.exerciseId).repeatMode);
+
+  useEffect(() => {
+    setDismissed(false);
+    setRepeatMode(getBriefPref(briefInfo.exerciseId).repeatMode);
+  }, [briefInfo.exerciseId, briefInfo.showRecap]);
+
+  // Auto-dismiss the repeat recap banner after 6 s when narration is not actively speaking.
+  useEffect(() => {
+    if (narration.speaking || !briefInfo.showRecap || dismissed) return;
+    const timer = window.setTimeout(() => setDismissed(true), 6000);
+    return () => window.clearTimeout(timer);
+  }, [narration.speaking, briefInfo.showRecap, briefInfo.exerciseId, dismissed]);
+
+  const show = narration.speaking || (briefInfo.showRecap && !dismissed);
+  if (!show) return null;
+
+  const captionKey = narration.speaking && narration.activeKey ? narration.activeKey : briefInfo.recapKey;
+  const togglePref = () => {
+    const next = repeatMode === 'full' ? 'recap' : 'full';
+    setBriefRepeatMode(briefInfo.exerciseId, next);
+    setRepeatMode(next);
+  };
+
+  return (
+    <div className={cn(HUD_PLATE, 'pointer-events-auto flex w-full flex-col gap-1.5 px-3 py-2 text-left')} role="status" aria-live="polite">
+      <div className="flex items-start justify-between gap-2">
+        <p className="min-w-0 flex-1 text-xs leading-snug text-white/95">
+          {!narration.speaking && (
+            <span className="mr-1.5 rounded bg-brand/30 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-brand">
+              {t('sim.hud.recapLabel')}
+            </span>
+          )}
+          {t(captionKey as TranslationKey)}
+        </p>
+        <button
+          type="button"
+          aria-label={t('common.close')}
+          onClick={() => {
+            if (narration.speaking) stopVoice();
+            setDismissed(true);
+          }}
+          className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-white/80 hover:bg-white/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+        >
+          <X size={16} aria-hidden />
+        </button>
+      </div>
+      <div className="flex flex-wrap items-center gap-1.5">
+        {narration.speaking ? (
+          <button
+            type="button"
+            onClick={(e) => { stopVoice(); if (e.detail > 0) e.currentTarget.blur(); }}
+            className="inline-flex min-h-11 items-center rounded-full border border-white/30 bg-white/15 px-3.5 text-xs font-bold text-white hover:bg-white/25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+          >
+            {t('sim.hud.skipBrief')}
+          </button>
+        ) : (
+          <button
+            type="button"
+            onClick={(e) => { onReplay(); if (e.detail > 0) e.currentTarget.blur(); }}
+            className="inline-flex min-h-11 items-center rounded-full border border-white/30 bg-white/15 px-3.5 text-xs font-bold text-white hover:bg-white/25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+          >
+            {t('sim.hud.replayBrief')}
+          </button>
+        )}
+        <button
+          type="button"
+          onClick={togglePref}
+          aria-pressed={repeatMode === 'full'}
+          className="inline-flex min-h-11 items-center rounded-full border border-white/20 px-3 text-xs font-semibold text-white/85 hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+        >
+          {t(repeatMode === 'full' ? 'sim.hud.briefFull' : 'sim.hud.briefRecap')}
+        </button>
+      </div>
+    </div>
+  );
+}
+
+/** Compact Practice-mode Fun Voice caption pill (never replaces or overlaps safety narration). */
+function FunVoiceCaptionPill() {
+  const { language } = useLanguage();
+  const narration = useNarration();
+  const active = useFunVoiceCaption((s) => s.active);
+  if (!active || narration.speaking) return null;
+  const lang = language === 'ms' ? 'ms' : 'en';
+  return (
+    <div
+      role="status"
+      aria-live="polite"
+      data-testid="fun-voice-caption"
+      className={cn(
+        HUD_PLATE,
+        'pointer-events-none flex w-full items-center gap-2.5 border-brand/45 px-3 py-2 text-left',
+      )}
+    >
+      <span
+        aria-hidden="true"
+        className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-brand text-[10px] font-black text-brand-foreground"
+      >
+        {active.badge}
+      </span>
+      <div className="min-w-0 flex-1">
+        <p className="text-[10px] font-extrabold uppercase tracking-wider text-brand">
+          {active.speakerName[lang]}
+        </p>
+        <p className="text-xs leading-snug text-white/95">{active.caption[lang]}</p>
+      </div>
     </div>
   );
 }
@@ -437,7 +593,7 @@ function Guide({ id, bottom }: { id: StationId; bottom: number }) {
           <p className="type-label flex-1 text-xs uppercase tracking-wide text-white/75">{t('sim.guide.step', { n: done + 1, total: lines.length })}</p>
           <button
             type="button"
-            onClick={() => setFolded((f) => !f)}
+            onClick={(e) => { setFolded((f) => !f); if (e.detail > 0) e.currentTarget.blur(); }}
             aria-expanded={!slim}
             aria-label={t(folded ? 'sim.guide.show' : 'sim.guide.hide')}
             className="min-h-9 min-w-9 inline-flex items-center justify-center rounded-full text-white/85 hover:bg-white/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
@@ -451,7 +607,7 @@ function Guide({ id, bottom }: { id: StationId; bottom: number }) {
             {!last && (
               <button
                 type="button"
-                onClick={() => setDone((n) => Math.min(lines.length - 1, n + 1))}
+                onClick={(e) => { setDone((n) => Math.min(lines.length - 1, n + 1)); if (e.detail > 0) e.currentTarget.blur(); }}
                 className="min-h-10 inline-flex items-center justify-center rounded-full border border-white/40 bg-white/15 px-4 text-sm font-semibold text-white transition-[background-color,transform] duration-150 ease-spring hover:bg-white/25 active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-1 focus-visible:ring-offset-[oklch(var(--road))]"
               >
                 {t('sim.guide.next')}

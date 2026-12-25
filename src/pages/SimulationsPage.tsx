@@ -1,8 +1,8 @@
 import { Link } from "react-router-dom";
 import {
-  Car, Mountains, Parking, ParkingParallel, Compass,
-  Waves, Lightning, Warning, GitMerge, Trophy,
+  Car, Compass, Warning, Trophy,
 } from "@/components/ui/icons";
+import { StationIcon, type StationIconId } from "@/components/sim/StationIcons";
 import { Button } from "@/components/ui/button";
 import { Panel, Pill, type PillTone } from "@/components/ui/surface";
 import { useLanguage } from "@/hooks/useLanguage";
@@ -17,21 +17,20 @@ import { circuit } from "@/sim/data";
 type Difficulty = "Easy" | "Medium" | "Hard";
 
 interface Maneuver {
-  id: string;
+  id: StationIconId;
   order: number;
   nameKey: TranslationKey;
   difficulty: Difficulty;
-  icon: React.ReactNode;
 }
 
 const MANEUVERS: Maneuver[] = [
-  { id: "hill-start",       order: 1, nameKey: "progress.maneuver.hill-start",       difficulty: "Hard",   icon: <Mountains       className="h-6 w-6" weight="regular" /> },
-  { id: "side-parking",     order: 2, nameKey: "progress.maneuver.side-parking",     difficulty: "Medium", icon: <Parking         className="h-6 w-6" weight="regular" /> },
-  { id: "parallel-parking", order: 3, nameKey: "progress.maneuver.parallel-parking", difficulty: "Hard",   icon: <ParkingParallel className="h-6 w-6" weight="regular" /> },
-  { id: "s-curve",          order: 4, nameKey: "progress.maneuver.s-curve",          difficulty: "Medium", icon: <Waves     className="h-6 w-6" weight="regular" /> },
-  { id: "z-curve",          order: 5, nameKey: "progress.maneuver.z-curve",          difficulty: "Medium", icon: <Lightning className="h-6 w-6" weight="regular" /> },
-  { id: "ramp-test",        order: 6, nameKey: "progress.maneuver.ramp-test",        difficulty: "Easy",   icon: <Warning   className="h-6 w-6" weight="regular" /> },
-  { id: "road-merging",     order: 7, nameKey: "progress.maneuver.road-merging",     difficulty: "Hard",   icon: <GitMerge  className="h-6 w-6" weight="regular" /> },
+  { id: "hill-start",       order: 1, nameKey: "progress.maneuver.hill-start",       difficulty: "Hard" },
+  { id: "side-parking",     order: 2, nameKey: "progress.maneuver.side-parking",     difficulty: "Medium" },
+  { id: "parallel-parking", order: 3, nameKey: "progress.maneuver.parallel-parking", difficulty: "Hard" },
+  { id: "s-curve",          order: 4, nameKey: "progress.maneuver.s-curve",          difficulty: "Medium" },
+  { id: "z-curve",          order: 5, nameKey: "progress.maneuver.z-curve",          difficulty: "Medium" },
+  { id: "ramp-test",        order: 6, nameKey: "progress.maneuver.ramp-test",        difficulty: "Easy" },
+  { id: "road-merging",     order: 7, nameKey: "progress.maneuver.road-merging",     difficulty: "Hard" },
 ];
 
 const DIFFICULTY_TONE: Record<Difficulty, PillTone> = {
@@ -115,9 +114,11 @@ export function SimulationsPage() {
               className="tile group flex min-h-[136px] flex-col gap-3.5 p-5"
             >
               <div className="flex items-center justify-between gap-2">
-                <div className="flex items-center gap-2 text-muted-foreground transition-colors group-hover:text-foreground">
-                  {m.icon}
-                  <span className="font-mono text-xs font-semibold font-tabular-nums">
+                <div className="flex items-center gap-2.5 text-foreground">
+                  <span className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-border bg-muted/60 text-foreground transition-colors group-hover:border-brand-ink/50 group-hover:bg-brand/15">
+                    <StationIcon station={m.id} className="h-6 w-6" />
+                  </span>
+                  <span className="font-mono text-xs font-semibold text-muted-foreground font-tabular-nums">
                     {String(m.order).padStart(2, "0")}
                   </span>
                 </div>
