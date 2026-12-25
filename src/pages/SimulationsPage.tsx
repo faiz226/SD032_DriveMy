@@ -1,6 +1,6 @@
 import { Link } from "react-router-dom";
 import {
-  Car, Compass, Warning, Trophy,
+  Car, Compass, Trophy,
 } from "@/components/ui/icons";
 import { StationIcon, type StationIconId } from "@/components/sim/StationIcons";
 import { Button } from "@/components/ui/button";
@@ -42,8 +42,7 @@ const DIFFICULTY_TONE: Record<Difficulty, PillTone> = {
 // ── Component ─────────────────────────────────────────────────────────────────
 
 export function SimulationsPage() {
-  const { t, language } = useLanguage();
-  const isMs = language === "ms";
+  const { t } = useLanguage();
 
   // Fetch how many unique maneuvers this user has completed
   const { data: simStats, isPending: countPending } = useSimStats();
@@ -139,30 +138,8 @@ export function SimulationsPage() {
         </div>
       </section>
 
-      {/* Subordinate section: hazard perception & free drive */}
-      <section className="grid grid-cols-1 gap-4 lg:grid-cols-2" aria-label="Additional modes">
-        <Link
-          to={`${ROUTES.SIMULATIONS}/hazard`}
-          className="tile group flex min-h-[96px] min-w-0 flex-col justify-between gap-3 p-5 sm:flex-row sm:items-center"
-        >
-          <div className="flex min-w-0 items-start gap-3.5 sm:items-center">
-            <Warning className="mt-0.5 h-6 w-6 shrink-0 text-brand-ink dark:text-brand sm:mt-0" weight="regular" aria-hidden />
-            <div className="min-w-0 space-y-0.5">
-              <h2 className="font-heading text-base font-bold text-foreground">
-                {isMs ? "Ujian Persepsi Bahaya" : "Hazard Perception Test"}
-              </h2>
-              <p className="text-sm text-muted-foreground">
-                {isMs
-                  ? "10 klip 3D jalan Malaysia — tekan sebaik bahaya muncul."
-                  : "10 3D Malaysian road clips — tap as soon as a hazard develops."}
-              </p>
-            </div>
-          </div>
-          <span className="shrink-0 text-sm font-semibold text-brand-ink dark:text-brand">
-            {t("sim.tapToStart")}
-          </span>
-        </Link>
-
+      {/* Subordinate section: free drive */}
+      <section aria-label="Additional modes">
         <Link
           to={`${ROUTES.SIMULATIONS}/free`}
           className="tile group flex min-h-[96px] min-w-0 flex-col justify-between gap-3 p-5 sm:flex-row sm:items-center"

@@ -1,6 +1,8 @@
-// Approved v2 Fun Voices line table (27 unique lines / 31 static clips including inner voice M/F).
-// Every line stores performanceText (with restrained [sigh]/[chuckle]/[break] cues for Fish Audio)
-// separately from clean, tag-free captions shown in the UI.
+// Approved v2 Fun Voices line table (31 unique lines / 62 static clips including inner voice M/F).
+// Every line stores performance text AND captions for both spoken languages. BM has restrained
+// [sigh]/[chuckle]/[break] cues for Fish Audio; EN uses the natural English adaptation. Captions stay tag-free.
+export type FunVoiceLanguage = "ms" | "en";
+
 export type FunVoiceCharacter =
   | "inner_m"
   | "inner_f"
@@ -30,9 +32,9 @@ export interface FunVoiceLine {
   id: string;
   character: FunVoiceCharacter;
   trigger: FunVoiceTrigger;
-  performanceText: string;
-  caption: { ms: string; en: string };
-  file: string;
+  performanceText: Record<FunVoiceLanguage, string>;
+  caption: Record<FunVoiceLanguage, string>;
+  file: Record<FunVoiceLanguage, string>;
 }
 
 const clip = (
@@ -46,9 +48,12 @@ const clip = (
   id,
   character,
   trigger,
-  performanceText,
+  performanceText: { ms: performanceText, en },
   caption: { ms, en },
-  file: `/audio/sim/${id}.mp3`,
+  file: {
+    ms: `/audio/sim/${id}.mp3`,
+    en: `/audio/sim/${id}.en.mp3`,
+  },
 });
 
 export const FUN_VOICE_LINES: FunVoiceLine[] = [

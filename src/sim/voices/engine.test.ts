@@ -18,6 +18,7 @@ function baseCtx(overrides: Partial<FunVoiceContext> = {}): FunVoiceContext {
     funVoicesOn: true,
     safetySpeaking: false,
     innerVoice: "male",
+    language: "ms",
     ...overrides,
   };
 }
@@ -47,7 +48,7 @@ beforeEach(() => {
 });
 
 describe("FUN_VOICE_LINES integrity", () => {
-  it("contains 31 clips across 8 roles with clean, tag-free EN/BM captions", () => {
+  it("contains 31 lines across 8 roles with BM/EN clips and clean captions", () => {
     expect(FUN_VOICE_LINES).toHaveLength(31);
     const ids = new Set(FUN_VOICE_LINES.map((l) => l.id));
     expect(ids.size).toBe(31);
@@ -56,12 +57,27 @@ describe("FUN_VOICE_LINES integrity", () => {
       expect(line.caption.en.trim().length).toBeGreaterThan(0);
       expect(line.caption.ms).not.toMatch(/\[[^\]]+\]/);
       expect(line.caption.en).not.toMatch(/\[[^\]]+\]/);
-      expect(line.file).toBe(`/audio/sim/${line.id}.mp3`);
+      expect(line.performanceText.ms.trim().length).toBeGreaterThan(0);
+      expect(line.performanceText.en.trim().length).toBeGreaterThan(0);
+      expect(line.performanceText.en).not.toMatch(/\[[^\]]+\]/);
+      expect(line.file).toEqual({
+        ms: `/audio/sim/${line.id}.mp3`,
+        en: `/audio/sim/${line.id}.en.mp3`,
+      });
     }
   });
 });
 
 describe("FunVoiceController guardrails", () => {
+  it("plays the clip for the active language", async () => {
+    const player = makePlayer();
+    const ctrl = new FunVoiceController({ player, now: () => 10_000, random: () => 0.5, onCaption: () => {} });
+    ctrl.resetRun("run-language");
+    const id = await ctrl.trigger("honk", baseCtx({ language: "en" }));
+    expect(id).toBeTruthy();
+    expect(player.urls.at(-1)).toBe(`/audio/sim/${id}.en.mp3`);
+  });
+
   it("stays silent in exam mode, free drive, menus, pause, briefing, voice-off, and fun-voices-off", async () => {
     const player = makePlayer();
     const ctrl = new FunVoiceController({ player, now: () => 10_000, random: () => 0.5, onCaption: () => {} });

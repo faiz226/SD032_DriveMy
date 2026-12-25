@@ -8,7 +8,7 @@
 //   - Fails silently on missing/unplayable assets with zero console noise or retry storm.
 import { create } from "zustand";
 import castConfig from "./cast.config.json";
-import { FUN_VOICE_LINES, type FunVoiceCharacter, type FunVoiceLine, type FunVoiceTrigger } from "./lines";
+import { FUN_VOICE_LINES, type FunVoiceCharacter, type FunVoiceLanguage, type FunVoiceLine, type FunVoiceTrigger } from "./lines";
 
 export type InnerVoicePreference = "male" | "female";
 
@@ -80,6 +80,7 @@ export interface FunVoiceContext {
   funVoicesOn: boolean;
   safetySpeaking: boolean;
   innerVoice: InnerVoicePreference;
+  language: FunVoiceLanguage;
 }
 
 export interface FunVoicePlayer {
@@ -200,7 +201,7 @@ export class FunVoiceController {
     };
 
     try {
-      const handle = await this.player.play(chosen.file);
+      const handle = await this.player.play(chosen.file[ctx.language]);
       if (gen !== this.generation || !handle.played) {
         if (!handle.played) this.failedIds.add(chosen.id);
         handle.stop();

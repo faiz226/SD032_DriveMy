@@ -12,7 +12,6 @@ import { circuit } from '../data';
 import { useKeyNames } from '../input';
 import { type SettingsProps, SimSettings } from './Settings';
 import { stationName } from './Verdict';
-import { COPY, say } from '../hazard/results';
 
 /** What the panel offers: the rules' two modes, and free drive, which the rules never see. */
 export type PanelMode = Mode | 'free';
@@ -27,13 +26,11 @@ interface Props {
   /** A free camera over the circuit first: nothing marked. */
   onExplore(): void;
   onExit(): void;
-  /** Open the hazard perception test, a mode of its own. */
-  onHazard?(): void;
   /** The simulator's own settings (Settings.tsx): the same panel the settings button opens while driving. */
   settings: SettingsProps;
 }
 
-export function ModePanel({ mode, drill, ready, onMode, onDrill, onStart, onExplore, onExit, onHazard, settings }: Props) {
+export function ModePanel({ mode, drill, ready, onMode, onDrill, onStart, onExplore, onExit, settings }: Props) {
   const { t, language } = useLanguage();
   const reduced = useReducedMotion() ?? false;
   const names = useKeyNames();
@@ -85,13 +82,6 @@ export function ModePanel({ mode, drill, ready, onMode, onDrill, onStart, onExpl
               </button>
             ))}
           </div>
-          {onHazard && (
-            <button type="button" onClick={onHazard} className={cn(choice(false), 'min-h-11 flex w-full flex-col items-start gap-1 p-3 text-left')}>
-              <span className="font-heading text-sm font-extrabold text-foreground sm:text-base">{say(COPY.menu, language === 'ms' ? 'ms' : 'en')} →</span>
-              <span className="text-xs leading-snug text-muted-foreground sm:text-[0.8125rem]">{say(COPY.menuDesc, language === 'ms' ? 'ms' : 'en')}</span>
-            </button>
-          )}
-
           {mode === 'practice' && (
             <div className="space-y-2">
               <h2 className="font-heading text-sm font-bold text-card-foreground sm:text-base">{t('sim.hud.drills')}</h2>

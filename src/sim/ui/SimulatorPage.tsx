@@ -8,7 +8,7 @@ import { Physics } from '@react-three/rapier';
 import { useQueryClient } from '@tanstack/react-query';
 import { ArrowsClockwise } from '@/components/ui/icons';
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
-import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { Navigate, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useLanguage } from '@/hooks/useLanguage';
 import { ROUTES } from '@/lib/constants';
 import { cn } from '@/lib/utils';
@@ -31,7 +31,6 @@ import { TouchControls } from './TouchControls';
 import { Daylight, TopDownCamera, World } from '../world/World';
 import { DirectionGuide } from '../world/DirectionGuide';
 import { useLevel } from '../world/walls';
-import { HazardTest } from '../hazard/HazardTest';
 import { Scenery } from '../world/Scenery';
 import { Hud, HUD_PLATE } from './Hud';
 import type { SettingsProps } from './Settings';
@@ -92,7 +91,8 @@ export function SimulatorPage() {
     return () => window.removeEventListener('webglcontextlost', onLost, true);
   }, []);
   const { id } = useParams<{ id: string }>();
-  if (supported && !lost) return id === 'hazard' ? <HazardTest /> : <SimulatorScene />;
+  if (id === 'hazard') return <Navigate to={ROUTES.SIMULATIONS} replace />;
+  if (supported && !lost) return <SimulatorScene />;
   return (
     <div role="alert" className="fixed inset-0 z-[70] flex flex-col items-center justify-center gap-4 bg-background p-6 text-center">
       <p className="max-w-sm text-lg font-semibold">{t(supported ? 'sim.webglLost' : 'sim.noWebgl')}</p>
@@ -166,10 +166,11 @@ function SimulatorScene() {
         funVoicesOn: fv.enabled,
         safetySpeaking: useNarration.getState().speaking,
         innerVoice: fv.innerVoice,
+        language,
       },
       eventId,
     );
-  }, [funVoices]);
+  }, [funVoices, language]);
   const eggs = useRef<Eggs | null>(null);   // free drive's surprises
   const getEggs = useCallback(() => eggs.current, []);
   const lastSample = useRef<VehicleSample | null>(null);
@@ -477,7 +478,6 @@ function SimulatorScene() {
           onStart={() => begin(mode, drill)}
           onExplore={() => go('explore')}
           onExit={exit}
-          onHazard={() => navigate(`${ROUTES.SIMULATIONS}/hazard`)}
         />
       )}
       {phase === 'explore' && <ExploreHud touch={touch} onBack={toChoose} />}
