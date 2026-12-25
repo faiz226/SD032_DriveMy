@@ -235,6 +235,16 @@ export const useSettingsPanel = create<{ open: boolean; wasPaused: boolean; show
  * key has been let go, while the car is stopped (or only creeping) selects the other gear and drives. Both together
  * only brake. Holding the back key on a slope or at a line therefore never reverses; the gear is always the real one.
  */
+/** Interactive controls keep normal keyboard activation via Space/Enter when focused. */
+function isInteractiveElement(target: EventTarget | null): boolean {
+  if (!(target instanceof HTMLElement)) return false;
+  return Boolean(
+    target.closest(
+      'button, a[href], input, select, textarea, summary, [role="button"], [role="radio"], [role="switch"], [role="menuitem"], [contenteditable="true"]',
+    ),
+  );
+}
+
 export function useKeyboardControls(enabled = true) {
   useEffect(() => {
     if (!enabled) return;
@@ -286,7 +296,15 @@ export function useKeyboardControls(enabled = true) {
       if (e.ctrlKey || e.metaKey || e.altKey) return;   // the browser's own shortcuts
       if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') { held.add(e.code); apply(); return; }
       const action = actionOf(e.code);
-      if (!action || (e.repeat && !HELD.has(action))) return;
+      if (!action) return;
+      // Preserve normal Space/Enter activation when the user explicitly focuses an interactive control.
+      if (action === 'handbrake' && (e.code === 'Space' || e.code === 'Enter') && isInteractiveElement(e.target)) {
+        return;
+      }
+      if (e.repeat && !HELD.has(action)) {
+        if (action === 'handbrake') e.preventDefault();   // prevent held Space from scrolling the page
+        return;
+      }
       const d = useDriver.getState();
       switch (action) {
         case 'gear': d.toggleGear(); break;

@@ -4,6 +4,7 @@ import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { motion, useReducedMotion } from "motion/react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { RailChevronButton, useScrollableRail } from "@/components/ui/ScrollableRail";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import {
@@ -110,6 +111,14 @@ export function TheoryPage() {
   const validTab = (v: string | null) =>
     v === "rules" || v === "safety" || v === "tips" || v === "laws" ? v : "signs";
   const [activeTab, setActiveTab] = useState<string>(() => validTab(rawTab));
+  const {
+    railRef: topicRailRef,
+    canScrollLeft: topicsCanScrollLeft,
+    canScrollRight: topicsCanScrollRight,
+    scrollByStep: scrollTopicsBy,
+    onRailFocus: onTopicRailFocus,
+    railDataProps: topicRailDataProps,
+  } = useScrollableRail<HTMLDivElement>(activeTab);
   useEffect(() => {
     const next = searchParams.get("tab");
     if (next === "signs" || next === "rules" || next === "safety" || next === "tips" || next === "laws") {
@@ -250,8 +259,8 @@ export function TheoryPage() {
   return (
     <Tabs value={activeTab} onValueChange={handleTabChange} className="max-w-6xl mx-auto pb-24 px-4 sm:px-6 lg:px-8">
       {/* Compact sticky Learn toolbar (xl:flex-row prevents 1024/1032 iPad Pro search clipping beside the desktop sidebar). */}
-      <div className="panel mt-2.5 rounded-2xl px-3.5 py-2.5 md:sticky md:top-3 md:z-20 md:mt-3 md:glass-bar md:px-4 md:py-2.5">
-        <div className="flex flex-col gap-2.5 xl:flex-row xl:items-center xl:justify-between xl:gap-3">
+      <div className="panel mt-1.5 rounded-2xl px-3 py-2 sm:px-3.5 sm:py-2.5 md:sticky md:top-3 md:z-20 md:mt-3 md:glass-bar md:px-4 md:py-2.5">
+        <div className="flex flex-col gap-2 sm:gap-2.5 xl:flex-row xl:items-center xl:justify-between xl:gap-3">
           <div className="flex items-center justify-between gap-3 xl:shrink-0">
             <h1 className="font-heading text-lg font-extrabold tracking-tight text-foreground sm:text-xl whitespace-nowrap">
               {lang === "en" ? "KPP01 theory" : "Teori KPP01"}
@@ -261,41 +270,60 @@ export function TheoryPage() {
             </span>
           </div>
 
-          <TabsList
-            aria-label={lang === "en" ? "Theory topics" : "Topik teori"}
-            className="flex h-auto w-full flex-wrap justify-start items-stretch gap-1 rounded-2xl border border-border/70 bg-muted/85 dark:bg-background/80 p-1 xl:w-auto xl:min-w-0 xl:flex-nowrap xl:rounded-full"
-          >
-            <TabsTrigger
-              value="signs"
-              className="min-h-10 shrink-0 whitespace-nowrap rounded-full border border-transparent px-3 text-xs font-semibold transition-[background-color,color,box-shadow] duration-200 data-[state=active]:border-border/70 data-[state=active]:bg-card data-[state=active]:text-foreground data-[state=active]:shadow-xs dark:data-[state=active]:border-white/20 dark:data-[state=active]:bg-secondary"
+          <div className="flex min-w-0 items-center gap-1 xl:w-auto xl:min-w-0">
+            {topicsCanScrollLeft && (
+              <RailChevronButton
+                direction="left"
+                label={lang === "en" ? "Scroll topics left" : "Tatal topik ke kiri"}
+                onClick={() => scrollTopicsBy(-1)}
+              />
+            )}
+            <TabsList
+              ref={topicRailRef}
+              onFocus={onTopicRailFocus}
+              {...topicRailDataProps}
+              aria-label={lang === "en" ? "Theory topics" : "Topik teori"}
+              className="hide-scrollbar flex h-auto flex-1 w-full min-w-0 flex-nowrap justify-start items-center gap-1 overflow-x-auto scroll-smooth rounded-full border border-border/70 bg-muted/85 dark:bg-background/80 p-1 xl:w-auto xl:min-w-0"
             >
-              {lang === "en" ? "Road signs" : "Papan tanda"}
-            </TabsTrigger>
-            <TabsTrigger
-              value="rules"
-              className="min-h-10 shrink-0 whitespace-nowrap rounded-full border border-transparent px-3 text-xs font-semibold transition-[background-color,color,box-shadow] duration-200 data-[state=active]:border-border/70 data-[state=active]:bg-card data-[state=active]:text-foreground data-[state=active]:shadow-xs dark:data-[state=active]:border-white/20 dark:data-[state=active]:bg-secondary"
-            >
-              {lang === "en" ? "Traffic rules" : "Peraturan"}
-            </TabsTrigger>
-            <TabsTrigger
-              value="safety"
-              className="min-h-10 shrink-0 whitespace-nowrap rounded-full border border-transparent px-3 text-xs font-semibold transition-[background-color,color,box-shadow] duration-200 data-[state=active]:border-border/70 data-[state=active]:bg-card data-[state=active]:text-foreground data-[state=active]:shadow-xs dark:data-[state=active]:border-white/20 dark:data-[state=active]:bg-secondary"
-            >
-              {lang === "en" ? "Hazards and safety" : "Bahaya dan keselamatan"}
-            </TabsTrigger>
-            <TabsTrigger
-              value="tips"
-              className="min-h-10 shrink-0 whitespace-nowrap rounded-full border border-transparent px-3 text-xs font-semibold transition-[background-color,color,box-shadow] duration-200 data-[state=active]:border-border/70 data-[state=active]:bg-card data-[state=active]:text-foreground data-[state=active]:shadow-xs dark:data-[state=active]:border-white/20 dark:data-[state=active]:bg-secondary"
-            >
-              {lang === "en" ? "Tips" : "Tip"}
-            </TabsTrigger>
-            <TabsTrigger
-              value="laws"
-              className="min-h-10 shrink-0 whitespace-nowrap rounded-full border border-transparent px-3 text-xs font-semibold transition-[background-color,color,box-shadow] duration-200 data-[state=active]:border-border/70 data-[state=active]:bg-card data-[state=active]:text-foreground data-[state=active]:shadow-xs dark:data-[state=active]:border-white/20 dark:data-[state=active]:bg-secondary"
-            >
-              {lang === "en" ? "Road laws" : "Undang-undang"}
-            </TabsTrigger>
-          </TabsList>
+              <TabsTrigger
+                value="signs"
+                className="min-h-11 shrink-0 whitespace-nowrap rounded-full border border-transparent px-3.5 text-xs font-semibold transition-[background-color,color,box-shadow] duration-200 data-[state=active]:border-border/70 data-[state=active]:bg-card data-[state=active]:text-foreground data-[state=active]:shadow-xs dark:data-[state=active]:border-white/20 dark:data-[state=active]:bg-secondary"
+              >
+                {lang === "en" ? "Road signs" : "Papan tanda"}
+              </TabsTrigger>
+              <TabsTrigger
+                value="rules"
+                className="min-h-11 shrink-0 whitespace-nowrap rounded-full border border-transparent px-3.5 text-xs font-semibold transition-[background-color,color,box-shadow] duration-200 data-[state=active]:border-border/70 data-[state=active]:bg-card data-[state=active]:text-foreground data-[state=active]:shadow-xs dark:data-[state=active]:border-white/20 dark:data-[state=active]:bg-secondary"
+              >
+                {lang === "en" ? "Traffic rules" : "Peraturan"}
+              </TabsTrigger>
+              <TabsTrigger
+                value="safety"
+                className="min-h-11 shrink-0 whitespace-nowrap rounded-full border border-transparent px-3.5 text-xs font-semibold transition-[background-color,color,box-shadow] duration-200 data-[state=active]:border-border/70 data-[state=active]:bg-card data-[state=active]:text-foreground data-[state=active]:shadow-xs dark:data-[state=active]:border-white/20 dark:data-[state=active]:bg-secondary"
+              >
+                {lang === "en" ? "Hazards & safety" : "Bahaya & keselamatan"}
+              </TabsTrigger>
+              <TabsTrigger
+                value="tips"
+                className="min-h-11 shrink-0 whitespace-nowrap rounded-full border border-transparent px-3.5 text-xs font-semibold transition-[background-color,color,box-shadow] duration-200 data-[state=active]:border-border/70 data-[state=active]:bg-card data-[state=active]:text-foreground data-[state=active]:shadow-xs dark:data-[state=active]:border-white/20 dark:data-[state=active]:bg-secondary"
+              >
+                {lang === "en" ? "Tips" : "Tip"}
+              </TabsTrigger>
+              <TabsTrigger
+                value="laws"
+                className="min-h-11 shrink-0 whitespace-nowrap rounded-full border border-transparent px-3.5 text-xs font-semibold transition-[background-color,color,box-shadow] duration-200 data-[state=active]:border-border/70 data-[state=active]:bg-card data-[state=active]:text-foreground data-[state=active]:shadow-xs dark:data-[state=active]:border-white/20 dark:data-[state=active]:bg-secondary"
+              >
+                {lang === "en" ? "Road laws" : "Undang-undang"}
+              </TabsTrigger>
+            </TabsList>
+            {topicsCanScrollRight && (
+              <RailChevronButton
+                direction="right"
+                label={lang === "en" ? "Scroll topics right" : "Tatal topik ke kanan"}
+                onClick={() => scrollTopicsBy(1)}
+              />
+            )}
+          </div>
 
           <div className="relative w-full xl:w-56 xl:shrink-0">
             <Search
@@ -349,7 +377,7 @@ export function TheoryPage() {
         </div>
       )}
 
-      <TabsContent value={activeTab} key={activeTab} className="mt-5 animate-content-in">
+      <TabsContent value={activeTab} key={activeTab} className="mt-2 sm:mt-4 animate-content-in">
         {rpkHits.length > 0 && (
           <section className="panel mb-6 space-y-3 p-4 sm:p-5" aria-label={lang === "en" ? "Vehicle check steps" : "Langkah pemeriksaan kenderaan"}>
             <h2 className="text-base font-bold font-heading">
@@ -374,14 +402,14 @@ export function TheoryPage() {
           </section>
         )}
 
-        {!search && (
+        {!search && activeTab === "signs" && (
           <Link
             to={ROUTES.RPK_RSM}
             className="panel mb-6 flex items-center justify-between gap-3 p-4 outline-none transition-colors hover:bg-muted/40 focus-visible:ring-2 focus-visible:ring-brand-ink sm:p-5"
           >
             <span>
               <span className="block text-base font-bold font-heading">
-                {lang === "en" ? "Vehicle check (RPK)" : "Pemeriksaan kenderaan (RPK)"}
+                {lang === "en" ? "Vehicle & cabin check (RPK / RSM)" : "Pemeriksaan kenderaan & kabin (RPK / RSM)"}
               </span>
               <span className="block text-xs text-muted-foreground">
                 {lang === "en"

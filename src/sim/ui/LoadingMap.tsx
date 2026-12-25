@@ -93,7 +93,10 @@ export function LoadingMap({ ready }: { ready: boolean }) {
 
   return (
     <div
-      className={cn('absolute inset-0 z-20 flex items-start justify-center overflow-y-auto bg-[oklch(var(--road))] p-3.5 sm:items-center sm:p-6 transition-opacity', phase === 'fading' && 'opacity-0')}
+      className={cn(
+        'absolute inset-0 z-20 flex items-start justify-center overflow-y-auto bg-[oklch(var(--road))] p-3.5 sm:items-center sm:p-6 transition-[opacity,transform] ease-out motion-reduce:transition-none',
+        phase === 'fading' && 'pointer-events-none scale-[1.015] opacity-0',
+      )}
       style={{ transitionDuration: `${FADE_MS}ms` }}
       role="progressbar"
       aria-valuemin={0}

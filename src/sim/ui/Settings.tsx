@@ -11,10 +11,13 @@ import { cn } from '@/lib/utils';
 import { ACTIONS, type Action, bindable, type GearPref, keyLabel, type TouchPref, useDriver, useKeyNames, useKeys, useSettingsPanel } from '../input';
 import type { Tier, TierPref } from '../quality';
 import { useVolume, type VoicePref } from './sound';
+import type { InnerVoiceGender } from '../voices/engine';
 
 export interface SettingsProps {
   quality: TierPref; detected: Tier; touch: TouchPref; voice: VoicePref; gears: GearPref;
+  funVoices?: boolean; innerVoice?: InnerVoiceGender;
   onQuality(p: TierPref): void; onTouch(p: TouchPref): void; onVoice(p: VoicePref): void; onGears(p: GearPref): void;
+  onFunVoices?(enabled: boolean): void; onInnerVoice?(gender: InnerVoiceGender): void;
 }
 
 export function SimSettings({ settings }: { settings: SettingsProps }) {
@@ -35,6 +38,25 @@ export function SimSettings({ settings }: { settings: SettingsProps }) {
         <Volume label={t('sim.settings.ambience')} value={v.ambience} onChange={(x) => v.setVolume({ ambience: x })} />
         <Volume label={t('sim.settings.voiceVolume')} value={v.voice} onChange={(x) => v.setVolume({ voice: x })} />
         <Choice label={t('sim.settings.voice')} value={settings.voice} options={onOff} onChange={settings.onVoice} />
+        {settings.onFunVoices && (
+          <div className="space-y-2 border-t border-border/60 pt-3">
+            <Choice
+              label={t('sim.settings.funVoices')}
+              value={settings.funVoices === false ? 'off' : 'on'}
+              options={onOff}
+              onChange={(v) => settings.onFunVoices?.(v === 'on')}
+            />
+            <p className="text-xs text-muted-foreground">{t('sim.settings.funVoicesNote')}</p>
+            {settings.onInnerVoice && settings.funVoices !== false && (
+              <Choice
+                label={t('sim.settings.innerVoice')}
+                value={settings.innerVoice ?? 'male'}
+                options={[['male', t('sim.settings.innerMale')], ['female', t('sim.settings.innerFemale')]]}
+                onChange={settings.onInnerVoice}
+              />
+            )}
+          </div>
+        )}
       </TabsContent>
       <TabsContent value="controls" className="space-y-3">
         <Choice

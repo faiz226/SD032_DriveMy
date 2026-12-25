@@ -45,8 +45,9 @@ const LazySimPageDev = import.meta.env.DEV || import.meta.env.VITE_SIM_PERF === 
 // Stores & services
 import { ROUTES }        from "@/lib/constants";
 import { usePageTitle }   from "@/hooks/usePageTitle";
-import { useTheme }      from "@/hooks/useTheme";
+import { useThemeSync }  from "@/hooks/useTheme";
 import { useLanguage }   from "@/hooks/useLanguage";
+import { registerQueryClient } from "@/lib/queryClient";
 
 // ─── TanStack Query client ────────────────────────────────────────────────────
 const queryClient = new QueryClient({
@@ -60,6 +61,7 @@ const queryClient = new QueryClient({
     },
   },
 });
+registerQueryClient(queryClient);
 
 // ─── Per-route error isolation ───────────────────────────────────────────────
 //
@@ -92,7 +94,7 @@ function PageTitle() {
 
 // ─── App ──────────────────────────────────────────────────────────────────────
 function App() {
-  useTheme();
+  useThemeSync();
   const { language } = useLanguage();
   // Screen readers choose pronunciation from <html lang>, and chart dates
   // follow it, so it must change when the learner switches language.

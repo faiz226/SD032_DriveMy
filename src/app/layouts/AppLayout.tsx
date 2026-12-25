@@ -1,6 +1,6 @@
 import { memo, startTransition, useState, useRef, useId, useEffect, isValidElement, cloneElement } from "react";
 import { createPortal } from "react-dom";
-import { Outlet, NavLink, useNavigate, useLocation } from "react-router-dom";
+import { Outlet, NavLink, Link, useNavigate, useLocation } from "react-router-dom";
 import { MotionConfig } from "motion/react";
 import { toast } from "sonner";
 import {
@@ -171,13 +171,14 @@ function SideNavLink({ item, collapsed = false, onClick }: SideNavLinkProps) {
 
 interface SidebarProps {
   onClose?: () => void;
+  onHomeLogoClick?: (e: React.MouseEvent<HTMLAnchorElement>) => void;
   isMobile?: boolean;
   collapsed?: boolean;
   onToggleCollapse?: () => void;
   hideToggleButton?: boolean;
 }
 
-function Sidebar({ onClose, isMobile = false, collapsed = false, onToggleCollapse, hideToggleButton = false }: SidebarProps) {
+function Sidebar({ onClose, onHomeLogoClick, isMobile = false, collapsed = false, onToggleCollapse, hideToggleButton = false }: SidebarProps) {
   const { t, language, setLanguage } = useLanguage();
   const { isDark, setTheme } = useTheme();
   const { signOut, user } = useAuthStore();
@@ -227,12 +228,30 @@ function Sidebar({ onClose, isMobile = false, collapsed = false, onToggleCollaps
         )}
       >
         {!collapsed ? (
-          <BrandMark className="glass-ink select-none whitespace-nowrap" />
+          <Link
+            to={ROUTES.DASHBOARD}
+            onClick={(e) => {
+              onHomeLogoClick?.(e);
+              if (!e.defaultPrevented) onClose?.();
+            }}
+            aria-label={`DriveMy — ${t("nav.tab.home")}`}
+            className="inline-flex min-h-11 items-center rounded-xl px-1 no-underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            <BrandMark className="glass-ink select-none whitespace-nowrap" />
+          </Link>
         ) : (
-          <>
+          <Link
+            to={ROUTES.DASHBOARD}
+            onClick={(e) => {
+              onHomeLogoClick?.(e);
+              if (!e.defaultPrevented) onClose?.();
+            }}
+            aria-label={`DriveMy — ${t("nav.tab.home")}`}
+            title={`DriveMy — ${t("nav.tab.home")}`}
+            className="inline-flex h-11 w-11 items-center justify-center rounded-xl no-underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
             <BrandMark wordmark={false} className="glass-ink" />
-            <span className="sr-only">DriveMy</span>
-          </>
+          </Link>
         )}
 
         <div className="flex items-center gap-1">
@@ -379,16 +398,32 @@ const MemoSidebar = memo(Sidebar);
 
 // ─── Desktop sidebar rail & GPU content shift ────────────────────────────────
 
-function DesktopSidebarRail({ behindSimulator }: { behindSimulator?: true }) {
+function DesktopSidebarRail({
+  onHomeLogoClick,
+}: {
+  onHomeLogoClick: (e: React.MouseEvent<HTMLAnchorElement>) => void;
+}) {
   const { t } = useLanguage();
   const sidebarCollapsed = useUIStore((s) => s.sidebarCollapsed);
   const toggleSidebar = useUIStore((s) => s.toggleSidebar);
+  const reduceMotion = useUIStore((s) => s.reduceMotion);
+
+  const handlePointerMove = (e: React.PointerEvent<HTMLElement>) => {
+    if (reduceMotion || e.pointerType !== "mouse") return;
+    const target = e.currentTarget.querySelector<HTMLElement>(".glass-bar");
+    if (!target) return;
+    const rect = target.getBoundingClientRect();
+    const x = Math.max(0, Math.min(100, ((e.clientX - rect.left) / Math.max(1, rect.width)) * 100));
+    const y = Math.max(0, Math.min(100, ((e.clientY - rect.top) / Math.max(1, rect.height)) * 100));
+    target.style.setProperty("--glass-px", `${x.toFixed(1)}%`);
+    target.style.setProperty("--glass-py", `${y.toFixed(1)}%`);
+  };
 
   return (
     <aside
+      onPointerMove={handlePointerMove}
       className="hidden md:block fixed inset-y-3 left-3 z-30 w-[16rem] pointer-events-none"
       aria-label="Main navigation"
-      inert={behindSimulator}
     >
       <button
         type="button"
@@ -421,7 +456,7 @@ function DesktopSidebarRail({ behindSimulator }: { behindSimulator?: true }) {
           sidebarCollapsed ? "opacity-0 -translate-x-3 pointer-events-none" : "opacity-100 translate-x-0 pointer-events-auto"
         )}
       >
-        <MemoSidebar collapsed={false} hideToggleButton />
+        <MemoSidebar collapsed={false} hideToggleButton onHomeLogoClick={onHomeLogoClick} />
       </div>
 
       <div
@@ -432,7 +467,7 @@ function DesktopSidebarRail({ behindSimulator }: { behindSimulator?: true }) {
           sidebarCollapsed ? "opacity-100 translate-x-0 pointer-events-auto" : "opacity-0 -translate-x-2 pointer-events-none"
         )}
       >
-        <MemoSidebar collapsed hideToggleButton />
+        <MemoSidebar collapsed hideToggleButton onHomeLogoClick={onHomeLogoClick} />
       </div>
     </aside>
   );
@@ -875,26 +910,41 @@ export function AppLayout({ showSidebar: showSidebarProp = true }: AppLayoutProp
   const logoTapsRef = useRef<{ count: number; last: number }>({ count: 0, last: 0 });
   const mobileMenuId = useId();
   const examMode = useUIStore((s) => s.examMode);
+  const activeSession = useUIStore((s) => s.activeSession);
+  const setActiveSession = useUIStore((s) => s.setActiveSession);
   const reduceMotion = useUIStore((s) => s.reduceMotion);
   const location = useLocation();
+  const navigate = useNavigate();
+  const [confirmLeaveOpen, setConfirmLeaveOpen] = useState(false);
 
-  // Easter egg #1: tapping the DriveMy logo 7 times sends a tiny Myvi zipping across the header.
-  const handleLogoTap = () => {
-    if (examMode) return;
-    const now = Date.now();
-    const prev = logoTapsRef.current;
-    const count = now - prev.last < 1500 ? prev.count + 1 : 1;
-    logoTapsRef.current = { count, last: now };
-    if (count >= 7) {
-      logoTapsRef.current = { count: 0, last: 0 };
-      recordEasterEgg("header-myvi");
-      setMyviRunKey((k) => k + 1);
-      toast(
-        language === "ms"
-          ? "Vroom! Myvi melintas laluan header."
-          : "Vroom! King of the road spotted in the header.",
-        { duration: 2200 },
-      );
+  const isHome = location.pathname === ROUTES.DASHBOARD;
+
+  // Clicking the DriveMy lockup routes Home from every page; on Home itself, 7 taps trigger the Myvi easter egg.
+  // If an unsaved active session is flagged, ask before leaving.
+  const handleHomeLogoClick = (e: React.MouseEvent<HTMLAnchorElement>) => {
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+    if (activeSession || examMode) {
+      e.preventDefault();
+      setConfirmLeaveOpen(true);
+      return;
+    }
+    if (isHome) {
+      e.preventDefault();
+      const now = Date.now();
+      const prev = logoTapsRef.current;
+      const count = now - prev.last < 1500 ? prev.count + 1 : 1;
+      logoTapsRef.current = { count, last: now };
+      if (count >= 7) {
+        logoTapsRef.current = { count: 0, last: 0 };
+        recordEasterEgg("header-myvi");
+        setMyviRunKey((k) => k + 1);
+        toast(
+          language === "ms"
+            ? "Vroom! Myvi melintas laluan header."
+            : "Vroom! King of the road spotted in the header.",
+          { duration: 2200 },
+        );
+      }
     }
   };
 
@@ -931,9 +981,9 @@ export function AppLayout({ showSidebar: showSidebarProp = true }: AppLayoutProp
   // An exam in progress gets the screen to itself. The nav is removed rather
   // than hidden, so it is also out of the tab order and the accessibility tree
   // — a learner tabbing through a timed test cannot land on "Simulator".
-  const showSidebar = showSidebarProp && !examMode;
-  // The simulator draws full screen over the shell: keep the menu behind it out of the tab order and the reading order.
-  const behindSimulator = /^\/simulations\/[^/]+/.test(location.pathname) ? true : undefined;
+  // The simulator draws full screen over the shell: remove the sidebar, header and tab bar so they never overlap or trap focus.
+  const behindSimulator = /^\/simulations\/[^/]+/.test(location.pathname);
+  const showSidebar = showSidebarProp && !examMode && !behindSimulator;
 
   return (
     <MotionConfig reducedMotion={reduceMotion ? "always" : "user"}>
@@ -950,7 +1000,7 @@ export function AppLayout({ showSidebar: showSidebarProp = true }: AppLayoutProp
           {t("a11y.skipToContent")}
         </a>
 
-        {showSidebar && <DesktopSidebarRail behindSimulator={behindSimulator} />}
+        {showSidebar && <DesktopSidebarRail onHomeLogoClick={handleHomeLogoClick} />}
 
         {showSidebar && mobileOpen && (
           <Dialog.Root open={mobileOpen} onOpenChange={setMobileOpen}>
@@ -969,7 +1019,7 @@ export function AppLayout({ showSidebar: showSidebarProp = true }: AppLayoutProp
                 className="glass-sheet fixed inset-y-0 left-0 z-50 h-full w-72 max-w-[85vw] flex-shrink-0 origin-left rounded-r-3xl overflow-hidden md:hidden outline-none will-change-transform [contain:layout_style] data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:slide-out-to-left-full data-[state=open]:slide-in-from-left-full data-[state=open]:[animation-duration:var(--motion-sheet-open)] data-[state=closed]:[animation-duration:var(--motion-sheet-close)] data-[state=open]:ease-spring data-[state=closed]:ease-in"
               >
                 <Dialog.Title className="sr-only">{t("a11y.openMenu")}</Dialog.Title>
-                <Sidebar isMobile onClose={() => setMobileOpen(false)} />
+                <Sidebar isMobile onClose={() => setMobileOpen(false)} onHomeLogoClick={handleHomeLogoClick} />
               </Dialog.Content>
             </Dialog.Portal>
           </Dialog.Root>
@@ -991,7 +1041,6 @@ export function AppLayout({ showSidebar: showSidebarProp = true }: AppLayoutProp
                 data-scrolled={headerScrolled ? "true" : undefined}
                 className="glass-bar fixed inset-x-3 top-[max(0.625rem,env(safe-area-inset-top))] z-40 flex md:hidden h-14 touch-manipulation items-center justify-between gap-1.5 rounded-full px-1.5"
                 role="banner"
-                inert={behindSimulator}
               >
                 {myviRunKey > 0 && (
                   <img
@@ -1014,9 +1063,15 @@ export function AppLayout({ showSidebar: showSidebarProp = true }: AppLayoutProp
                     <List className="h-5 w-5 pointer-events-none" aria-hidden />
                   </button>
 
-                  <span onClick={handleLogoTap} className="min-w-0 cursor-pointer">
+                  <Link
+                    to={ROUTES.DASHBOARD}
+                    onClick={handleHomeLogoClick}
+                    aria-label={`DriveMy — ${t("nav.tab.home")}`}
+                    aria-current={isHome ? "page" : undefined}
+                    className="inline-flex min-h-11 min-w-0 items-center rounded-xl px-1 no-underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  >
                     <BrandMark className="glass-ink select-none truncate [&_i]:h-5 [&_i]:w-2 [&_span]:text-[1.125rem] sm:[&_i]:h-6 sm:[&_i]:w-2.5 sm:[&_span]:text-[1.3rem]" />
-                  </span>
+                  </Link>
                 </div>
 
                 <div className="flex shrink-0 items-center gap-0.5">
@@ -1055,9 +1110,50 @@ export function AppLayout({ showSidebar: showSidebarProp = true }: AppLayoutProp
             </DesktopContentShift>
           </main>
 
-          {showSidebar && <div inert={behindSimulator}><MobileBottomNav /></div>}
+          {showSidebar && <MobileBottomNav />}
         </div>
       </div>
+
+      {confirmLeaveOpen && (
+        <Dialog.Root open={confirmLeaveOpen} onOpenChange={setConfirmLeaveOpen}>
+          <Dialog.Portal>
+            <Dialog.Overlay className="fixed inset-0 z-[90] bg-black/70 backdrop-blur-[4px]" />
+            <Dialog.Content
+              aria-describedby="leave-session-desc"
+              className="glass-sheet fixed left-1/2 top-1/2 z-[95] w-[calc(100%-2rem)] max-w-sm -translate-x-1/2 -translate-y-1/2 rounded-3xl p-6 focus:outline-none"
+            >
+              <Dialog.Title className="glass-ink font-heading text-lg font-extrabold">
+                {language === "ms" ? "Keluar dari sesi semasa?" : "Leave current session?"}
+              </Dialog.Title>
+              <Dialog.Description id="leave-session-desc" className="glass-muted mt-2 text-sm leading-relaxed">
+                {language === "ms"
+                  ? "Kemajuan yang belum disimpan dalam sesi ini mungkin hilang."
+                  : "Unsaved progress in this session may be lost."}
+              </Dialog.Description>
+              <div className="mt-5 flex justify-end gap-2.5">
+                <button
+                  type="button"
+                  onClick={() => setConfirmLeaveOpen(false)}
+                  className="glass-control inline-flex min-h-11 items-center justify-center rounded-xl border border-border bg-card px-4 text-sm font-semibold text-foreground hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                >
+                  {language === "ms" ? "Kekal" : "Stay"}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setConfirmLeaveOpen(false);
+                    setActiveSession(false);
+                    navigate(ROUTES.DASHBOARD);
+                  }}
+                  className="inline-flex min-h-11 items-center justify-center rounded-xl bg-brand px-4 text-sm font-semibold text-brand-foreground hover:bg-brand/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                >
+                  {language === "ms" ? "Ke Utama" : "Go Home"}
+                </button>
+              </div>
+            </Dialog.Content>
+          </Dialog.Portal>
+        </Dialog.Root>
+      )}
     </MotionConfig>
   );
 }

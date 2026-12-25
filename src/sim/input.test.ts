@@ -327,4 +327,29 @@ describe('every start is in P (the owner, 1 Dec)', () => {
     press('KeyR');
     expect(car().gear).toBe('R');
   });
+
+  it('Space toggles handbrake on the canvas and prevents repeat scrolling, but leaves focused buttons alone', () => {
+    renderHook(() => useKeyboardControls());
+    act(() => useDriver.setState({ handbrake: true }));
+
+    const first = new KeyboardEvent('keydown', { code: 'Space', cancelable: true });
+    act(() => { window.dispatchEvent(first); });
+    expect(first.defaultPrevented).toBe(true);
+    expect(car().handbrake).toBe(false);
+
+    const repeat = new KeyboardEvent('keydown', { code: 'Space', repeat: true, cancelable: true });
+    act(() => { window.dispatchEvent(repeat); });
+    expect(repeat.defaultPrevented).toBe(true);
+    expect(car().handbrake).toBe(false);
+
+    // Focusing an interactive button keeps native Space activation intact.
+    const btn = document.createElement('button');
+    document.body.appendChild(btn);
+    btn.focus();
+    const onButton = new KeyboardEvent('keydown', { code: 'Space', cancelable: true, bubbles: true });
+    act(() => { btn.dispatchEvent(onButton); });
+    expect(onButton.defaultPrevented).toBe(false);
+    expect(car().handbrake).toBe(false);
+    btn.remove();
+  });
 });

@@ -37,8 +37,6 @@ export function DashboardPage() {
   const activity = useQuery({ queryKey: learnerKeys.activity(user?.id), queryFn: () => getRecentActivity(user!.id), enabled: !!user });
   const streak = useQuery({ queryKey: ["daily-practice", "streak"], queryFn: fetchStreak, enabled: !!user });
   const queries = [readiness, mock, theory, activity];
-  const fullName = typeof user?.user_metadata?.full_name === "string" ? user.user_metadata.full_name : undefined;
-  const name = (fullName || user?.email?.split("@")[0] || t("header.learner")).trim().split(/\s+/).pop() ?? "";
 
   if (queries.some(q => q.isError)) return <div className="app-container"><LoadError onRetry={() => { queries.forEach(q => { void q.refetch(); }); }} /></div>;
   if (queries.some(q => q.isPending)) {
@@ -57,7 +55,6 @@ export function DashboardPage() {
     sim: readiness.data?.simPct ?? 0,
   });
   return <DashboardView
-    name={name}
     score={readiness.data?.composite ?? 0}
     parts={{ theory: parts.mock + parts.quiz + parts.theory, practical: parts.sim }}
     model={dashboardModel({ mock: mock.data, theory: theory.data })}
@@ -67,7 +64,6 @@ export function DashboardPage() {
 }
 
 interface DashboardViewProps {
-  name: string;
   score: number;
   /** Points earned on each side of the course: theory out of 85, practical out of 15. */
   parts: { theory: number; practical: number };
@@ -76,17 +72,10 @@ interface DashboardViewProps {
   streakDays?: number;
 }
 
-function helloKey(hour: number) {
-  if (hour < 12) return "dashboard.hello.morning" as const;
-  if (hour < 15) return "dashboard.hello.afternoon" as const;
-  if (hour < 19) return "dashboard.hello.evening" as const;
-  return "dashboard.hello.night" as const;
-}
-
 const SECTION_TITLE = "mt-14 text-xl font-black tracking-[-0.02em] sm:mt-16 sm:text-2xl";
 
 /** The dashboard itself, from data already loaded. Rendered alone in tests and previews. */
-export function DashboardView({ name, score, parts, model, activity, streakDays = 0 }: DashboardViewProps) {
+export function DashboardView({ score, parts, model, activity, streakDays = 0 }: DashboardViewProps) {
   const { t, language } = useLanguage();
   const { next, bays, bestMock, headroom, rpkDone, rpkTotal } = model;
   const upcomingSteps: string[] = (["theory", "quiz", "mock", "rpk"] as const)
@@ -114,11 +103,7 @@ export function DashboardView({ name, score, parts, model, activity, streakDays 
   ];
 
   return (
-    <div className="app-container pb-16">
-      <p className="mt-4 text-sm font-semibold tracking-[-0.005em] text-muted-foreground sm:mt-6 sm:text-[0.9375rem]">
-        {t(helloKey(new Date().getHours()))}, <span className="font-extrabold text-foreground">{name}</span>
-      </p>
-
+    <div className="app-container pb-16 pt-2 sm:pt-3">
       <GantrySign score={score} theory={parts.theory} practical={parts.practical} bestMock={bestMock?.score} mockTotal={bestMock?.total_questions} passMark={bestMock ? mockPassMark(bestMock.total_questions) : MOCK_PASS_MARK} />
       <JourneyRoad value={score} label={t("dashboard.hero.meter")} lReached={!!bestMock && bestMock.score >= mockPassMark(bestMock.total_questions)} />
 

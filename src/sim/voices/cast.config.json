@@ -1,0 +1,62 @@
+{
+  "defaultModel": "s3-pro-free",
+  "allowedModels": ["s3-pro-free", "s2.1-pro-free"],
+  "characters": {
+    "inner_m": {
+      "reference_id": "a36ba367cd52449fb87947637d3ec779",
+      "voiceName": "Haziq",
+      "language": "ms",
+      "badge": "ME",
+      "label": { "en": "Inner voice", "ms": "Suara hati" }
+    },
+    "inner_f": {
+      "reference_id": "3f8f85df7496400d9075329393802c8c",
+      "voiceName": "Nurul",
+      "language": "ms",
+      "badge": "ME",
+      "label": { "en": "Inner voice", "ms": "Suara hati" }
+    },
+    "examiner": {
+      "reference_id": "a90c819214d94da7bec3de8ba3a6ffba",
+      "voiceName": "Pencerita Suara Tegas",
+      "language": "ms",
+      "badge": "JPJ",
+      "label": { "en": "Encik Examiner", "ms": "Encik Examiner" }
+    },
+    "cikgu_lim": {
+      "reference_id": "dd2cf8da0f344cda93f0ad74351b6e96",
+      "voiceName": "Wei",
+      "language": null,
+      "badge": "CL",
+      "label": { "en": "Cikgu Lim", "ms": "Cikgu Lim" }
+    },
+    "makcik_kiah": {
+      "reference_id": "9d794ba993b24e60bcf589e1b1d1e542",
+      "voiceName": "Wanita Ramah",
+      "language": "ms",
+      "badge": "MK",
+      "label": { "en": "Makcik Kiah", "ms": "Makcik Kiah" }
+    },
+    "uncle_myvi": {
+      "reference_id": "bfdc977acd814d2a92a53ae5cd449cf1",
+      "voiceName": "Azmi",
+      "language": "ms",
+      "badge": "UM",
+      "label": { "en": "Uncle Myvi", "ms": "Uncle Myvi" }
+    },
+    "boss_mamak": {
+      "reference_id": "0854ee3e396c4483a82daaae5ed7a4a7",
+      "voiceName": "Suara Reza Ceria",
+      "language": "ms",
+      "badge": "BM",
+      "label": { "en": "Boss Mamak", "ms": "Boss Mamak" }
+    },
+    "dj_fadzli": {
+      "reference_id": "ac4c92413a694b15ae70148daee192ed",
+      "voiceName": "Anthony Nox",
+      "language": "ms",
+      "badge": "DJ",
+      "label": { "en": "DJ Fadzli", "ms": "DJ Fadzli" }
+    }
+  }
+}

@@ -3,6 +3,7 @@ import { persist } from "zustand/middleware";
 import type { User, Session } from "@supabase/auth-js";
 import { signOut as signOutService, LocalSessionTerminationError } from "@/services/auth.service";
 import { clearUserScopedCaches } from "@/lib/cache";
+import { clearQueryCache } from "@/lib/queryClient";
 import { clearAllProgress } from "@/lib/testProgress";
 
 interface AuthState {
@@ -88,6 +89,7 @@ export const useAuthStore = create<AuthState>()(
 
           if (!isGenuinelyNewSession) {
             if (outgoingUserId) clearAllProgress(outgoingUserId);
+            clearQueryCache();
             await clearUserScopedCaches();
 
             // Re-verify after asynchronous cache-clear boundary

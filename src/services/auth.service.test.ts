@@ -1,5 +1,7 @@
+import { QueryClient } from "@tanstack/react-query";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { signOut, terminateLocalSession, getSupabaseAuthStorageKey } from "./auth.service";
+import { registerQueryClient } from "@/lib/queryClient";
 import { supabase } from "@/lib/supabase";
 import { useAuthStore } from "@/stores/authStore";
 
@@ -154,6 +156,57 @@ describe("auth.service - SEC-001 remediation", () => {
     // Bob's credentials must NOT be purged
     expect(mockAuth._removeSession).not.toHaveBeenCalled();
     expect(localStorage.getItem("sb-mockproject-auth-token")).not.toBeNull();
+  });
+
+  it("clears the registered QueryClient cache on signOut", async () => {
+    const client = new QueryClient();
+    client.setQueryData(["theory-progress", "user-alice"], [{ module_id: "theory-signs", completed: true }]);
+    registerQueryClient(client);
+
+    const mockAuth = supabase.auth as unknown as {
+      signOut: ReturnType<typeof vi.fn>;
+    };
+    mockAuth.signOut.mockResolvedValue({ error: null });
+
+    useAuthStore.setState({
+      user: { id: "user-alice" } as never,
+      session: { access_token: "token-alice" } as never,
+      isAuthenticated: true,
+    });
+
+    await useAuthStore.getState().signOut();
+    expect(client.getQueryData(["theory-progress", "user-alice"])).toBeUndefined();
+  });
+
+  it("preserves the new user's QueryClient cache when a newer session replaces the outgoing one during signOut", async () => {
+    const client = new QueryClient();
+    registerQueryClient(client);
+
+    const mockAuth = supabase.auth as unknown as {
+      signOut: ReturnType<typeof vi.fn>;
+    };
+    mockAuth.signOut.mockImplementationOnce(async () => {
+      // Simulate Bob signing in while Alice's signOut request is in flight
+      useAuthStore.setState({
+        user: { id: "user-bob" } as never,
+        session: { access_token: "token-bob" } as never,
+        isAuthenticated: true,
+      });
+      client.setQueryData(["theory-progress", "user-bob"], [{ module_id: "theory-rules", completed: true }]);
+      return { error: null };
+    });
+
+    useAuthStore.setState({
+      user: { id: "user-alice" } as never,
+      session: { access_token: "token-alice" } as never,
+      isAuthenticated: true,
+    });
+
+    await useAuthStore.getState().signOut();
+    expect(client.getQueryData(["theory-progress", "user-bob"])).toEqual([
+      { module_id: "theory-rules", completed: true },
+    ]);
+    expect(useAuthStore.getState().user?.id).toBe("user-bob");
   });
 });
 

@@ -76,46 +76,86 @@ export const EXIT_SPECS: ExitSpec[] = [
   },
 ];
 
-// The roundabout is drawn in a 220 x 210 box. Traffic drives on the left and circulates clockwise.
-export const CENTRE = { x: 110, y: 108 };
-const ENTRY_X: Record<ApproachLane, number> = { left: 86, right: 102 };
-const RING_RADIUS: Record<ApproachLane, number> = { left: 48, right: 31 };
-const START_Y = 190;
-const EXITS: Record<RoundaboutExit, { axis: "x" | "y"; at: number; dir: -1 | 1; end: [number, number] }> = {
-  "left-9": { axis: "y", at: 132, dir: -1, end: [24, 132] },
-  "straight-12": { axis: "x", at: 86, dir: -1, end: [86, 24] },
-  "right-3": { axis: "y", at: 100, dir: 1, end: [196, 100] },
-  "uturn-6": { axis: "x", at: 118, dir: 1, end: [118, 190] },
+// 280 x 280 coordinate space. Left-hand traffic (Malaysia), clockwise circulation.
+// Every arm is 84 units wide (98..182): 2 approach lanes (98..137) | median divider (138..142) | 2 opposing lanes (143..182).
+export const VIEWBOX = 280;
+export const CENTRE = { x: 140, y: 140 };
+export const ARM_HALF_WIDTH = 42;
+export const LANE_WIDTH = 19;
+export const APPROACH_LANE_X: Record<ApproachLane, number> = {
+  left: 108,   // outer approach lane center
+  right: 128,  // inner approach lane center
+};
+export const START_Y = 240;
+export const RING_RADIUS: Record<ApproachLane, number> = {
+  left: 61,    // outer circulatory lane center
+  right: 39,   // inner circulatory lane center
+};
+export const ISLAND_RADIUS = 26;
+export const RING_DIVIDER_RADIUS = 50;
+export const RING_OUTER_RADIUS = 74;
+
+const EXITS: Record<
+  RoundaboutExit,
+  { axis: "x" | "y"; at: Record<ApproachLane, number>; dir: -1 | 1; end: (lane: ApproachLane) => [number, number] }
+> = {
+  // Exit lanes carry outbound traffic on the left side of the departing direction (2 lanes per exit arm).
+  "left-9": {
+    axis: "y",
+    at: { left: 172, right: 152 },
+    dir: -1,
+    end: (lane) => [28, lane === "left" ? 172 : 152],
+  },
+  "straight-12": {
+    axis: "x",
+    at: { left: 108, right: 128 },
+    dir: -1,
+    end: (lane) => [lane === "left" ? 108 : 128, 28],
+  },
+  "right-3": {
+    axis: "y",
+    at: { left: 108, right: 128 },
+    dir: 1,
+    end: (lane) => [252, lane === "left" ? 108 : 128],
+  },
+  "uturn-6": {
+    axis: "x",
+    at: { left: 172, right: 152 },
+    dir: 1,
+    end: (lane) => [lane === "left" ? 172 : 152, 240],
+  },
 };
 
 const num = (value: number) => Number(value.toFixed(2));
 const angle = (x: number, y: number) => Math.atan2(y - CENTRE.y, x - CENTRE.x);
 
-/** The road a car takes from the entry to an exit, in the outer (left) or the inner (right) ring. */
+/** The path a car drives from the chosen approach lane to an exit, in the outer (left) or inner (right) ring. */
 export function routePath(exit: RoundaboutExit, lane: ApproachLane): string {
   const r = RING_RADIUS[lane];
-  const entryX = ENTRY_X[lane];
+  const entryX = APPROACH_LANE_X[lane];
   const entryY = CENTRE.y + Math.sqrt(r * r - (entryX - CENTRE.x) ** 2);
   const target = EXITS[exit];
+  const exitCoord = target.at[lane];
   let px: number;
   let py: number;
   if (target.axis === "y") {
-    py = target.at;
+    py = exitCoord;
     px = CENTRE.x + target.dir * Math.sqrt(r * r - (py - CENTRE.y) ** 2);
   } else {
-    px = target.at;
+    px = exitCoord;
     py = CENTRE.y + target.dir * Math.sqrt(r * r - (px - CENTRE.x) ** 2);
   }
   const turn = (angle(px, py) - angle(entryX, entryY) + 2 * Math.PI) % (2 * Math.PI);
   const large = turn > Math.PI ? 1 : 0;
-  return `M ${entryX} ${START_Y} L ${entryX} ${num(entryY)} A ${r} ${r} 0 ${large} 1 ${num(px)} ${num(py)} L ${target.end[0]} ${target.end[1]}`;
+  const [ex, ey] = target.end(lane);
+  return `M ${entryX} ${START_Y} L ${entryX} ${num(entryY)} A ${r} ${r} 0 ${large} 1 ${num(px)} ${num(py)} L ${ex} ${ey}`;
 }
 
 export const EXIT_BADGE: Record<RoundaboutExit, { x: number; y: number }> = {
-  "left-9": { x: 20, y: 114 },
-  "straight-12": { x: 110, y: 18 },
-  "right-3": { x: 200, y: 94 },
-  "uturn-6": { x: 150, y: 192 },
+  "left-9": { x: 24, y: 140 },
+  "straight-12": { x: 140, y: 24 },
+  "right-3": { x: 256, y: 140 },
+  "uturn-6": { x: 162, y: 260 },
 };
 
 export interface SignalStretch {
